@@ -38,8 +38,8 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    debugImplementation("com.github.eng-amanullah.AppTrace:apptrace:v1.0.1")
-    releaseImplementation("com.github.eng-amanullah.AppTrace:apptrace-no-op:v1.0.1")
+    debugImplementation("com.github.eng-amanullah.AppTrace:apptrace:v1.0.2")
+    releaseImplementation("com.github.eng-amanullah.AppTrace:apptrace-no-op:v1.0.2")
 }
 ```
 
