@@ -31,7 +31,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":apptrace"))
+    debugImplementation(project(":apptrace"))
+    releaseImplementation(project(":apptrace-no-op"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)

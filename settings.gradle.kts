@@ -35,5 +35,6 @@ include(
     ":feature:settings",
     ":feature:detail",
     ":apptrace",
+    ":apptrace-no-op",
     ":sample",
 )
