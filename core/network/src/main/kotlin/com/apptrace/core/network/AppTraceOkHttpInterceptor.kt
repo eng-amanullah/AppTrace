@@ -1,0 +1,188 @@
+package com.apptrace.core.network
+
+import com.apptrace.core.common.extensions.containsAnyIgnoreCase
+import com.apptrace.core.config.AppTraceConfig
+import com.apptrace.domain.model.NetworkLog
+import com.apptrace.domain.repository.MockRuleRepository
+import com.apptrace.domain.repository.NetworkLogRepository
+import okhttp3.Headers
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.nio.charset.StandardCharsets
+import java.util.UUID
+
+/**
+ * OkHttp [Interceptor] that captures HTTP transactions into [logRepository]
+ * and serves active [MockRule] responses from [mockRuleRepository] when matched.
+ */
+class AppTraceOkHttpInterceptor(
+    private val logRepository: NetworkLogRepository,
+    private val mockRuleRepository: MockRuleRepository,
+    private val configProvider: () -> AppTraceConfig,
+    private val isPausedProvider: () -> Boolean,
+) : Interceptor {
+
+    @Throws(IOException::class)
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val config = configProvider()
+        val shouldCapture = config.enabled && !isPausedProvider()
+
+        val requestTime = System.currentTimeMillis()
+        val method = request.method
+        val url = request.url.toString()
+        val reqHeaders = config.sanitizeHeaders(request.headers.toSingleMap())
+        val reqBodyStr = readRequestBody(request.body, config)
+        val reqSize = request.body?.contentLength()?.coerceAtLeast(0L)
+            ?: reqBodyStr?.toByteArray(StandardCharsets.UTF_8)?.size?.toLong()
+            ?: 0L
+
+        // Serve matching mock rule without hitting the real network
+        val matchedRule = if (config.enabled) mockRuleRepository.findMatch(method, url) else null
+        if (matchedRule != null) {
+            if (matchedRule.delayMs > 0L) {
+                runCatching { Thread.sleep(matchedRule.delayMs) }
+            }
+            val mockHeadersBuilder = Headers.Builder()
+            matchedRule.responseHeaders.forEach { (k, v) -> mockHeadersBuilder.add(k, v) }
+            val mockHeaders = mockHeadersBuilder.build()
+            val contentType = (matchedRule.responseHeaders["content-type"] ?: "application/json")
+                .toMediaTypeOrNull()
+            val responseBytes = matchedRule.responseBody.toByteArray(StandardCharsets.UTF_8)
+            val response = Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(matchedRule.statusCode)
+                .message("MOCKED")
+                .headers(mockHeaders)
+                .body(matchedRule.responseBody.toResponseBody(contentType))
+                .build()
+
+            if (shouldCapture) {
+                val responseTime = System.currentTimeMillis()
+                logRepository.add(
+                    NetworkLog(
+                        id = UUID.randomUUID().toString(),
+                        method = method,
+                        url = url,
+                        requestTimeMillis = requestTime,
+                        responseTimeMillis = responseTime,
+                        durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                        statusCode = matchedRule.statusCode,
+                        statusMessage = "MOCKED",
+                        requestHeaders = reqHeaders,
+                        responseHeaders = config.sanitizeHeaders(mockHeaders.toSingleMap()),
+                        requestBody = reqBodyStr,
+                        responseBody = config.sanitizeBody(matchedRule.responseBody),
+                        requestSizeBytes = reqSize,
+                        responseSizeBytes = responseBytes.size.toLong(),
+                        protocol = Protocol.HTTP_1_1.toString(),
+                        contentType = matchedRule.responseHeaders["content-type"] ?: "application/json",
+                        isMocked = true,
+                        mockRuleId = matchedRule.id,
+                    ),
+                )
+            }
+            return response
+        }
+
+        val response = try {
+            chain.proceed(request)
+        } catch (ioe: IOException) {
+            if (shouldCapture) {
+                val responseTime = System.currentTimeMillis()
+                logRepository.add(
+                    NetworkLog(
+                        id = UUID.randomUUID().toString(),
+                        method = method,
+                        url = url,
+                        requestTimeMillis = requestTime,
+                        responseTimeMillis = responseTime,
+                        durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                        requestHeaders = reqHeaders,
+                        requestBody = reqBodyStr,
+                        requestSizeBytes = reqSize,
+                        error = friendlyNetworkError(ioe),
+                    ),
+                )
+            }
+            throw ioe
+        }
+
+        if (shouldCapture) {
+            val responseTime = System.currentTimeMillis()
+            val peeked = runCatching {
+                response.peekBody(config.maxBodyLength.toLong().coerceAtLeast(1024L))
+            }.getOrNull()
+            val resBodyRaw = peeked?.string()
+            val resSize = peeked?.contentLength()?.takeIf { it >= 0L }
+                ?: resBodyRaw?.toByteArray(StandardCharsets.UTF_8)?.size?.toLong()
+                ?: 0L
+
+            logRepository.add(
+                NetworkLog(
+                    id = UUID.randomUUID().toString(),
+                    method = method,
+                    url = url,
+                    requestTimeMillis = requestTime,
+                    responseTimeMillis = responseTime,
+                    durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                    statusCode = response.code,
+                    statusMessage = response.message,
+                    requestHeaders = reqHeaders,
+                    responseHeaders = config.sanitizeHeaders(response.headers.toSingleMap()),
+                    requestBody = reqBodyStr,
+                    responseBody = config.sanitizeBody(resBodyRaw),
+                    requestSizeBytes = reqSize,
+                    responseSizeBytes = resSize,
+                    protocol = response.protocol.toString(),
+                    tlsVersion = response.handshake?.tlsVersion?.javaName,
+                    cipherSuite = response.handshake?.cipherSuite?.javaName,
+                    contentType = response.header("content-type"),
+                ),
+            )
+        }
+
+        return response
+    }
+
+    private fun readRequestBody(body: okhttp3.RequestBody?, config: AppTraceConfig): String? {
+        if (body == null || body.isOneShot() || body.isDuplex()) return null
+        return runCatching {
+            val buffer = Buffer()
+            body.writeTo(buffer)
+            val charset = body.contentType()?.charset(StandardCharsets.UTF_8) ?: StandardCharsets.UTF_8
+            config.sanitizeBody(buffer.readString(charset))
+        }.getOrNull()
+    }
+
+    private fun Headers.toSingleMap(): Map<String, String> =
+        names().associateWith { name -> values(name).joinToString(", ") }
+
+    private fun friendlyNetworkError(error: IOException): String {
+        val msg = error.message.orEmpty()
+        return when {
+            error is UnknownHostException ||
+                error is NoRouteToHostException ||
+                error is ConnectException ||
+                msg.containsAnyIgnoreCase(
+                    "Unable to resolve host",
+                    "Network is unreachable",
+                    "ENETUNREACH",
+                    "EAI_NODATA",
+                ) -> "No internet connection"
+            error is SocketTimeoutException -> "Request timed out"
+            msg.isNotBlank() -> msg
+            else -> error::class.java.simpleName
+        }
+    }
+}

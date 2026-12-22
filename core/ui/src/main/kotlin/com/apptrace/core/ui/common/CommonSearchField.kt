@@ -1,0 +1,56 @@
+package com.apptrace.core.ui.common
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.theme.AppTracePalette
+
+/**
+ * Reusable search text field with leading search icon and trailing clear button.
+ */
+@Composable
+fun CommonSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    palette: AppTracePalette,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        placeholder = { Text(placeholder, fontSize = 13.sp, color = palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = {
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.onSurfaceVariant)
+        },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = palette.onSurfaceVariant)
+                }
+            }
+        },
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = palette.surface,
+            unfocusedContainerColor = palette.surface,
+            focusedBorderColor = palette.primary,
+            unfocusedBorderColor = palette.outlineVariant,
+            focusedTextColor = palette.onSurface,
+            unfocusedTextColor = palette.onSurface,
+        ),
+        modifier = modifier,
+    )
+}

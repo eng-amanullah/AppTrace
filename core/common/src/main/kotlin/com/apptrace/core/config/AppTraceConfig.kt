@@ -1,0 +1,26 @@
+package com.apptrace.core.config
+
+import com.apptrace.core.common.constants.AppTraceConstants
+import com.apptrace.core.common.extensions.redactKeysCaseInsensitive
+import com.apptrace.core.common.extensions.truncateWithNotice
+
+/**
+ * Runtime configuration for AppTrace inspection, redaction, and alert behavior.
+ */
+data class AppTraceConfig(
+    val enabled: Boolean = true,
+    val maxLogs: Int = AppTraceConstants.DEFAULT_MAX_LOGS,
+    val maxBodyLength: Int = AppTraceConstants.DEFAULT_MAX_BODY_LENGTH,
+    val anrThresholdMs: Long = AppTraceConstants.DEFAULT_ANR_THRESHOLD_MS,
+    val vibrateOnCrashOrAnr: Boolean = true,
+    val redactedHeaders: Set<String> = AppTraceConstants.DEFAULT_REDACTED_HEADERS,
+    val appDomain: String = "",
+) {
+    /** Returns a copy of [headers] with sensitive keys masked case-insensitively. */
+    fun sanitizeHeaders(headers: Map<String, String>): Map<String, String> =
+        headers.redactKeysCaseInsensitive(redactedHeaders)
+
+    /** Truncates [body] cleanly if it exceeds [maxBodyLength]. */
+    fun sanitizeBody(body: String?): String? =
+        body?.truncateWithNotice(maxBodyLength)
+}

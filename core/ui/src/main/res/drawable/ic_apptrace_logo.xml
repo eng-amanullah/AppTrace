@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Rounded Squircle App Icon Base -->
+    <path
+        android:pathData="M140,32 H372 A108,108 0 0,1 480,140 V372 A108,108 0 0,1 372,480 H140 A108,108 0 0,1 32,372 V140 A108,108 0 0,1 140,32 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="448"
+                android:endY="464"
+                android:startX="64"
+                android:startY="48"
+                android:type="linear">
+                <item android:color="#FF1A6EFF" android:offset="0.0" />
+                <item android:color="#FF004CCD" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Radar Trace Outer Ring -->
+    <path
+        android:pathData="M256,112 A144,144 0 1,0 256,400 A144,144 0 1,0 256,112 Z"
+        android:strokeAlpha="0.28"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="6" />
+
+    <!-- Radar Trace Inner Ring -->
+    <path
+        android:pathData="M256,160 A96,96 0 1,0 256,352 A96,96 0 1,0 256,160 Z"
+        android:strokeAlpha="0.22"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5" />
+
+    <!-- Subtle Radar Sweep Quadrant -->
+    <path android:pathData="M256,256 L256,112 A144,144 0 0,1 380.7,184 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="368"
+                android:endY="256"
+                android:startX="256"
+                android:startY="120"
+                android:type="linear">
+                <item android:color="#47FFFFFF" android:offset="0.0" />
+                <item android:color="#00FFFFFF" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp White Pulse Waveform -->
+    <path
+        android:pathData="M84,256 H178 L220,132 L266,376 L312,216 L338,256 H428"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="24" />
+</vector>
