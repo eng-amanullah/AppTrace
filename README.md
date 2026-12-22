@@ -1,5 +1,7 @@
 # AppTrace Android
 
+[![](https://jitpack.io/v/eng-amanullah/AppTrace.svg)](https://jitpack.io/#eng-amanullah/AppTrace)
+
 Native Kotlin + Jetpack Compose companion library for **AppTrace** — an in-app network, event, crash, ANR, mock, and local database inspector designed for developers, QA, UAT, and backend teams.
 
 ## Architecture
