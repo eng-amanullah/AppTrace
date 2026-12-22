@@ -2,5 +2,7 @@ jdk:
   - openjdk17
 before_install:
   - chmod +x ./gradlew
+  - java -version
+  - echo "JAVA_HOME=$JAVA_HOME"
 install:
-  - ./gradlew publishToMavenLocal -x test --no-daemon
+  - ./gradlew publishToMavenLocal -x test --no-daemon -Dorg.gradle.java.home="$JAVA_HOME"

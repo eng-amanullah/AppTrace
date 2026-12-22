@@ -36,8 +36,8 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    debugImplementation("com.github.eng-amanullah.AppTrace:apptrace:v1.0.0")
-    releaseImplementation("com.github.eng-amanullah.AppTrace:apptrace-no-op:v1.0.0")
+    debugImplementation("com.github.eng-amanullah.AppTrace:apptrace:v1.0.1")
+    releaseImplementation("com.github.eng-amanullah.AppTrace:apptrace-no-op:v1.0.1")
 }
 ```
 
@@ -48,6 +48,12 @@ No `if (BuildConfig.DEBUG)` checks are needed in your code, and zero inspector U
 ## Quick Start
 
 ```kotlin
+import com.apptrace.AppTrace
+import com.apptrace.core.config.AppTraceConfig
+// Optional models:
+// import com.apptrace.domain.model.DbTable
+// import com.apptrace.domain.model.MockRule
+
 // 1. Initialize in Application/Activity onCreate
 AppTrace.init(
     context = this,
