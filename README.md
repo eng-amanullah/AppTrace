@@ -1,6 +1,6 @@
 # AppTrace Android
 
-[![](https://jitpack.io/v/eng-amanullah/AppTrace.svg)](https://jitpack.io/#eng-amanullah/AppTrace)
+[![JitPack v1.0.0](https://img.shields.io/badge/JitPack-v1.0.0-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/AppTrace/v1.0.0)
 
 AppTrace is a **debug-only Android inspector** for network traffic, events, crashes, ANRs, API mocking, and local DB snapshots — built with Kotlin + Jetpack Compose.
 
