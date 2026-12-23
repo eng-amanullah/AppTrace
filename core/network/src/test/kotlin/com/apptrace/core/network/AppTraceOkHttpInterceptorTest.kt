@@ -93,7 +93,7 @@ class AppTraceOkHttpInterceptorTest {
     @Test
     fun mapsTimeoutToRequestTimedOut() {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setBody("slow").setBodyDelay(500, TimeUnit.MILLISECONDS))
+        server.enqueue(MockResponse().setHeadersDelay(500, TimeUnit.MILLISECONDS).setBody("slow"))
         server.start()
         try {
             val logs = FakeLogs()

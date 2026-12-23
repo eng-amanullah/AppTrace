@@ -24,9 +24,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonShareSheet
@@ -71,12 +73,12 @@ fun NetworkDetailContent(
 ) {
     val canShare = shareText.isNotBlank()
     val tabs = listOf(
-        CommonTabItem(label = "Overview"),
-        CommonTabItem(label = "Request"),
-        CommonTabItem(label = "Response"),
+        CommonTabItem(label = stringResource(id = R.string.apptrace_detail_tab_overview)),
+        CommonTabItem(label = stringResource(id = R.string.apptrace_detail_tab_request)),
+        CommonTabItem(label = stringResource(id = R.string.apptrace_detail_tab_response)),
         CommonTabItem(label = "cURL"),
         CommonTabItem(
-            label = "Mock",
+            label = stringResource(id = R.string.apptrace_detail_tab_mock),
             count = endpointMocks.size.takeIf { it > 0 },
         ),
     )
@@ -100,14 +102,14 @@ fun NetworkDetailContent(
             IconButton(onClick = { onEvent(NetworkDetailEvent.ToggleSearch) }) {
                 Icon(
                     imageVector = if (state.showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
-                    contentDescription = "Search",
+                    contentDescription = stringResource(id = R.string.apptrace_action_search),
                     tint = palette.onSurface,
                 )
             }
             IconButton(onClick = { onEvent(NetworkDetailEvent.CopyCurl(log = log, onIntent = onIntent)) }) {
                 Icon(
                     imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = "Copy cURL",
+                    contentDescription = stringResource(id = R.string.apptrace_action_copy_curl),
                     tint = palette.onSurface,
                 )
             }
@@ -117,7 +119,7 @@ fun NetworkDetailContent(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Share,
-                    contentDescription = "Share",
+                    contentDescription = stringResource(id = R.string.apptrace_action_share),
                     tint = palette.onSurface.copy(alpha = if (canShare) 1f else 0.35f),
                 )
             }
@@ -133,7 +135,7 @@ fun NetworkDetailContent(
                 CommonSearchField(
                     value = state.searchQuery,
                     onValueChange = { onEvent(NetworkDetailEvent.UpdateSearchQuery(query = it)) },
-                    placeholder = "Search headers, URL, body...",
+                    placeholder = stringResource(id = R.string.apptrace_detail_search_hint),
                     palette = palette,
                     modifier = Modifier
                         .fillMaxWidth()

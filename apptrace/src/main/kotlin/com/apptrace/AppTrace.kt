@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
@@ -40,10 +39,6 @@ import com.apptrace.domain.repository.SettingsRepository
 import com.apptrace.domain.repository.TraceEventRepository
 import com.apptrace.domain.usecase.ClearDbTableUseCaseImpl
 import com.apptrace.domain.usecase.ClearFeedUseCaseImpl
-import com.apptrace.domain.usecase.ExportHarUseCase
-import com.apptrace.domain.usecase.ExportHarUseCaseImpl
-import com.apptrace.domain.usecase.ExportQaSummaryUseCase
-import com.apptrace.domain.usecase.ExportQaSummaryUseCaseImpl
 import com.apptrace.domain.usecase.ObserveInspectorSnapshotUseCaseImpl
 import com.apptrace.domain.usecase.RemoveMockRuleUseCaseImpl
 import com.apptrace.domain.usecase.SaveMockRuleUseCaseImpl
@@ -53,8 +48,8 @@ import com.apptrace.feature.db.ui.DatabaseTab
 import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
-import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
+import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 import com.apptrace.feature.mock.ui.MocksTab
 import com.apptrace.feature.settings.ui.SettingsTab
@@ -82,9 +77,6 @@ class AppTraceContainer(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val paused = AtomicBoolean(false)
-
-    val exportQaSummaryUseCase: ExportQaSummaryUseCase by lazy { ExportQaSummaryUseCaseImpl() }
-    val exportHarUseCase: ExportHarUseCase by lazy { ExportHarUseCaseImpl() }
 
     val inspectorStore: InspectorStore by lazy {
         InspectorStore(
@@ -171,7 +163,12 @@ object AppTrace {
             SettingsTab(state = state, palette = palette, onIntent = onIntent)
         }
         InspectorActivityHolder.networkDetail = { log, mockRules, palette, onIntent ->
-            NetworkDetailScreen(log = log, mockRules = mockRules, palette = palette, onIntent = onIntent)
+            NetworkDetailScreen(
+                log = log,
+                mockRules = mockRules,
+                palette = palette,
+                onIntent = onIntent
+            )
         }
         InspectorActivityHolder.eventDetail = { event, palette, onIntent ->
             EventDetailScreen(event = event, palette = palette, onIntent = onIntent)
@@ -236,7 +233,12 @@ object AppTrace {
         isPausedProvider = { container.paused.get() },
     )
 
-    fun logEvent(title: String, subtitle: String = "", meta: String = "Analytics", details: String? = null) {
+    fun logEvent(
+        title: String,
+        subtitle: String = "",
+        meta: String = "Analytics",
+        details: String? = null
+    ) {
         if (!config.enabled || container.paused.get()) return
         container.eventRepository.add(
             TraceEvent(
@@ -268,7 +270,12 @@ object AppTrace {
         triggerAlertVibration()
     }
 
-    fun logAnr(title: String, blockedMs: Long? = null, subtitle: String = "", stackTrace: String? = null) {
+    fun logAnr(
+        title: String,
+        blockedMs: Long? = null,
+        subtitle: String = "",
+        stackTrace: String? = null
+    ) {
         if (!config.enabled || container.paused.get()) return
         container.eventRepository.add(
             TraceEvent(
@@ -294,42 +301,41 @@ object AppTrace {
     fun addMockRule(rule: MockRule) = container.mockRuleRepository.add(rule)
     fun toggleMockRule(id: String) = container.mockRuleRepository.toggle(id)
     fun removeMockRule(id: String) = container.mockRuleRepository.remove(id)
-
     fun registerDbTable(table: DbTable) = container.localDbRepository.upsertTable(table)
     fun clearDbTable(name: String) = container.localDbRepository.clearTableRows(name)
 
     fun clearAll() {
         container.logRepository.clear()
         container.eventRepository.clear()
+        container.mockRuleRepository.clear()
+        container.localDbRepository.clearAll()
+        container.notificationService?.cancel()
     }
 
     /** Returns true if `POST_NOTIFICATIONS` is granted (or not required on API < 33). */
     fun hasNotificationPermission(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
     }
 
-    /**
-     * Requests `POST_NOTIFICATIONS` permission on Android 13+ (API 33+) if not yet granted.
-     * For Compose apps wrapped in [Overlay], this is requested automatically.
-     */
     fun requestNotificationPermission(
         activity: Activity,
         requestCode: Int = NOTIFICATION_PERMISSION_REQUEST_CODE,
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission(activity)) {
-            ActivityCompat.requestPermissions(
-                activity,
-                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                requestCode,
-            )
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            refreshNotification()
+            return
         }
+        if (hasNotificationPermission(context = activity)) {
+            refreshNotification()
+            return
+        }
+        activity.requestPermissions(
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            requestCode,
+        )
     }
 
     /** Re-posts or updates the live notification (call after the user grants notification permission). */
@@ -337,15 +343,9 @@ object AppTrace {
         container.notificationService?.refresh()
     }
 
-    /**
-     * Opens AppTrace as an Android 11+ OS Bubble; falls back immediately to
-     * [openInspector] if bubbles are unsupported or disabled by the system.
-     */
     fun openAsBubble(context: Context, autoExpand: Boolean = true) {
-        val posted = container.notificationService?.showBubble(autoExpand = autoExpand) == true
-        if (!posted) {
-            openInspector(context)
-        }
+        if (!hasNotificationPermission(context = context)) return
+        container.notificationService?.showBubble(autoExpand = autoExpand)
     }
 
     /** Launches the full-screen AppTrace Inspector Hub activity. */
@@ -357,6 +357,7 @@ object AppTrace {
     }
 
     /** Wraps your root Compose content with the draggable/resizable floating inspector bubble. */
+    @Suppress("UNUSED_PARAMETER")
     @Composable
     fun Overlay(
         context: Context,

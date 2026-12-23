@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonCard
 import com.apptrace.core.ui.common.CommonOutlinedButton
 import com.apptrace.core.ui.components.AppTraceMethodBadge
@@ -85,7 +87,7 @@ fun LazyListScope.overviewTabContent(
                     )
                     if (log.isMocked) {
                         AppTraceToneBadge(
-                            label = "MOCKED",
+                            label = stringResource(id = R.string.apptrace_badge_mocked),
                             tone = AppTraceTone.INFO,
                             palette = palette
                         )
@@ -110,7 +112,7 @@ fun LazyListScope.overviewTabContent(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(text = "Latency", fontSize = 11.sp, color = palette.onSurfaceVariant)
+                        Text(text = stringResource(id = R.string.apptrace_detail_latency), fontSize = 11.sp, color = palette.onSurfaceVariant)
                         Text(
                             text = AppTraceFormat.duration(durationMs = log.durationMs),
                             fontSize = 11.sp,
@@ -160,7 +162,7 @@ fun LazyListScope.overviewTabContent(
                 modifier = Modifier.weight(weight = 1f),
             )
             CommonOutlinedButton(
-                text = "Share",
+                text = stringResource(id = R.string.apptrace_action_share),
                 icon = Icons.Rounded.Share,
                 palette = palette,
                 enabled = canShare,
@@ -175,87 +177,112 @@ fun LazyListScope.overviewTabContent(
             .filter { it.key.lowercase() in AppTraceConstants.CORRELATION_HEADER_KEYS }
             .distinctBy { it.key.lowercase() to it.value }
 
-        CommonCard(title = "Connection & Details", palette = palette) {
+        CommonCard(
+            title = stringResource(id = R.string.apptrace_detail_connection_title),
+            palette = palette,
+        ) {
             InfoRow(
                 label = "URL",
                 value = log.url,
                 palette = palette,
-                onCopy = { onIntent(InspectorIntent.CopyText(label = "URL", text = log.url)) }
+                onCopy = { onIntent(InspectorIntent.CopyText(label = "URL", text = log.url)) },
             )
-            InfoRow(label = "Method", value = log.method, palette = palette)
-            InfoRow(label = "Protocol", value = log.protocol ?: "—", palette = palette)
             InfoRow(
-                label = "Status",
+                label = stringResource(id = R.string.apptrace_detail_method),
+                value = log.method,
+                palette = palette,
+            )
+            InfoRow(
+                label = stringResource(id = R.string.apptrace_detail_protocol),
+                value = log.protocol ?: "—",
+                palette = palette,
+            )
+            InfoRow(
+                label = stringResource(id = R.string.apptrace_detail_status),
                 value = if (log.error != null) "Failed" else "Complete",
-                palette = palette
+                palette = palette,
             )
             InfoRow(
-                label = "Response",
+                label = stringResource(id = R.string.apptrace_detail_tab_response),
                 value = listOfNotNull(
                     log.statusCode?.toString(),
-                    log.statusMessage
+                    log.statusMessage,
                 ).joinToString(separator = " ")
                     .ifEmpty { "—" },
                 palette = palette,
             )
-            log.contentType?.let { InfoRow(label = "Content-Type", value = it, palette = palette) }
+            log.contentType?.let {
+                InfoRow(
+                    label = stringResource(id = R.string.apptrace_detail_content_type),
+                    value = it,
+                    palette = palette,
+                )
+            }
             traceHeaders.forEach { (k, v) ->
                 InfoRow(
                     label = k,
                     value = v,
                     palette = palette,
-                    onCopy = { onIntent(InspectorIntent.CopyText(label = k, text = v)) })
+                    onCopy = { onIntent(InspectorIntent.CopyText(label = k, text = v)) },
+                )
             }
         }
     }
 
     item {
-        CommonCard(title = "Security (TLS / SSL)", palette = palette) {
+        CommonCard(
+            title = stringResource(id = R.string.apptrace_detail_security_title),
+            palette = palette,
+        ) {
             InfoRow(label = "SSL", value = if (log.isHttps) "Yes" else "No", palette = palette)
             InfoRow(
-                label = "TLS Version",
+                label = stringResource(id = R.string.apptrace_detail_tls_version),
                 value = log.tlsVersion ?: if (log.isHttps) "Unknown" else "—",
-                palette = palette
+                palette = palette,
             )
             InfoRow(
-                label = "Cipher Suite",
+                label = stringResource(id = R.string.apptrace_detail_cipher_suite),
                 value = log.cipherSuite ?: if (log.isHttps) "Unknown" else "—",
-                palette = palette
+                palette = palette,
             )
         }
     }
 
     item {
-        CommonCard(title = "Timing & Size", palette = palette) {
+        CommonCard(
+            title = stringResource(id = R.string.apptrace_detail_timing_title),
+            palette = palette,
+        ) {
             InfoRow(
-                label = "Request time",
+                label = stringResource(id = R.string.apptrace_detail_request_time),
                 value = AppTraceFormat.fullDateTime(epochMillis = log.requestTimeMillis),
-                palette = palette
+                palette = palette,
             )
             InfoRow(
-                label = "Response time",
+                label = stringResource(id = R.string.apptrace_detail_response_time),
                 value = log.responseTimeMillis?.let { AppTraceFormat.fullDateTime(epochMillis = it) }
                     ?: "—",
-                palette = palette)
+                palette = palette,
+            )
             InfoRow(
-                label = "Duration",
+                label = stringResource(id = R.string.apptrace_detail_duration),
                 value = AppTraceFormat.duration(durationMs = log.durationMs),
-                palette = palette
+                palette = palette,
             )
             InfoRow(
-                label = "Request size",
+                label = stringResource(id = R.string.apptrace_detail_request_size),
                 value = AppTraceFormat.bytes(size = log.requestSizeBytes),
-                palette = palette
+                palette = palette,
             )
             InfoRow(
-                label = "Response size",
+                label = stringResource(id = R.string.apptrace_detail_response_size),
                 value = AppTraceFormat.bytes(size = log.responseSizeBytes),
-                palette = palette
+                palette = palette,
             )
             InfoRow(
-                label = "Total size",
+                label = stringResource(id = R.string.apptrace_detail_total_size),
                 value = AppTraceFormat.bytes(size = log.totalSizeBytes),
-                palette = palette
+                palette = palette,
             )
         }
     }

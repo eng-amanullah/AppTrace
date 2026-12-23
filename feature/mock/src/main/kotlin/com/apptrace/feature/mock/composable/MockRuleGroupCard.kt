@@ -96,7 +96,7 @@ fun MockRuleGroupCard(
 
                 if (highlightMatch) {
                     AppTraceToneBadge(
-                        label = "MATCH",
+                        label = stringResource(id = R.string.apptrace_badge_match),
                         tone = AppTraceTone.INFO,
                         palette = palette,
                         modifier = Modifier.padding(end = 6.dp),

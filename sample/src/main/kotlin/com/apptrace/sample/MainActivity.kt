@@ -28,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apptrace.AppTrace
 import com.apptrace.core.config.AppTraceConfig
-import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.model.MockRule
@@ -61,7 +60,7 @@ class MainActivity : ComponentActivity() {
             var status by remember { mutableStateOf(value = "Tap a button below to test AppTrace Android.") }
 
             AppTrace.Overlay(context = this) {
-                AppTraceTheme {
+                MaterialTheme {
                     Scaffold { padding ->
                         Column(
                             verticalArrangement = Arrangement.spacedBy(space = 12.dp),
@@ -135,7 +134,8 @@ class MainActivity : ComponentActivity() {
                                         status = body
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
                             ) {
                                 Text(text = "Call GET /products/1")
                             }

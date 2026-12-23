@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -69,7 +71,7 @@ fun CollapsibleHeadersCard(
                     IconButton(onClick = onCopyAll, modifier = Modifier.size(size = 28.dp)) {
                         Icon(
                             imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = "Copy headers",
+                            contentDescription = stringResource(id = R.string.apptrace_action_copy_headers),
                             tint = palette.primary,
                             modifier = Modifier.size(size = 16.dp),
                         )
@@ -81,7 +83,7 @@ fun CollapsibleHeadersCard(
                 ) {
                     Icon(
                         imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = "Toggle headers",
+                        contentDescription = stringResource(id = R.string.apptrace_action_toggle_headers),
                         tint = palette.onSurfaceVariant,
                         modifier = Modifier.size(size = 18.dp),
                     )

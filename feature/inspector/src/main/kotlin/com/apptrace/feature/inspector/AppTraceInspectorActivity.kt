@@ -15,7 +15,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
@@ -78,7 +80,7 @@ class AppTraceInspectorActivity : ComponentActivity() {
                             .padding(all = 24.dp),
                     ) {
                         Text(
-                            text = "AppTrace is not initialized.\nCall AppTrace.init(context) in Application.onCreate().",
+                            text = stringResource(id = R.string.apptrace_not_initialized),
                             color = palette.onSurface,
                         )
                     }

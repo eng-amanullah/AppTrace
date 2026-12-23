@@ -26,11 +26,11 @@ import com.apptrace.feature.inspector.mvi.InspectorEffect
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorState
 import com.apptrace.feature.inspector.mvi.InspectorStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -42,7 +42,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class InspectorStoreTest {
 
-    private class FakeHarness(scope: TestScope) {
+    private class FakeHarness(scope: CoroutineScope) {
         val logsFlow = MutableStateFlow<List<NetworkLog>>(emptyList())
         val eventsFlow = MutableStateFlow<List<TraceEvent>>(emptyList())
         val rulesFlow = MutableStateFlow<List<MockRule>>(emptyList())

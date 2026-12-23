@@ -104,9 +104,10 @@ fun EventDetailContent(
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
-                    if (event.blockedMs != null) {
+                    val blockedMs = event.blockedMs
+                    if (blockedMs != null) {
                         Text(
-                            text = stringResource(id = R.string.apptrace_detail_blocked_ms, event.blockedMs),
+                            text = stringResource(id = R.string.apptrace_detail_blocked_ms, blockedMs),
                             fontSize = 12.sp,
                             color = palette.warning,
                             fontWeight = FontWeight.SemiBold,

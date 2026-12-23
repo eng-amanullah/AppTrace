@@ -16,10 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -35,7 +37,7 @@ fun CurlTabContent(
     modifier: Modifier = Modifier,
 ) {
     CommonCard(
-        title = "cURL Command",
+        title = stringResource(id = R.string.apptrace_detail_curl_title),
         palette = palette,
         modifier = modifier,
         trailing = {
@@ -48,7 +50,7 @@ fun CurlTabContent(
                     )
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
-                        text = "Copy",
+                        text = stringResource(id = R.string.apptrace_action_copy),
                         fontSize = 12.sp,
                     )
                 }
@@ -63,7 +65,7 @@ fun CurlTabContent(
                     )
                     Text(
                         modifier = Modifier.padding(start = 4.dp),
-                        text = "Share",
+                        text = stringResource(id = R.string.apptrace_action_share),
                         fontSize = 12.sp,
                     )
                 }
