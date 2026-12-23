@@ -215,6 +215,12 @@ enum class AppTraceThemeMode {
 }
 
 @Serializable
+enum class AppTraceInterfaceMode {
+    APPTRACE,
+    CHUCKER_CLASSIC,
+}
+
+@Serializable
 enum class FloatingMode {
     IN_APP_OVERLAY,
     SYSTEM_BUBBLE,
@@ -238,6 +244,7 @@ enum class BubbleViewMode {
 data class AppTraceSettings(
     val language: AppTraceLanguage = AppTraceLanguage.ENGLISH,
     val themeMode: AppTraceThemeMode = AppTraceThemeMode.SYSTEM,
+    val interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
     val floatingBubbleEnabled: Boolean = false,
     val floatingMode: FloatingMode = FloatingMode.SYSTEM_BUBBLE,
     val bubbleSize: BubbleSize = BubbleSize.LARGE,

@@ -45,6 +45,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.AppTraceTone
 import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.contract.InspectorHubEvent
 import com.apptrace.feature.inspector.contract.InspectorHubState
@@ -315,13 +316,13 @@ fun InspectorHubContent(
 }
 
 @Preview(
-    name = "InspectorHubContent — Light",
+    name = "InspectorHubContent — AppTrace",
     showBackground = true,
     widthDp = 412,
     heightDp = 915,
 )
 @Composable
-private fun InspectorHubContentLightPreview() {
+private fun InspectorHubContentAppTracePreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         InspectorHubContent(
             state = InspectorState(
@@ -343,19 +344,25 @@ private fun InspectorHubContentLightPreview() {
 }
 
 @Preview(
-    name = "InspectorHubContent — Dark",
+    name = "InspectorHubContent — Chucker Classic",
     showBackground = true,
     widthDp = 412,
     heightDp = 915,
 )
 @Composable
-private fun InspectorHubContentDarkPreview() {
+private fun InspectorHubContentChuckerClassicPreview() {
+    val baseState = InspectorState(
+        logs = listOf(PreviewSampleData.successLog),
+        events = listOf(PreviewSampleData.crashEvent),
+    )
+    val state = baseState.copy(
+        settings = baseState.settings.copy(
+            interfaceMode = AppTraceInterfaceMode.CHUCKER_CLASSIC,
+        ),
+    )
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         InspectorHubContent(
-            state = InspectorState(
-                logs = listOf(PreviewSampleData.successLog),
-                events = listOf(PreviewSampleData.crashEvent),
-            ),
+            state = state,
             hubState = InspectorHubState(),
             title = "AppTrace",
             showSettingsTab = true,

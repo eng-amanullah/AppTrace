@@ -3,9 +3,13 @@ package com.apptrace.core.ui.components
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
@@ -23,6 +27,26 @@ class MockRuleEditorFormContentTest {
     @get:Rule
     val composeRule = createComposeRule()
 
+    @Composable
+    private fun EditorContent(
+        existingRule: MockRule,
+        palette: AppTracePalette,
+        onSave: (MockRule) -> Unit,
+    ) {
+        val state = rememberMockRuleEditorFormState(existingRule = existingRule)
+        Column {
+            MockRuleEditorFormContent(existingRule = existingRule, palette = palette, state = state)
+            MockRuleEditorActions(
+                existingRule = existingRule,
+                palette = palette,
+                state = state,
+                onDismiss = {},
+                onSave = onSave,
+                modifier = Modifier,
+            )
+        }
+    }
+
     @Test
     fun applyPayload_normalizesMalformedJson_andSavesNormalizedResponse() {
         var savedRule: MockRule? = null
@@ -32,7 +56,7 @@ class MockRuleEditorFormContentTest {
 
         composeRule.setContent {
             AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
-                MockRuleEditorFormContent(
+                EditorContent(
                     existingRule = MockRule(
                         id = "rule-1",
                         method = "GET",
@@ -42,7 +66,6 @@ class MockRuleEditorFormContentTest {
                         responseBody = "{foo:'bar',}",
                     ),
                     palette = LocalAppTracePalette.current,
-                    onDismiss = {},
                     onSave = { rule -> savedRule = rule },
                 )
             }
@@ -64,7 +87,7 @@ class MockRuleEditorFormContentTest {
 
         composeRule.setContent {
             AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
-                MockRuleEditorFormContent(
+                EditorContent(
                     existingRule = MockRule(
                         id = "rule-2",
                         method = "POST",
@@ -74,7 +97,6 @@ class MockRuleEditorFormContentTest {
                         responseBody = "{invalid:",
                     ),
                     palette = LocalAppTracePalette.current,
-                    onDismiss = {},
                     onSave = { rule -> savedRule = rule },
                 )
             }

@@ -3,6 +3,7 @@ package com.apptrace.data.repository
 import android.content.Context
 import com.apptrace.core.language.AppTraceLanguage
 import com.apptrace.domain.model.AppTraceSettings
+import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleDockPosition
 import com.apptrace.domain.model.BubbleSize
@@ -35,6 +36,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
     private fun readSettings(): AppTraceSettings {
         val langCode = prefs.getString(KEY_LANGUAGE, AppTraceLanguage.ENGLISH.code)
         val themeName = prefs.getString(KEY_THEME, AppTraceThemeMode.SYSTEM.name)
+        val interfaceModeName = prefs.getString(KEY_INTERFACE_MODE, AppTraceInterfaceMode.APPTRACE.name)
         val dockName = prefs.getString(KEY_DOCK, BubbleDockPosition.BOTTOM_RIGHT.name)
         val modeName = prefs.getString(KEY_FLOATING_MODE, FloatingMode.SYSTEM_BUBBLE.name)
         val sizeName = prefs.getString(KEY_BUBBLE_SIZE, BubbleSize.LARGE.name)
@@ -42,6 +44,8 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         return AppTraceSettings(
             language = AppTraceLanguage.entries.firstOrNull { it.code == langCode } ?: AppTraceLanguage.ENGLISH,
             themeMode = AppTraceThemeMode.entries.firstOrNull { it.name == themeName } ?: AppTraceThemeMode.SYSTEM,
+            interfaceMode = AppTraceInterfaceMode.entries.firstOrNull { it.name == interfaceModeName }
+                ?: AppTraceInterfaceMode.APPTRACE,
             floatingBubbleEnabled = prefs.getBoolean(KEY_BUBBLE_ENABLED, false),
             floatingMode = FloatingMode.entries.firstOrNull { it.name == modeName } ?: FloatingMode.SYSTEM_BUBBLE,
             bubbleSize = BubbleSize.entries.firstOrNull { it.name == sizeName } ?: BubbleSize.LARGE,
@@ -60,6 +64,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         prefs.edit()
             .putString(KEY_LANGUAGE, s.language.code)
             .putString(KEY_THEME, s.themeMode.name)
+            .putString(KEY_INTERFACE_MODE, s.interfaceMode.name)
             .putBoolean(KEY_BUBBLE_ENABLED, s.floatingBubbleEnabled)
             .putString(KEY_FLOATING_MODE, s.floatingMode.name)
             .putString(KEY_BUBBLE_SIZE, s.bubbleSize.name)
@@ -77,6 +82,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val PREFS_NAME = "apptrace_settings"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"
+        private const val KEY_INTERFACE_MODE = "interface_mode"
         private const val KEY_BUBBLE_ENABLED = "floating_bubble_enabled"
         private const val KEY_FLOATING_MODE = "floating_mode"
         private const val KEY_BUBBLE_SIZE = "bubble_size"

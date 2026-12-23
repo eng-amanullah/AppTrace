@@ -93,8 +93,8 @@ fun JsonTreeNode(
                         }
                     },
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
                     color = palette.onSurfaceVariant,
                     modifier = if (isEmpty) Modifier.padding(start = 14.dp) else Modifier,
                 )
@@ -117,8 +117,8 @@ fun JsonTreeNode(
                 Text(
                     text = "}$trailingComma",
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
                     color = palette.onSurfaceVariant,
                     modifier = Modifier.padding(start = indent + 14.dp),
                 )
@@ -171,8 +171,8 @@ fun JsonTreeNode(
                         }
                     },
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
                     color = palette.onSurfaceVariant,
                     modifier = if (isEmpty) Modifier.padding(start = 14.dp) else Modifier,
                 )
@@ -194,8 +194,8 @@ fun JsonTreeNode(
                 Text(
                     text = "]$trailingComma",
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
                     color = palette.onSurfaceVariant,
                     modifier = Modifier.padding(start = indent + 14.dp),
                 )
@@ -236,8 +236,8 @@ fun JsonTreeNode(
                         append(text = trailingComma)
                     },
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
                     modifier = Modifier.padding(start = indent + 14.dp, top = 1.dp, bottom = 1.dp),
                 )
             }

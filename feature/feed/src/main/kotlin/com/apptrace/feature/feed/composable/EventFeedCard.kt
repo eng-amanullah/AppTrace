@@ -48,6 +48,7 @@ fun EventFeedCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isSeen: Boolean = false,
+    classicMode: Boolean = false,
 ) {
     val tone = when (event.type) {
         TraceEventType.CRASH -> AppTraceTone.ERROR
@@ -55,6 +56,64 @@ fun EventFeedCard(
         TraceEventType.EVENT -> AppTraceTone.INFO
     }
     val fg = palette.toneFg(tone = tone)
+
+    if (classicMode) {
+        Surface(
+            shape = RoundedCornerShape(size = 2.dp),
+            color = palette.surface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = palette.outlineVariant.copy(alpha = 0.35f),
+            ),
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(shape = RoundedCornerShape(size = 2.dp))
+                .clickable(onClick = onClick),
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = event.secondaryLabel,
+                    color = fg,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(weight = 0.22f),
+                )
+                Column(modifier = Modifier.weight(weight = 0.78f)) {
+                    Text(
+                        text = event.title,
+                        color = if (event.type == TraceEventType.CRASH || event.type == TraceEventType.ANR) {
+                            palette.warning
+                        } else {
+                            palette.onSurface
+                        },
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = event.meta,
+                        color = palette.onSurfaceVariant,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        text = AppTraceFormat.time(epochMillis = event.timestampMillis),
+                        color = palette.onSurfaceVariant,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+        return
+    }
 
     Box(
         modifier = modifier

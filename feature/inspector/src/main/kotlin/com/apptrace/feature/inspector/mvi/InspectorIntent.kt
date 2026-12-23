@@ -23,6 +23,8 @@ sealed interface InspectorIntent : MviIntent {
     data class OpenNetworkDetail(val log: NetworkLog) : InspectorIntent
     data class OpenEventDetail(val event: TraceEvent) : InspectorIntent
     data object CloseDetail : InspectorIntent
+    data class OpenMockEditor(val rule: MockRule? = null, val draft: MockRule? = null) : InspectorIntent
+    data object CloseMockEditor : InspectorIntent
     data class CopyText(val label: String, val text: String) : InspectorIntent
     data class ShareText(val subject: String, val text: String) : InspectorIntent
     data class ShareFile(

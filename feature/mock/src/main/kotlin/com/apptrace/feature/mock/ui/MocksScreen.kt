@@ -1,8 +1,6 @@
 package com.apptrace.feature.mock.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -20,7 +18,6 @@ fun MocksTab(
     onIntent: (InspectorIntent) -> Unit,
     viewModel: MocksViewModel = viewModel(),
 ) {
-    val uiState by viewModel.state.collectAsState()
     val activeCount = remember(key1 = state.mockRules) {
         viewModel.activeCount(rules = state.mockRules)
     }
@@ -32,7 +29,6 @@ fun MocksTab(
         mockRules = state.mockRules,
         groupedRules = groupedRules,
         activeCount = activeCount,
-        uiState = uiState,
         palette = palette,
         onEvent = viewModel::onEvent,
         onIntent = onIntent,

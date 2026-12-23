@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +53,106 @@ fun LazyListScope.overviewTabContent(
     onIntent: (InspectorIntent) -> Unit,
     canShare: Boolean,
     onOpenShare: () -> Unit,
+    classicMode: Boolean = false,
 ) {
+    if (classicMode) {
+        item {
+            Surface(
+                shape = RoundedCornerShape(size = 2.dp),
+                color = palette.surface,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = palette.outlineVariant.copy(alpha = 0.45f),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                SelectionContainer {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(space = 10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(all = 12.dp),
+                    ) {
+                        ClassicOverviewRow(
+                            label = "URL",
+                            value = log.url,
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_method),
+                            value = log.method,
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_protocol),
+                            value = log.protocol ?: "http/1.1",
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_status),
+                            value = if (log.error != null) "Failed" else "Complete",
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_tab_response),
+                            value = listOfNotNull(
+                                log.statusCode?.toString(),
+                                log.statusMessage,
+                            ).joinToString(separator = " ").ifEmpty { "—" },
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = "SSL",
+                            value = if (log.isHttps) "Yes" else "No",
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_tls_version),
+                            value = log.tlsVersion ?: if (log.isHttps) "Unknown" else "—",
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_cipher_suite),
+                            value = log.cipherSuite ?: if (log.isHttps) "Unknown" else "—",
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_request_time),
+                            value = AppTraceFormat.fullDateTime(epochMillis = log.requestTimeMillis),
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_response_time),
+                            value = log.responseTimeMillis?.let { AppTraceFormat.fullDateTime(epochMillis = it) } ?: "—",
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_duration),
+                            value = AppTraceFormat.duration(durationMs = log.durationMs),
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_request_size),
+                            value = AppTraceFormat.bytes(size = log.requestSizeBytes),
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_response_size),
+                            value = AppTraceFormat.bytes(size = log.responseSizeBytes),
+                            palette = palette,
+                        )
+                        ClassicOverviewRow(
+                            label = stringResource(id = R.string.apptrace_detail_total_size),
+                            value = AppTraceFormat.bytes(size = log.totalSizeBytes),
+                            palette = palette,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
     val tone = when {
         log.isServerOrNetworkError -> AppTraceTone.ERROR
         log.isClientError -> AppTraceTone.WARNING
@@ -285,6 +386,35 @@ fun LazyListScope.overviewTabContent(
                 palette = palette,
             )
         }
+    }
+}
+
+@Composable
+private fun ClassicOverviewRow(
+    label: String,
+    value: String,
+    palette: AppTracePalette,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = label,
+            color = palette.onSurfaceVariant,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(weight = 0.34f),
+        )
+        Text(
+            text = value,
+            color = palette.onSurface,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Normal,
+            maxLines = 6,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(weight = 0.66f),
+        )
     }
 }
 

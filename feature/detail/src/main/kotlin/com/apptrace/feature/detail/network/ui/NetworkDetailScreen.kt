@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.feature.inspector.mvi.InspectorIntent
@@ -19,6 +20,7 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 fun NetworkDetailScreen(
     log: NetworkLog,
     mockRules: List<MockRule>,
+    interfaceMode: AppTraceInterfaceMode,
     palette: AppTracePalette,
     onIntent: (InspectorIntent) -> Unit,
     viewModel: NetworkDetailViewModel = viewModel(),
@@ -52,6 +54,7 @@ fun NetworkDetailScreen(
     NetworkDetailContent(
         log = log,
         state = state,
+        interfaceMode = interfaceMode,
         endpointPath = endpointPath,
         endpointMocks = endpointMocks,
         groupedMocks = groupedMocks,

@@ -19,6 +19,9 @@
     <string name="apptrace_mock_engine_title">API মক ইঞ্জিন</string>
     <string name="apptrace_new_rule">নতুন রুল</string>
     <string name="apptrace_settings_theme">থিম ও অ্যাপিয়ারেন্স</string>
+    <string name="apptrace_settings_interface">ইন্টারফেস স্টাইল</string>
+    <string name="apptrace_interface_apptrace">AppTrace</string>
+    <string name="apptrace_interface_chucker_classic">Chucker ক্লাসিক</string>
     <string name="apptrace_settings_language">ভাষা</string>
     <string name="apptrace_language_english">English</string>
     <string name="apptrace_language_bangla">বাংলা</string>

@@ -112,6 +112,12 @@ class InspectorStore(
             InspectorIntent.CloseDetail -> reduce {
                 copy(selectedLog = null, selectedEvent = null)
             }
+            is InspectorIntent.OpenMockEditor -> reduce {
+                copy(isMockEditorOpen = true, editingMockRule = intent.rule, mockEditorDraft = intent.draft)
+            }
+            InspectorIntent.CloseMockEditor -> reduce {
+                copy(isMockEditorOpen = false, editingMockRule = null, mockEditorDraft = null)
+            }
             is InspectorIntent.CopyText -> {
                 emitEffect(
                     effect = InspectorEffect.CopyToClipboard(

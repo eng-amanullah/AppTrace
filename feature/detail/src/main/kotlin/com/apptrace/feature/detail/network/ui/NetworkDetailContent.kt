@@ -34,12 +34,12 @@ import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonShareSheet
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
-import com.apptrace.core.ui.components.MockRuleEditorBottomSheet
 import com.apptrace.core.ui.components.MockRuleGroupCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.export.HarFormatter
+import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 fun NetworkDetailContent(
     log: NetworkLog,
     state: NetworkDetailState,
+    interfaceMode: AppTraceInterfaceMode,
     endpointPath: String,
     endpointMocks: List<MockRule>,
     groupedMocks: List<List<MockRule>>,
@@ -71,6 +72,7 @@ fun NetworkDetailContent(
     onEvent: (NetworkDetailEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
+    val classicModeEnabled = interfaceMode == AppTraceInterfaceMode.CHUCKER_CLASSIC
     val canShare = shareText.isNotBlank()
     val tabs = listOf(
         CommonTabItem(label = stringResource(id = R.string.apptrace_detail_tab_overview)),
@@ -166,6 +168,7 @@ fun NetworkDetailContent(
                             onIntent = onIntent,
                             canShare = canShare,
                             onOpenShare = { onEvent(NetworkDetailEvent.OpenShareSheet) },
+                            classicMode = classicModeEnabled,
                         )
 
                         1 -> payloadTabContent(
@@ -176,6 +179,7 @@ fun NetworkDetailContent(
                             searchQuery = state.searchQuery,
                             palette = palette,
                             onIntent = onIntent,
+                            classicMode = classicModeEnabled,
                         )
 
                         2 -> payloadTabContent(
@@ -186,6 +190,7 @@ fun NetworkDetailContent(
                             searchQuery = state.searchQuery,
                             palette = palette,
                             onIntent = onIntent,
+                            classicMode = classicModeEnabled,
                         )
 
                         3 -> item {
@@ -221,7 +226,7 @@ fun NetworkDetailContent(
                                         rules = rules,
                                         palette = palette,
                                         highlightMatch = matchesThisRequest,
-                                        onEdit = { onEvent(NetworkDetailEvent.EditMock(rule = it)) },
+                                        onEdit = { onEvent(NetworkDetailEvent.EditMock(rule = it, onIntent = onIntent)) },
                                         onToggle = { id -> onEvent(NetworkDetailEvent.ToggleMock(id = id, onIntent = onIntent)) },
                                         onDelete = { id -> onEvent(NetworkDetailEvent.DeleteMock(id = id, onIntent = onIntent)) },
                                     )
@@ -267,27 +272,18 @@ fun NetworkDetailContent(
             },
         )
     }
-
-    state.editingMockRule?.let { editing ->
-        MockRuleEditorBottomSheet(
-            existingRule = editing,
-            newRuleTitle = "New Rule",
-            palette = palette,
-            onDismiss = { onEvent(NetworkDetailEvent.DismissMockEditor) },
-            onSave = { updated -> onEvent(NetworkDetailEvent.SaveMock(rule = updated, onIntent = onIntent)) },
-        )
-    }
 }
 
-@Preview(name = "NetworkDetailContent — Light", showBackground = true, widthDp = 412, heightDp = 760)
+@Preview(name = "NetworkDetailContent — AppTrace", showBackground = true, widthDp = 412, heightDp = 760)
 @Composable
-private fun NetworkDetailContentLightPreview() {
+private fun NetworkDetailContentAppTracePreview() {
     val log = PreviewSampleData.errorLog
     val mocks = PreviewSampleData.sampleMockRules
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         NetworkDetailContent(
             log = log,
             state = NetworkDetailState(),
+            interfaceMode = AppTraceInterfaceMode.APPTRACE,
             endpointPath = log.path.substringBefore(delimiter = "?").trim(),
             endpointMocks = mocks,
             groupedMocks = mocks.groupBy { it.pathPattern }.values.toList(),
@@ -301,15 +297,16 @@ private fun NetworkDetailContentLightPreview() {
     }
 }
 
-@Preview(name = "NetworkDetailContent — Dark", showBackground = true, widthDp = 412, heightDp = 760)
+@Preview(name = "NetworkDetailContent — Chucker Classic", showBackground = true, widthDp = 412, heightDp = 760)
 @Composable
-private fun NetworkDetailContentDarkPreview() {
+private fun NetworkDetailContentChuckerClassicPreview() {
     val log = PreviewSampleData.errorLog
     val mocks = PreviewSampleData.sampleMockRules
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         NetworkDetailContent(
             log = log,
             state = NetworkDetailState(showSearch = true, searchQuery = "error"),
+            interfaceMode = AppTraceInterfaceMode.CHUCKER_CLASSIC,
             endpointPath = log.path.substringBefore(delimiter = "?").trim(),
             endpointMocks = mocks,
             groupedMocks = mocks.groupBy { it.pathPattern }.values.toList(),

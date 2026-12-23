@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +54,7 @@ fun NetworkFeedCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isSeen: Boolean = false,
+    classicMode: Boolean = false,
 ) {
     val tone = when {
         log.isServerOrNetworkError -> AppTraceTone.ERROR
@@ -66,6 +68,93 @@ fun NetworkFeedCard(
     val shortType =
         log.contentType?.substringBefore(delimiter = ";")?.substringAfterLast(delimiter = "/")
             ?.uppercase()?.take(n = 6)
+
+    if (classicMode) {
+        Surface(
+            shape = RoundedCornerShape(size = 2.dp),
+            color = palette.surface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = palette.outlineVariant.copy(alpha = 0.35f),
+            ),
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(shape = RoundedCornerShape(size = 2.dp))
+                .clickable(onClick = onClick),
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    text = badge,
+                    color = fg,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start,
+                    modifier = Modifier.width(width = 56.dp),
+                )
+                Column(modifier = Modifier.weight(weight = 1f)) {
+                    Text(
+                        text = "${log.method} ${log.path}",
+                        color = if (log.isClientError || log.isServerOrNetworkError) palette.warning else palette.onSurface,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (log.isHttps) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                            contentDescription = null,
+                            tint = if (log.isHttps) palette.primary else palette.warning,
+                            modifier = Modifier
+                                .size(size = 12.dp)
+                                .padding(end = 4.dp),
+                        )
+                        Text(
+                            text = log.host.ifEmpty { "—" },
+                            color = palette.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                    ) {
+                        Text(
+                            text = AppTraceFormat.time(epochMillis = log.requestTimeMillis),
+                            color = palette.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                        Text(
+                            text = AppTraceFormat.duration(durationMs = log.durationMs),
+                            color = palette.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                        Text(
+                            text = AppTraceFormat.bytes(size = log.totalSizeBytes),
+                            color = palette.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
 
     Box(
         modifier = modifier

@@ -16,6 +16,7 @@ If you use Chucker-style tooling today, AppTrace gives you that plus **event/cra
 - Session export (text + HAR)
 - Persistent notification summary + optional OS bubble
 - English + বাংলা UI language support
+- Switchable interface style (AppTrace / Chucker Classic-like)
 
 ## Install (JitPack)
 

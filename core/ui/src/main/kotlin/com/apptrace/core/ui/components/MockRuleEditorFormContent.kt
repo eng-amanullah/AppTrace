@@ -8,15 +8,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -42,52 +47,97 @@ import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
-private data class HeaderInput(
+/** Header row in the mock editor. */
+data class MockRuleHeaderInput(
     val key: String,
     val value: String,
 )
+
+/**
+ * Hoisted form state shared by [MockRuleEditorFormContent] and [MockRuleEditorActions],
+ * so the action buttons can live in a different slot (e.g. a Scaffold bottom bar).
+ */
+class MockRuleEditorFormState internal constructor(
+    source: MockRule?,
+    defaultPathPattern: String,
+    defaultResponseBody: String,
+) {
+    val method = mutableStateOf(value = source?.method ?: "GET")
+    val pattern = mutableStateOf(value = source?.pathPattern ?: defaultPathPattern)
+    val status = mutableStateOf(value = (source?.statusCode ?: 200).toString())
+    val delay = mutableStateOf(value = (source?.delayMs ?: 0L).toString())
+    private val initialBody = source?.responseBody?.takeIf { it.isNotBlank() }?.let { prettyJsonOrSelf(raw = it) }
+        ?: defaultResponseBody
+    val body = mutableStateOf(value = initialBody)
+    val modelInput = mutableStateOf(value = initialBody)
+    val headers: SnapshotStateList<MockRuleHeaderInput> = mutableStateListOf<MockRuleHeaderInput>().apply {
+        val initial = source?.responseHeaders?.entries?.ifEmpty {
+            null
+        } ?: mapOf("content-type" to "application/json").entries
+        addAll(
+            initial.map { entry ->
+                MockRuleHeaderInput(
+                    key = entry.key,
+                    value = entry.value,
+                )
+            },
+        )
+    }
+
+    fun toRule(existingRule: MockRule?): MockRule {
+        val normalizedHeaders = headers
+            .map { entry ->
+                entry.key.trim().lowercase() to entry.value.trim()
+            }
+            .filter { (key, _) -> key.isNotEmpty() }
+            .associate { (key, value) -> key to value }
+            .ifEmpty {
+                mapOf("content-type" to "application/json")
+            }
+        return MockRule(
+            id = existingRule?.id ?: UUID.randomUUID().toString(),
+            method = method.value.trim().uppercase().ifEmpty { "GET" },
+            pathPattern = pattern.value.trim().ifEmpty { "/" },
+            statusCode = status.value.trim().toIntOrNull() ?: 200,
+            delayMs = delay.value.trim().toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
+            responseBody = normalizePayloadForMock(raw = body.value),
+            responseHeaders = normalizedHeaders,
+            enabled = existingRule?.enabled ?: true,
+        )
+    }
+}
+
+@Composable
+fun rememberMockRuleEditorFormState(
+    existingRule: MockRule?,
+    draft: MockRule? = null,
+): MockRuleEditorFormState {
+    val defaultPathPattern = stringResource(id = R.string.apptrace_mock_default_path)
+    val defaultResponseBody = stringResource(id = R.string.apptrace_mock_default_body)
+    return remember(key1 = existingRule?.id, key2 = draft?.id) {
+        MockRuleEditorFormState(
+            source = existingRule ?: draft,
+            defaultPathPattern = defaultPathPattern,
+            defaultResponseBody = defaultResponseBody,
+        )
+    }
+}
 
 @Composable
 fun MockRuleEditorFormContent(
     existingRule: MockRule?,
     palette: AppTracePalette,
-    onDismiss: () -> Unit,
-    onSave: (MockRule) -> Unit,
+    state: MockRuleEditorFormState,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val defaultPathPattern = stringResource(id = R.string.apptrace_mock_default_path)
-    val defaultResponseBody = stringResource(id = R.string.apptrace_mock_default_body)
-    var method by remember(key1 = existingRule?.id) {
-        mutableStateOf(
-            value = existingRule?.method ?: "GET"
-        )
-    }
-    var pattern by remember(key1 = existingRule?.id) {
-        mutableStateOf(
-            value = existingRule?.pathPattern ?: defaultPathPattern
-        )
-    }
-    var status by remember(key1 = existingRule?.id) {
-        mutableStateOf(
-            value = (existingRule?.statusCode ?: 200).toString()
-        )
-    }
-    var delay by remember(key1 = existingRule?.id) {
-        mutableStateOf(
-            value = (existingRule?.delayMs ?: 0L).toString()
-        )
-    }
-    var body by remember(key1 = existingRule?.id) {
-        mutableStateOf(
-            value = existingRule?.responseBody ?: defaultResponseBody
-        )
-    }
-    var modelInput by remember(key1 = existingRule?.id) {
-        mutableStateOf(
-            value = existingRule?.responseBody ?: defaultResponseBody,
-        )
-    }
+    var method by state.method
+    var pattern by state.pattern
+    var status by state.status
+    var delay by state.delay
+    var body by state.body
+    var modelInput by state.modelInput
+    val headers = state.headers
     val successTemplateMessage = stringResource(id = R.string.apptrace_mock_template_success_message)
     val failedTemplateMessage = stringResource(id = R.string.apptrace_mock_template_failed_message)
     val errorTemplateMessage = stringResource(id = R.string.apptrace_mock_template_error_message)
@@ -125,22 +175,6 @@ fun MockRuleEditorFormContent(
             ).show()
         }
     }
-    val headers = remember(key1 = existingRule?.id) {
-        mutableStateListOf<HeaderInput>().apply {
-            val initial = existingRule?.responseHeaders?.entries?.ifEmpty {
-                null
-            } ?: mapOf("content-type" to "application/json").entries
-            addAll(
-                initial.map { entry ->
-                    HeaderInput(
-                        key = entry.key,
-                        value = entry.value,
-                    )
-                },
-            )
-        }
-    }
-
     Column(
         verticalArrangement = Arrangement.spacedBy(space = 10.dp),
         modifier = modifier,
@@ -182,7 +216,7 @@ fun MockRuleEditorFormContent(
         }
         CommonTextField(
             value = modelInput,
-            onValueChange = { modelInput = it },
+            onValueChange = { value -> modelInput = formatOnPaste(previous = modelInput, updated = value) },
             label = stringResource(id = R.string.apptrace_mock_model_input_label),
             placeholder = stringResource(id = R.string.apptrace_mock_model_input_placeholder),
             palette = palette,
@@ -262,7 +296,7 @@ fun MockRuleEditorFormContent(
         }
         CommonTextField(
             value = body,
-            onValueChange = { body = it },
+            onValueChange = { value -> body = formatOnPaste(previous = body, updated = value) },
             label = stringResource(id = R.string.apptrace_field_response_json),
             palette = palette,
             singleLine = false,
@@ -275,6 +309,7 @@ fun MockRuleEditorFormContent(
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     CommonTextField(
                         value = item.key,
@@ -294,7 +329,11 @@ fun MockRuleEditorFormContent(
                         palette = palette,
                         modifier = Modifier.weight(weight = 1f),
                     )
-                    Box(modifier = Modifier.weight(weight = 0.6f)) {
+                    Box(
+                        modifier = Modifier
+                            .weight(weight = 0.6f)
+                            .height(height = TextFieldDefaults.MinHeight),
+                    ) {
                         CommonOutlinedButton(
                             text = stringResource(id = R.string.apptrace_remove_header),
                             palette = palette,
@@ -305,6 +344,7 @@ fun MockRuleEditorFormContent(
                                     headers[index] = headers[index].copy(key = "", value = "")
                                 }
                             },
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
@@ -314,7 +354,7 @@ fun MockRuleEditorFormContent(
                 palette = palette,
                 onClick = {
                     headers.add(
-                        HeaderInput(
+                        MockRuleHeaderInput(
                             key = "",
                             value = "",
                         ),
@@ -322,53 +362,55 @@ fun MockRuleEditorFormContent(
                 },
             )
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-        ) {
-            CommonOutlinedButton(
-                text = stringResource(id = R.string.apptrace_cancel),
-                palette = palette,
-                onClick = onDismiss,
-                modifier = Modifier.weight(weight = 1f),
-            )
-            CommonButton(
-                text = if (existingRule == null) {
-                    stringResource(id = R.string.apptrace_save_rule)
-                } else {
-                    stringResource(id = R.string.apptrace_update_rule)
-                },
-                palette = palette,
-                onClick = {
-                    val normalizedBody = normalizePayloadForMock(raw = body)
-                    val normalizedHeaders = headers
-                        .map { entry ->
-                            entry.key.trim().lowercase() to entry.value.trim()
-                        }
-                        .filter { (key, _) -> key.isNotEmpty() }
-                        .associate { (key, value) -> key to value }
-                        .ifEmpty {
-                            mapOf("content-type" to "application/json")
-                        }
-                    val updated = MockRule(
-                        id = existingRule?.id ?: UUID.randomUUID().toString(),
-                        method = method.trim().uppercase().ifEmpty { "GET" },
-                        pathPattern = pattern.trim().ifEmpty { "/" },
-                        statusCode = status.trim().toIntOrNull() ?: 200,
-                        delayMs = delay.trim().toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
-                        responseBody = normalizedBody,
-                        responseHeaders = normalizedHeaders,
-                        enabled = existingRule?.enabled ?: true,
-                    )
-                    onSave(updated)
-                },
-                modifier = Modifier.weight(weight = 1f),
-            )
-        }
     }
 }
+
+@Composable
+fun MockRuleEditorActions(
+    existingRule: MockRule?,
+    palette: AppTracePalette,
+    state: MockRuleEditorFormState,
+    onDismiss: () -> Unit,
+    onSave: (MockRule) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        CommonOutlinedButton(
+            text = stringResource(id = R.string.apptrace_cancel),
+            palette = palette,
+            onClick = onDismiss,
+            modifier = Modifier.weight(weight = 1f),
+        )
+        CommonButton(
+            text = if (existingRule == null) {
+                stringResource(id = R.string.apptrace_save_rule)
+            } else {
+                stringResource(id = R.string.apptrace_update_rule)
+            },
+            palette = palette,
+            onClick = { onSave(state.toRule(existingRule = existingRule)) },
+            modifier = Modifier.weight(weight = 1f),
+        )
+    }
+}
+
+private fun prettyJsonOrSelf(raw: String): String {
+    val candidate = raw.trim()
+    return runCatching {
+        when {
+            candidate.startsWith(prefix = "{") -> JSONObject(candidate).toString(2)
+            candidate.startsWith(prefix = "[") -> JSONArray(candidate).toString(2)
+            else -> null
+        }
+    }.getOrNull() ?: raw
+}
+
+/** Multi-character insertions are treated as pastes and pretty-printed when they are valid JSON. */
+private fun formatOnPaste(previous: String, updated: String): String =
+    if (updated.length - previous.length > 1) prettyJsonOrSelf(raw = updated) else updated
 
 private fun parseModelPayload(raw: String): Any {
     val candidate = normalizePayloadForMock(raw = raw).trim()
@@ -470,14 +512,14 @@ private fun buildMockErrorBody(payload: Any, message: String): String {
     return root.toString(2)
 }
 
-private fun ensureJsonContentType(headers: MutableList<HeaderInput>) {
+private fun ensureJsonContentType(headers: MutableList<MockRuleHeaderInput>) {
     val index = headers.indexOfFirst { item ->
         item.key.trim().equals(other = "content-type", ignoreCase = true)
     }
     if (index >= 0) {
         headers[index] = headers[index].copy(value = "application/json")
     } else {
-        headers.add(HeaderInput(key = "content-type", value = "application/json"))
+        headers.add(MockRuleHeaderInput(key = "content-type", value = "application/json"))
     }
 }
 
@@ -493,8 +535,7 @@ private fun MockRuleEditorSheetLightPreview() {
         MockRuleEditorFormContent(
             existingRule = null,
             palette = LocalAppTracePalette.current,
-            onDismiss = {},
-            onSave = {},
+            state = rememberMockRuleEditorFormState(existingRule = null),
         )
     }
 }
@@ -502,19 +543,19 @@ private fun MockRuleEditorSheetLightPreview() {
 @Preview(name = "MockRuleEditorFormContent — Dark", showBackground = true, widthDp = 412, heightDp = 640)
 @Composable
 private fun MockRuleEditorSheetDarkPreview() {
+    val existingRule = MockRule(
+        id = "edit-1",
+        method = "PUT",
+        pathPattern = "/v1/profile",
+        statusCode = 200,
+        delayMs = 100L,
+        responseBody = "{\"ok\": true}",
+    )
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         MockRuleEditorFormContent(
-            existingRule = MockRule(
-                id = "edit-1",
-                method = "PUT",
-                pathPattern = "/v1/profile",
-                statusCode = 200,
-                delayMs = 100L,
-                responseBody = "{\"ok\": true}",
-            ),
+            existingRule = existingRule,
             palette = LocalAppTracePalette.current,
-            onDismiss = {},
-            onSave = {},
+            state = rememberMockRuleEditorFormState(existingRule = existingRule),
         )
     }
 }

@@ -28,6 +28,9 @@ data class InspectorState(
     val settings: AppTraceSettings = AppTraceSettings(),
     val selectedLog: NetworkLog? = null,
     val selectedEvent: TraceEvent? = null,
+    val isMockEditorOpen: Boolean = false,
+    val editingMockRule: MockRule? = null,
+    val mockEditorDraft: MockRule? = null,
 ) : MviState {
     val activePage: FeedPageSpec
         get() = FEED_PAGES.getOrElse(index = activeFeedPageIndex) { FEED_PAGES.first() }

@@ -49,6 +49,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.feature.feed.composable.EventFeedCard
 import com.apptrace.feature.feed.composable.FeedMethodFilterRow
 import com.apptrace.feature.feed.composable.NetworkFeedCard
@@ -101,6 +102,7 @@ fun FeedContent(
         derivedStateOf { currentListState.canScrollBackward && !currentListState.canScrollForward }
     }
     val totalCount = state.logs.size + state.events.size
+    val classicModeEnabled = state.settings.interfaceMode == AppTraceInterfaceMode.CHUCKER_CLASSIC
 
     val chips = listOf(
         Triple(first = FeedFilter.ALL, second = stringResource(id = R.string.apptrace_filter_all), third = totalCount),
@@ -256,6 +258,7 @@ fun FeedContent(
                                 log = item.log,
                                 palette = palette,
                                 isSeen = item.id in state.seenItemIds,
+                                classicMode = classicModeEnabled,
                                 onClick = {
                                     onEvent(
                                         FeedEvent.OpenNetwork(
@@ -270,6 +273,7 @@ fun FeedContent(
                                 event = item.event,
                                 palette = palette,
                                 isSeen = item.id in state.seenItemIds,
+                                classicMode = classicModeEnabled,
                                 onClick = {
                                     onEvent(
                                         FeedEvent.OpenEvent(
@@ -334,10 +338,15 @@ private fun FeedContentLightPreview() {
     }
 }
 
-@Preview(name = "FeedContent — Dark", showBackground = true, widthDp = 412, heightDp = 760)
+@Preview(name = "FeedContent — Chucker Classic", showBackground = true, widthDp = 412, heightDp = 760)
 @Composable
-private fun FeedContentDarkPreview() {
-    val state = PreviewSampleData.state(themeMode = AppTraceThemeMode.DARK)
+private fun FeedContentChuckerClassicPreview() {
+    val baseState = PreviewSampleData.state(themeMode = AppTraceThemeMode.DARK)
+    val state = baseState.copy(
+        settings = baseState.settings.copy(
+            interfaceMode = AppTraceInterfaceMode.CHUCKER_CLASSIC,
+        ),
+    )
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         FeedContent(
             state = state,

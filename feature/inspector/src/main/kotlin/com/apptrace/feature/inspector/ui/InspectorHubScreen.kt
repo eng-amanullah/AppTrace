@@ -21,6 +21,7 @@ import com.apptrace.feature.inspector.mvi.InspectorUserMessage
 import com.apptrace.feature.inspector.utils.EventDetailContent
 import com.apptrace.feature.inspector.utils.HubTabContent
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
+import com.apptrace.feature.inspector.utils.MockEditorContent
 import com.apptrace.feature.inspector.utils.NetworkDetailContent
 import com.apptrace.feature.inspector.utils.shareExportFile
 
@@ -40,6 +41,7 @@ fun InspectorHubScreen(
     settingsTab: HubTabContent? = InspectorActivityHolder.settingsTab,
     networkDetail: NetworkDetailContent? = InspectorActivityHolder.networkDetail,
     eventDetail: EventDetailContent? = InspectorActivityHolder.eventDetail,
+    mockEditor: MockEditorContent? = InspectorActivityHolder.mockEditor,
     viewModel: InspectorHubViewModel = viewModel(),
 ) {
     val state by store.state.collectAsState()
@@ -103,8 +105,18 @@ fun InspectorHubScreen(
 
             val selectedLog = state.selectedLog
             val selectedEvent = state.selectedEvent
+            if (state.isMockEditorOpen) {
+                mockEditor?.invoke(state.editingMockRule, state.mockEditorDraft, palette, store::dispatch)
+                return@AppTraceTheme
+            }
             if (selectedLog != null) {
-                networkDetail?.invoke(selectedLog, state.mockRules, palette, store::dispatch)
+                networkDetail?.invoke(
+                    selectedLog,
+                    state.mockRules,
+                    state.settings.interfaceMode,
+                    palette,
+                    store::dispatch,
+                )
                 return@AppTraceTheme
             }
             if (selectedEvent != null) {

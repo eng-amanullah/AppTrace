@@ -29,6 +29,7 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceSettings
 import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.BubbleSize
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.settings.composable.PermissionRow
@@ -103,6 +104,32 @@ fun SettingsContent(
                                 onIntent(
                                     InspectorIntent.UpdateSettings(
                                         transform = { cur -> cur.copy(themeMode = mode) },
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingsCard(
+                title = stringResource(id = R.string.apptrace_settings_interface),
+                palette = palette,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(space = 8.dp)) {
+                    AppTraceInterfaceMode.entries.forEach { mode ->
+                        FilterPill(
+                            label = stringResource(id = mode.labelResId()),
+                            active = settings.interfaceMode == mode,
+                            activeColor = palette.primary,
+                            activeTextColor = palette.onPrimary,
+                            palette = palette,
+                            onClick = {
+                                onIntent(
+                                    InspectorIntent.UpdateSettings(
+                                        transform = { cur -> cur.copy(interfaceMode = mode) },
                                     ),
                                 )
                             },
@@ -321,9 +348,9 @@ fun SettingsContent(
     }
 }
 
-@Preview(name = "SettingsContent — Light", showBackground = true, widthDp = 412, heightDp = 760)
+@Preview(name = "SettingsContent — AppTrace", showBackground = true, widthDp = 412, heightDp = 760)
 @Composable
-private fun SettingsContentLightPreview() {
+private fun SettingsContentAppTracePreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         SettingsContent(
             settings = AppTraceSettings(),
@@ -339,12 +366,15 @@ private fun SettingsContentLightPreview() {
     }
 }
 
-@Preview(name = "SettingsContent — Dark", showBackground = true, widthDp = 412, heightDp = 760)
+@Preview(name = "SettingsContent — Chucker Classic", showBackground = true, widthDp = 412, heightDp = 760)
 @Composable
-private fun SettingsContentDarkPreview() {
+private fun SettingsContentChuckerClassicPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         SettingsContent(
-            settings = AppTraceSettings(floatingBubbleEnabled = true),
+            settings = AppTraceSettings(
+                floatingBubbleEnabled = true,
+                interfaceMode = AppTraceInterfaceMode.CHUCKER_CLASSIC,
+            ),
             uiState = SettingsState(notifGranted = true, overlayGranted = true),
             palette = LocalAppTracePalette.current,
             onEvent = {},

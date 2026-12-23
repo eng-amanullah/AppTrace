@@ -19,6 +19,9 @@
     <string name="apptrace_mock_engine_title">API Mock Engine</string>
     <string name="apptrace_new_rule">New Rule</string>
     <string name="apptrace_settings_theme">Theme &amp; Appearance</string>
+    <string name="apptrace_settings_interface">Interface Style</string>
+    <string name="apptrace_interface_apptrace">AppTrace</string>
+    <string name="apptrace_interface_chucker_classic">Chucker Classic</string>
     <string name="apptrace_settings_language">Language</string>
     <string name="apptrace_language_english">English</string>
     <string name="apptrace_language_bangla">বাংলা</string>

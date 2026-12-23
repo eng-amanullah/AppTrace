@@ -47,8 +47,10 @@ import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
+import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
+import com.apptrace.feature.mock.ui.MockRuleEditorScreen
 import com.apptrace.feature.mock.ui.MocksTab
 import com.apptrace.feature.settings.ui.SettingsTab
 import kotlinx.coroutines.CoroutineScope
@@ -199,16 +201,29 @@ object AppTrace {
         InspectorActivityHolder.settingsTab = { state, palette, onIntent ->
             SettingsTab(state = state, palette = palette, onIntent = onIntent)
         }
-        InspectorActivityHolder.networkDetail = { log, mockRules, palette, onIntent ->
+        InspectorActivityHolder.networkDetail = { log, mockRules, interfaceMode, palette, onIntent ->
             NetworkDetailScreen(
                 log = log,
                 mockRules = mockRules,
+                interfaceMode = interfaceMode,
                 palette = palette,
                 onIntent = onIntent
             )
         }
         InspectorActivityHolder.eventDetail = { event, palette, onIntent ->
             EventDetailScreen(event = event, palette = palette, onIntent = onIntent)
+        }
+        InspectorActivityHolder.mockEditor = { existingRule, draft, palette, onIntent ->
+            MockRuleEditorScreen(
+                editingRule = existingRule,
+                draft = draft,
+                palette = palette,
+                onDismiss = { onIntent(InspectorIntent.CloseMockEditor) },
+                onSave = { rule ->
+                    onIntent(InspectorIntent.AddMockRule(rule = rule))
+                    onIntent(InspectorIntent.CloseMockEditor)
+                },
+            )
         }
 
         if (enableCrashHandler) {

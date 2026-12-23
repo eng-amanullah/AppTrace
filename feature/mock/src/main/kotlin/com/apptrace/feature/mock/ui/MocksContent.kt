@@ -38,40 +38,21 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.utils.PreviewSampleData
-import com.apptrace.feature.mock.contract.MocksState
 import com.apptrace.feature.mock.contract.MocksEvent
 
 /**
  * Pure stateless UI for the Mocks tab.
- * Receives [MocksState] and emits [MocksEvent].
+ * Receives mock rules and emits [InspectorIntent].
  */
 @Composable
 fun MocksContent(
     mockRules: List<MockRule>,
     groupedRules: List<List<MockRule>>,
     activeCount: Int,
-    uiState: MocksState,
     palette: AppTracePalette,
     onEvent: (MocksEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
-    if (uiState.showEditorScreen) {
-        MockRuleEditorScreen(
-            editingRule = uiState.editingRule,
-            palette = palette,
-            onDismiss = { onEvent(MocksEvent.DismissEditor) },
-            onSave = { updated ->
-                onEvent(
-                    MocksEvent.SaveRule(
-                        rule = updated,
-                        onIntent = onIntent,
-                    ),
-                )
-            },
-        )
-        return
-    }
-
     LazyColumn(
         contentPadding = PaddingValues(all = 16.dp),
         verticalArrangement = Arrangement.spacedBy(space = 10.dp),
@@ -123,7 +104,7 @@ fun MocksContent(
                         text = stringResource(id = R.string.apptrace_new_rule),
                         icon = Icons.Rounded.Add,
                         palette = palette,
-                        onClick = { onEvent(MocksEvent.OpenCreateEditor) },
+                        onClick = { onIntent(InspectorIntent.OpenMockEditor(rule = null)) },
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 }
@@ -150,7 +131,7 @@ fun MocksContent(
                 MockRuleGroupCard(
                     rules = rules,
                     palette = palette,
-                    onEdit = { rule -> onEvent(MocksEvent.OpenEditEditor(rule = rule)) },
+                    onEdit = { rule -> onIntent(InspectorIntent.OpenMockEditor(rule = rule)) },
                     onToggle = { id -> onEvent(MocksEvent.ToggleRule(id = id, onIntent = onIntent)) },
                     onDelete = { id -> onEvent(MocksEvent.DeleteRule(id = id, onIntent = onIntent)) },
                 )
@@ -168,7 +149,6 @@ private fun MocksContentLightPreview() {
             mockRules = rules,
             groupedRules = rules.groupBy { it.pathPattern }.values.toList(),
             activeCount = rules.count { it.enabled },
-            uiState = MocksState(),
             palette = LocalAppTracePalette.current,
             onEvent = {},
             onIntent = {},
@@ -185,7 +165,6 @@ private fun MocksContentDarkPreview() {
             mockRules = rules,
             groupedRules = rules.groupBy { it.pathPattern }.values.toList(),
             activeCount = rules.count { it.enabled },
-            uiState = MocksState(),
             palette = LocalAppTracePalette.current,
             onEvent = {},
             onIntent = {},

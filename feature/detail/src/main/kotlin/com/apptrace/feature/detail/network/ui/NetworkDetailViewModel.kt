@@ -30,12 +30,7 @@ class NetworkDetailViewModel : ViewModel() {
             is NetworkDetailEvent.UpdateSearchQuery -> updateSearchQuery(query = event.query)
             NetworkDetailEvent.OpenShareSheet -> openShareSheet()
             NetworkDetailEvent.DismissShareSheet -> dismissShareSheet()
-            is NetworkDetailEvent.EditMock -> editMock(rule = event.rule)
-            NetworkDetailEvent.DismissMockEditor -> dismissMockEditor()
-            is NetworkDetailEvent.SaveMock -> saveMock(
-                rule = event.rule,
-                onIntent = event.onIntent,
-            )
+            is NetworkDetailEvent.EditMock -> editMock(rule = event.rule, onIntent = event.onIntent)
             is NetworkDetailEvent.CreateMockFromResponse -> createMockFromResponse(
                 log = event.log,
                 onIntent = event.onIntent,
@@ -81,12 +76,8 @@ class NetworkDetailViewModel : ViewModel() {
         _state.update { it.copy(showShareSheet = false) }
     }
 
-    fun editMock(rule: MockRule) {
-        _state.update { it.copy(editingMockRule = rule) }
-    }
-
-    fun dismissMockEditor() {
-        _state.update { it.copy(editingMockRule = null) }
+    fun editMock(rule: MockRule, onIntent: (InspectorIntent) -> Unit) {
+        onIntent(InspectorIntent.OpenMockEditor(rule = rule))
     }
 
     fun endpointPathFor(log: NetworkLog): String =
@@ -146,19 +137,14 @@ class NetworkDetailViewModel : ViewModel() {
             .ifEmpty {
                 mapOf("content-type" to (log.contentType ?: "application/json"))
             }
-        val rule = MockRule(
+        val draft = MockRule(
             id = UUID.randomUUID().toString(),
             method = log.method,
             pathPattern = endpointPathFor(log = log),
             statusCode = log.statusCode ?: 200,
-            responseBody = log.responseBody ?: "{}",
+            responseBody = log.responseBody.orEmpty(),
             responseHeaders = normalizedHeaders,
         )
-        onIntent(InspectorIntent.AddMockRule(rule = rule))
-    }
-
-    fun saveMock(rule: MockRule, onIntent: (InspectorIntent) -> Unit) {
-        onIntent(InspectorIntent.AddMockRule(rule = rule))
-        dismissMockEditor()
+        onIntent(InspectorIntent.OpenMockEditor(draft = draft))
     }
 }

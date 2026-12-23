@@ -1,7 +1,9 @@
 package com.apptrace.feature.mock.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -11,7 +13,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.components.MockRuleEditorActions
 import com.apptrace.core.ui.components.MockRuleEditorFormContent
+import com.apptrace.core.ui.components.rememberMockRuleEditorFormState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -24,7 +28,9 @@ fun MockRuleEditorScreen(
     palette: AppTracePalette,
     onDismiss: () -> Unit,
     onSave: (MockRule) -> Unit,
+    draft: MockRule? = null,
 ) {
+    val state = rememberMockRuleEditorFormState(existingRule = editingRule, draft = draft)
     CommonScaffold(
         title = if (editingRule == null) {
             stringResource(id = R.string.apptrace_mock_editor_title_create)
@@ -34,6 +40,19 @@ fun MockRuleEditorScreen(
         subtitle = stringResource(id = R.string.apptrace_mock_editor_subtitle),
         palette = palette,
         onBackClick = onDismiss,
+        bottomBar = {
+            MockRuleEditorActions(
+                existingRule = editingRule,
+                palette = palette,
+                state = state,
+                onDismiss = onDismiss,
+                onSave = onSave,
+                modifier = Modifier
+                    .background(color = palette.surface)
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            )
+        },
     ) { innerPadding ->
         LazyColumn(
             contentPadding = PaddingValues(all = 16.dp),
@@ -45,9 +64,7 @@ fun MockRuleEditorScreen(
                 MockRuleEditorFormContent(
                     existingRule = editingRule,
                     palette = palette,
-                    onDismiss = onDismiss,
-                    onSave = onSave,
-                    modifier = Modifier.padding(vertical = 2.dp),
+                    state = state,
                 )
             }
         }
@@ -88,3 +105,4 @@ private fun MockRuleEditorScreenDarkPreview() {
         )
     }
 }
+
