@@ -322,6 +322,7 @@ object AppTrace {
                     Intent(ctx, AppTraceInspectorActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 },
+                mockRuleRepository = container.mockRuleRepository,
             )
             container.notificationService = service
             service.start()

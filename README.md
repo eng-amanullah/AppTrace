@@ -1,6 +1,6 @@
 # AppTrace Android
 
-[![JitPack v1.0.0](https://img.shields.io/badge/JitPack-v1.0.0-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/apptrace/v1.0.0)
+[![JitPack v1.0.0](https://img.shields.io/badge/JitPack-v1.0.0-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/apptrace-android/v1.0.0)
 
 AppTrace is a **debug-only Android inspector** for network traffic, events, crashes, ANRs, API mocking, and local DB snapshots — built with Kotlin + Jetpack Compose.
 
@@ -38,8 +38,8 @@ Add dependencies in your app module:
 val appTraceVersion = "1.0.0"
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:$appTraceVersion")
-    releaseImplementation("com.github.eng-amanullah.apptrace:apptrace-no-op:$appTraceVersion")
+    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
+    releaseImplementation("com.github.eng-amanullah.apptrace-android:apptrace-no-op:$appTraceVersion")
 }
 ```
 
@@ -52,8 +52,8 @@ dependencies {
 apptrace = "1.0.0"
 
 [libraries]
-apptrace-debug = { group = "com.github.eng-amanullah.apptrace", name = "apptrace", version.ref = "apptrace" }
-apptrace-noop = { group = "com.github.eng-amanullah.apptrace", name = "apptrace-no-op", version.ref = "apptrace" }
+apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
+apptrace-noop = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-no-op", version.ref = "apptrace" }
 ```
 
 `build.gradle.kts`:
@@ -112,9 +112,9 @@ Add only the tools you need in debug builds. Device Studio auto-detects whicheve
 val appTraceVersion = "1.0.0"
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace-logcat:$appTraceVersion")
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace-leaks:$appTraceVersion")
-    debugImplementation("com.github.eng-amanullah.apptrace:apptrace-profiler:$appTraceVersion")
+    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace-logcat:$appTraceVersion")
+    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace-leaks:$appTraceVersion")
+    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace-profiler:$appTraceVersion")
 }
 ```
 

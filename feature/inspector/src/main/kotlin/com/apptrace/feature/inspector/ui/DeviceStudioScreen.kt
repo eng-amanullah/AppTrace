@@ -47,7 +47,7 @@ import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
-private const val JITPACK_GROUP = "com.github.eng-amanullah.AppTrace"
+private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
 private const val JITPACK_VERSION = "1.0.0"
 
 /**

@@ -13,19 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -146,7 +143,6 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val scope = rememberCoroutineScope()
-            var mockEnabled by remember { mutableStateOf(value = false) }
             var status by remember { mutableStateOf(value = statusInitial) }
 
             fun triggerDemoRequest(label: String, request: Request) {
@@ -186,34 +182,6 @@ class MainActivity : ComponentActivity() {
                                 text = status,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
-
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(all = 16.dp),
-                                ) {
-                                    Column(modifier = Modifier.weight(weight = 1f)) {
-                                        Text(
-                                            text = stringResource(id = CoreUiR.string.apptrace_sample_mock_title),
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                        Text(
-                                            text = stringResource(id = CoreUiR.string.apptrace_sample_mock_subtitle),
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    }
-                                    Switch(
-                                        checked = mockEnabled,
-                                        onCheckedChange = { enabled ->
-                                            mockEnabled = enabled
-                                            AppTrace.toggleMockRule(id = "demo-product-mock")
-                                        },
-                                    )
-                                }
-                            }
 
                             Button(
                                 onClick = {

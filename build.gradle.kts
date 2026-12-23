@@ -15,7 +15,7 @@ plugins {
 val publishGroupId: String =
     (findProperty("GROUP") as? String)
         ?: System.getenv("GROUP")
-        ?: "com.github.eng-amanullah.AppTrace"
+        ?: "com.github.eng-amanullah.apptrace-android"
 
 val publishVersionName: String =
     (findProperty("VERSION") as? String)

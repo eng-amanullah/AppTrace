@@ -14,6 +14,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
 import android.util.Log
@@ -31,6 +32,7 @@ import com.apptrace.data.R as DataR
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
+import com.apptrace.domain.repository.MockRuleRepository
 import com.apptrace.domain.repository.NetworkLogRepository
 import com.apptrace.domain.repository.NotificationService
 import com.apptrace.domain.repository.SettingsRepository
@@ -55,6 +57,7 @@ class AppTraceNotificationService(
     private val eventRepository: TraceEventRepository,
     private val settingsRepository: SettingsRepository,
     private val openInspectorIntentFactory: (Context) -> Intent,
+    private val mockRuleRepository: MockRuleRepository? = null,
 ) : NotificationService {
 
     private val appContext = context.applicationContext
@@ -358,8 +361,8 @@ class AppTraceNotificationService(
 
         val icon = IconCompat.createWithBitmap(
             createBubbleBadgeBitmap(
-                count = totalCount,
-                hasAlerts = alertCount > 0,
+                errorCount = alertCount + logs.count { it.isClientError || it.isServerOrNetworkError },
+                activeMockCount = mockRuleRepository?.rules?.value?.count { it.enabled } ?: 0,
             ),
         )
 
@@ -445,29 +448,107 @@ class AppTraceNotificationService(
         }
     }
 
-    private fun createBubbleBadgeBitmap(count: Int, hasAlerts: Boolean): Bitmap {
-        val size = 112
+    private fun createBubbleBadgeBitmap(errorCount: Int, activeMockCount: Int): Bitmap {
+        val size = 168
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
+        val center = size / 2f
+        val circleRadius = 70f
+
+        // Primary circle (#004CCD) with white border (2dp equivalent)
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (hasAlerts) "#BA1A1A".toColorInt() else "#004CCD".toColorInt()
+            color = "#004CCD".toColorInt()
             style = Paint.Style.FILL
         }
-        canvas.drawCircle(size / 2f, size / 2f, size / 2f - 4f, bgPaint)
+        canvas.drawCircle(center, center, circleRadius, bgPaint)
 
-        val label = when {
-            count <= 0 -> "AT"
-            count > 99 -> "99+"
-            else -> count.toString()
-        }
-        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = if (label.length >= 3) 34f else 44f
+            style = Paint.Style.STROKE
+            strokeWidth = 6f
         }
-        val textY = size / 2f - (textPaint.descent() + textPaint.ascent()) / 2f
-        canvas.drawText(label, size / 2f, textY, textPaint)
+        canvas.drawCircle(center, center, circleRadius, borderPaint)
+
+        // Centered AppTrace logo (w-8 h-8 proportion inside w-14 h-14 bubble)
+        val logoDrawable = ContextCompat.getDrawable(appContext, R.drawable.ic_apptrace_logo)
+        if (logoDrawable != null) {
+            val logoHalf = 42
+            logoDrawable.setBounds(
+                (center - logoHalf).toInt(),
+                (center - logoHalf).toInt(),
+                (center + logoHalf).toInt(),
+                (center + logoHalf).toInt(),
+            )
+            logoDrawable.draw(canvas)
+        } else {
+            val fallbackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textSize = 48f
+            }
+            val y = center - (fallbackPaint.descent() + fallbackPaint.ascent()) / 2f
+            canvas.drawText("AT", center, y, fallbackPaint)
+        }
+
+        // Top-right live error count badge (HTTP errors + crashes + ANRs)
+        if (errorCount > 0) {
+            val label = if (errorCount > 99) "99+" else errorCount.toString()
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textSize = 24f
+            }
+            val badgeH = 44f
+            val badgeW = maxOf(badgeH, textPaint.measureText(label) + 22f)
+            val right = size - 6f
+            val top = 6f
+            val badgeRect = RectF(right - badgeW, top, right, top + badgeH)
+            val badgeBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = "#BA1A1A".toColorInt()
+                style = Paint.Style.FILL
+            }
+            canvas.drawRoundRect(badgeRect, badgeH / 2f, badgeH / 2f, badgeBg)
+            val badgeStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                style = Paint.Style.STROKE
+                strokeWidth = 4f
+            }
+            canvas.drawRoundRect(badgeRect, badgeH / 2f, badgeH / 2f, badgeStroke)
+            val textY = badgeRect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f
+            canvas.drawText(label, badgeRect.centerX(), textY, textPaint)
+        }
+
+        // Bottom-left active MOCK indicator pill
+        if (activeMockCount > 0) {
+            val mockText = "MOCK"
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textSize = 16f
+            }
+            val pillH = 28f
+            val pillW = textPaint.measureText(mockText) + 20f
+            val left = 6f
+            val bottom = size - 10f
+            val pillRect = RectF(left, bottom - pillH, left + pillW, bottom)
+            val pillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = "#047857".toColorInt()
+                style = Paint.Style.FILL
+            }
+            canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillBg)
+            val pillStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                style = Paint.Style.STROKE
+                strokeWidth = 3f
+            }
+            canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillStroke)
+            val textY = pillRect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f
+            canvas.drawText(mockText, pillRect.centerX(), textY, textPaint)
+        }
+
         return bitmap
     }
 

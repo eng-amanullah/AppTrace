@@ -120,7 +120,7 @@ class AppTraceInspectorActivity : FragmentActivity() {
                         ) {
                             InspectorHubScreen(
                                 store = store,
-                                showSettingsTab = !isFromBubble,
+                                showSettingsTab = true,
                             )
                         }
                     } else {
