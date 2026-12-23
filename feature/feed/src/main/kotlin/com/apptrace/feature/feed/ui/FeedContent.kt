@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -298,7 +299,11 @@ fun FeedContent(
                                     },
                                 ) {
                                     Text(
-                                        text = stringResource(id = R.string.apptrace_load_more, remainingCount),
+                                        text = pluralStringResource(
+                                            id = R.plurals.apptrace_load_more_remaining,
+                                            count = remainingCount,
+                                            remainingCount,
+                                        ),
                                         color = palette.primary,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,

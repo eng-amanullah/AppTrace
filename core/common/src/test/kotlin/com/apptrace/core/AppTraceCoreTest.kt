@@ -6,6 +6,7 @@ import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.common.extensions.escapeSingleQuotes
 import com.apptrace.core.common.extensions.isJsonCandidate
 import com.apptrace.core.common.extensions.safeFileSlug
+import com.apptrace.core.common.utils.sanitizeExportFileName
 import com.apptrace.core.common.utils.UrlUtils
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.format.AppTraceFormat
@@ -61,11 +62,31 @@ class AppTraceCoreTest {
         assertTrue("{\"ok\":true}".isJsonCandidate())
         assertEquals("api.example.com", UrlUtils.extractHost("https://api.example.com/v1/items?a=1"))
         assertEquals("/v1/items?a=1", UrlUtils.extractPathWithQuery("https://api.example.com/v1/items?a=1"))
-        assertEquals(listOf("a" to "1"), UrlUtils.parseQueryParams("https://api.example.com/v1/items?a=1"))
+        assertEquals(
+            UrlUtils.parseQueryParams("https://api.example.com/v1/items?a=1"),
+            listOf("a" to "1")
+        )
         assertTrue("Unable to resolve host".containsIgnoreCase("resolve"))
         assertTrue("ENETUNREACH".containsAnyIgnoreCase("timeout", "enetunreach"))
         assertTrue("GET".equalsIgnoreCase("get"))
         assertEquals("it'\\''s", "it's".escapeSingleQuotes())
         assertEquals("get_users", "GET /users!".safeFileSlug())
+    }
+
+    @Test
+    fun sanitizeExportFileNamePreventsTraversalAndResolvesExtension() {
+        val name = sanitizeExportFileName(
+            fileName = "../secret/../../session.har",
+            mimeType = "application/json",
+        )
+        assertTrue(!name.contains(other = ".."))
+        assertTrue(!name.contains(other = "/"))
+        assertTrue(name.endsWith(suffix = ".har"))
+
+        val fallback = sanitizeExportFileName(
+            fileName = "////",
+            mimeType = "text/plain",
+        )
+        assertEquals("apptrace_export.txt", fallback)
     }
 }

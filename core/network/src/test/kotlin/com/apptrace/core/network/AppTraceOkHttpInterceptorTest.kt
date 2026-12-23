@@ -18,37 +18,59 @@ import java.util.concurrent.TimeUnit
 
 class AppTraceOkHttpInterceptorTest {
     private class FakeLogs : NetworkLogRepository {
-        val state = MutableStateFlow<List<NetworkLog>>(emptyList())
+        val state = MutableStateFlow<List<NetworkLog>>(value = emptyList())
         override val logs: StateFlow<List<NetworkLog>> = state
         override var maxLogs: Int = 500
-        override fun add(log: NetworkLog) { state.value = listOf(log) + state.value }
-        override fun clear() { state.value = emptyList() }
+        override fun add(log: NetworkLog) {
+            state.value = listOf(log) + state.value
+        }
+
+        override fun clear() {
+            state.value = emptyList()
+        }
     }
 
     private class FakeMocks : MockRuleRepository {
-        val state = MutableStateFlow<List<MockRule>>(emptyList())
+        val state = MutableStateFlow<List<MockRule>>(value = emptyList())
         override val rules: StateFlow<List<MockRule>> = state
-        override fun add(rule: MockRule) { state.value = listOf(rule) + state.value }
+        override fun add(rule: MockRule) {
+            state.value = listOf(rule) + state.value
+        }
+
         override fun toggle(id: String) {}
         override fun remove(id: String) {}
         override fun findMatch(method: String, url: String): MockRule? =
-            state.value.firstOrNull { it.matches(method, url) }
-        override fun clear() { state.value = emptyList() }
+            state.value.firstOrNull { it.matches(requestMethod = method, requestUrl = url) }
+
+        override fun clear() {
+            state.value = emptyList()
+        }
     }
 
     @Test
     fun capturesProtocolHeadersAndBody() {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody("""{"ok":true}"""))
+        server.enqueue(
+            response = MockResponse().setResponseCode(200)
+                .setHeader(name = "Content-Type", value = "application/json")
+                .setBody("""{"ok":true}""")
+        )
         server.start()
         try {
             val logs = FakeLogs()
             val client = OkHttpClient.Builder()
-                .addInterceptor(AppTraceOkHttpInterceptor(logs, FakeMocks(), { AppTraceConfig() }, { false }))
+                .addInterceptor(
+                    AppTraceOkHttpInterceptor(
+                        logRepository = logs,
+                        mockRuleRepository = FakeMocks(),
+                        configProvider = { AppTraceConfig() },
+                        isPausedProvider = { false })
+                )
                 .build()
 
             client.newCall(
-                Request.Builder().url(server.url("/ping")).addHeader("Authorization", "Bearer secret").build(),
+                Request.Builder().url(server.url(path = "/ping"))
+                    .addHeader(name = "Authorization", value = "Bearer secret").build(),
             ).execute().use { assertEquals(200, it.code) }
 
             val captured = logs.state.value.first()
@@ -64,15 +86,30 @@ class AppTraceOkHttpInterceptorTest {
     fun servesActiveMockRuleWithoutNetworkCall() {
         val logs = FakeLogs()
         val mocks = FakeMocks()
-        mocks.add(MockRule(id = "m1", method = "GET", pathPattern = "/mocked", statusCode = 201, responseBody = """{"m":1}"""))
+        mocks.add(
+            MockRule(
+                id = "m1",
+                method = "GET",
+                pathPattern = "/mocked",
+                statusCode = 201,
+                responseBody = """{"m":1}"""
+            )
+        )
         val client = OkHttpClient.Builder()
-            .addInterceptor(AppTraceOkHttpInterceptor(logs, mocks, { AppTraceConfig() }, { false }))
+            .addInterceptor(
+                AppTraceOkHttpInterceptor(
+                    logRepository = logs,
+                    mockRuleRepository = mocks,
+                    configProvider = { AppTraceConfig() },
+                    isPausedProvider = { false })
+            )
             .build()
 
-        client.newCall(Request.Builder().url("https://example.invalid/mocked").build()).execute().use {
-            assertEquals(201, it.code)
-            assertEquals("""{"m":1}""", it.body?.string())
-        }
+        client.newCall(Request.Builder().url("https://example.invalid/mocked").build()).execute()
+            .use {
+                assertEquals(201, it.code)
+                assertEquals("""{"m":1}""", it.body?.string())
+            }
         assertTrue(logs.state.value.first().isMocked)
     }
 
@@ -80,11 +117,18 @@ class AppTraceOkHttpInterceptorTest {
     fun mapsUnknownHostToNoInternetConnection() {
         val logs = FakeLogs()
         val client = OkHttpClient.Builder()
-            .addInterceptor(AppTraceOkHttpInterceptor(logs, FakeMocks(), { AppTraceConfig() }, { false }))
+            .addInterceptor(
+                AppTraceOkHttpInterceptor(
+                    logRepository = logs,
+                    mockRuleRepository = FakeMocks(),
+                    configProvider = { AppTraceConfig() },
+                    isPausedProvider = { false })
+            )
             .build()
 
         val res = runCatching {
-            client.newCall(Request.Builder().url("https://doesnotexist.invalid.test/a").build()).execute()
+            client.newCall(Request.Builder().url("https://doesnotexist.invalid.test/a").build())
+                .execute()
         }
         assertTrue(res.isFailure)
         assertEquals("No internet connection", logs.state.value.first().error)
@@ -93,13 +137,22 @@ class AppTraceOkHttpInterceptorTest {
     @Test
     fun mapsTimeoutToRequestTimedOut() {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setHeadersDelay(500, TimeUnit.MILLISECONDS).setBody("slow"))
+        server.enqueue(
+            response = MockResponse().setHeadersDelay(500, unit = TimeUnit.MILLISECONDS)
+                .setBody("slow")
+        )
         server.start()
         try {
             val logs = FakeLogs()
             val client = OkHttpClient.Builder()
                 .readTimeout(100, TimeUnit.MILLISECONDS)
-                .addInterceptor(AppTraceOkHttpInterceptor(logs, FakeMocks(), { AppTraceConfig() }, { false }))
+                .addInterceptor(
+                    AppTraceOkHttpInterceptor(
+                        logRepository = logs,
+                        mockRuleRepository = FakeMocks(),
+                        configProvider = { AppTraceConfig() },
+                        isPausedProvider = { false })
+                )
                 .build()
 
             val res = runCatching {

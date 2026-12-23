@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -40,11 +42,11 @@ fun SettingsCard(
 private fun SettingsCardLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
         SettingsCard(
-            title = "Preferences",
+            title = stringResource(id = R.string.apptrace_settings_preferences),
             palette = LocalAppTracePalette.current,
             modifier = Modifier.padding(all = 12.dp),
         ) {
-            Text(text = "Sample preference content")
+            Text(text = stringResource(id = R.string.apptrace_sample_preference_content))
         }
     }
 }
@@ -54,11 +56,11 @@ private fun SettingsCardLightPreview() {
 private fun SettingsCardDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         SettingsCard(
-            title = "Preferences",
+            title = stringResource(id = R.string.apptrace_settings_preferences),
             palette = LocalAppTracePalette.current,
             modifier = Modifier.padding(all = 12.dp),
         ) {
-            Text(text = "Sample preference content")
+            Text(text = stringResource(id = R.string.apptrace_sample_preference_content))
         }
     }
 }

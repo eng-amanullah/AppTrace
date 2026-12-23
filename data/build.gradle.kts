@@ -25,6 +25,7 @@ android {
 dependencies {
     api(project(":domain"))
     api(project(":core:network"))
+    implementation(project(":core:ui"))
     api(libs.okhttp)
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)

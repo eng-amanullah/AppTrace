@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="apptrace_api_call_count">
+        <item quantity="one">%d API call</item>
+        <item quantity="other">%d API calls</item>
+    </plurals>
+    <plurals name="apptrace_event_count">
+        <item quantity="one">%d event</item>
+        <item quantity="other">%d events</item>
+    </plurals>
+    <plurals name="apptrace_mock_count">
+        <item quantity="one">%d mock</item>
+        <item quantity="other">%d mocks</item>
+    </plurals>
+    <plurals name="apptrace_db_row_count">
+        <item quantity="one">%d row</item>
+        <item quantity="other">%d rows</item>
+    </plurals>
+    <plurals name="apptrace_load_more_remaining">
+        <item quantity="one">Load more (%d remaining)</item>
+        <item quantity="other">Load more (%d remaining)</item>
+    </plurals>
+    <plurals name="apptrace_notification_part_api_count">
+        <item quantity="one">%d API</item>
+        <item quantity="other">%d APIs</item>
+    </plurals>
+    <plurals name="apptrace_notification_part_crash_count">
+        <item quantity="one">%d Crash</item>
+        <item quantity="other">%d Crashes</item>
+    </plurals>
+    <plurals name="apptrace_notification_part_anr_count">
+        <item quantity="one">%d ANR</item>
+        <item quantity="other">%d ANRs</item>
+    </plurals>
+    <plurals name="apptrace_notification_part_events_count">
+        <item quantity="one">%d Event</item>
+        <item quantity="other">%d Events</item>
+    </plurals>
+    <plurals name="apptrace_notification_part_evt_count">
+        <item quantity="one">%d Evt</item>
+        <item quantity="other">%d Evts</item>
+    </plurals>
+    <plurals name="apptrace_notification_part_alert_count">
+        <item quantity="one">%d Alert</item>
+        <item quantity="other">%d Alerts</item>
+    </plurals>
+    <plurals name="apptrace_notification_summary_captured_count">
+        <item quantity="one">%d captured</item>
+        <item quantity="other">%d captured</item>
+    </plurals>
+</resources>

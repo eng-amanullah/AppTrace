@@ -23,6 +23,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.components.FilterPill
+import com.apptrace.core.ui.extensions.labelResId
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -48,6 +49,7 @@ fun SettingsContent(
     onEvent: (SettingsEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
     onToggleBubble: (Boolean) -> Unit,
+    onToggleBiometricLock: (Boolean) -> Unit,
     onNotificationAction: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
 ) {
@@ -66,7 +68,7 @@ fun SettingsContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(space = 8.dp)) {
                     AppTraceLanguage.entries.forEach { lang ->
                         FilterPill(
-                            label = lang.displayName,
+                            label = stringResource(id = lang.labelResId()),
                             active = settings.language == lang,
                             activeColor = palette.primary,
                             activeTextColor = palette.onPrimary,
@@ -92,7 +94,7 @@ fun SettingsContent(
                 Row(horizontalArrangement = Arrangement.spacedBy(space = 8.dp)) {
                     AppTraceThemeMode.entries.forEach { mode ->
                         FilterPill(
-                            label = mode.label,
+                            label = stringResource(id = mode.labelResId()),
                             active = settings.themeMode == mode,
                             activeColor = palette.primary,
                             activeTextColor = palette.onPrimary,
@@ -132,7 +134,7 @@ fun SettingsContent(
                         Row(horizontalArrangement = Arrangement.spacedBy(space = 8.dp)) {
                             BubbleSize.entries.forEach { size ->
                                 FilterPill(
-                                    label = size.label,
+                                    label = stringResource(id = size.labelResId()),
                                     active = settings.bubbleSize == size,
                                     activeColor = palette.primary,
                                     activeTextColor = palette.onPrimary,
@@ -190,6 +192,55 @@ fun SettingsContent(
                         )
                     },
                 )
+                SettingToggleRow(
+                    title = stringResource(id = R.string.apptrace_settings_biometric_lock),
+                    checked = settings.biometricLockEnabled,
+                    palette = palette,
+                    onCheckedChange = onToggleBiometricLock,
+                )
+                if (settings.biometricLockEnabled) {
+                    Column(verticalArrangement = Arrangement.spacedBy(space = 6.dp)) {
+                        Text(
+                            text = stringResource(id = R.string.apptrace_settings_lock_timeout),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(space = 8.dp)) {
+                            val timeoutOptions = listOf(30, 120, 300)
+                            timeoutOptions.forEach { timeout ->
+                                val labelResId = when (timeout) {
+                                    30 -> R.string.apptrace_lock_timeout_30s
+                                    120 -> R.string.apptrace_lock_timeout_2m
+                                    else -> R.string.apptrace_lock_timeout_5m
+                                }
+                                FilterPill(
+                                    label = stringResource(id = labelResId),
+                                    active = settings.biometricGracePeriodSeconds == timeout,
+                                    activeColor = palette.primary,
+                                    activeTextColor = palette.onPrimary,
+                                    palette = palette,
+                                    onClick = {
+                                        onIntent(
+                                            InspectorIntent.UpdateSettings(
+                                                transform = { cur ->
+                                                    cur.copy(
+                                                        biometricGracePeriodSeconds = timeout,
+                                                    )
+                                                },
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(id = R.string.apptrace_settings_biometric_lock_subtitle),
+                            fontSize = 11.sp,
+                            color = palette.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
 
@@ -281,6 +332,7 @@ private fun SettingsContentLightPreview() {
             onEvent = {},
             onIntent = {},
             onToggleBubble = {},
+            onToggleBiometricLock = {},
             onNotificationAction = {},
             onOpenOverlaySettings = {},
         )
@@ -298,6 +350,7 @@ private fun SettingsContentDarkPreview() {
             onEvent = {},
             onIntent = {},
             onToggleBubble = {},
+            onToggleBiometricLock = {},
             onNotificationAction = {},
             onOpenOverlaySettings = {},
         )

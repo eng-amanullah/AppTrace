@@ -34,6 +34,8 @@ import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonShareSheet
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
+import com.apptrace.core.ui.components.MockRuleEditorBottomSheet
+import com.apptrace.core.ui.components.MockRuleGroupCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -49,8 +51,6 @@ import com.apptrace.feature.detail.network.contract.NetworkDetailState
 import com.apptrace.feature.detail.network.contract.NetworkDetailEvent
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.utils.PreviewSampleData
-import com.apptrace.feature.mock.composable.MockRuleEditorBottomSheet
-import com.apptrace.feature.mock.composable.MockRuleGroupCard
 import kotlinx.coroutines.launch
 
 /**

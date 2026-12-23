@@ -3,6 +3,7 @@ package com.apptrace.feature.settings.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.mvi.InspectorIntent
@@ -91,6 +93,21 @@ fun SettingsTab(
                     onIntent = onIntent,
                 ),
             )
+        },
+        onToggleBiometricLock = { enable ->
+            if (enable && !AppTracePermissionUtils.canAuthenticateBiometric(context = context)) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.apptrace_lock_not_available),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } else {
+                onIntent(
+                    InspectorIntent.UpdateSettings(
+                        transform = { cur -> cur.copy(biometricLockEnabled = enable) },
+                    ),
+                )
+            }
         },
         onNotificationAction = {
             when {

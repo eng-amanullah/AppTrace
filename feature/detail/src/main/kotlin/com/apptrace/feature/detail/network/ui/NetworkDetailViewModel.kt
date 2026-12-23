@@ -140,12 +140,19 @@ class NetworkDetailViewModel : ViewModel() {
         log: NetworkLog,
         onIntent: (InspectorIntent) -> Unit,
     ) {
+        val normalizedHeaders = log.responseHeaders
+            .mapKeys { entry -> entry.key.trim().lowercase() }
+            .filterKeys { key -> key.isNotEmpty() }
+            .ifEmpty {
+                mapOf("content-type" to (log.contentType ?: "application/json"))
+            }
         val rule = MockRule(
             id = UUID.randomUUID().toString(),
             method = log.method,
             pathPattern = endpointPathFor(log = log),
             statusCode = log.statusCode ?: 200,
             responseBody = log.responseBody ?: "{}",
+            responseHeaders = normalizedHeaders,
         )
         onIntent(InspectorIntent.AddMockRule(rule = rule))
     }

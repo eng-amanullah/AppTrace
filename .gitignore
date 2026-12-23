@@ -9,6 +9,7 @@ build/
 **/bin/
 .vscode/
 .DS_Store
+.agents/
 captures/
 .externalNativeBuild/
 .cxx/

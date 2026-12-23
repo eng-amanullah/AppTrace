@@ -16,12 +16,12 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonCard
+import com.apptrace.core.ui.components.MockRuleGroupCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
-import com.apptrace.feature.mock.composable.MockRuleGroupCard
 
 @Composable
 fun DetailMockHeaderCard(
@@ -35,9 +35,13 @@ fun DetailMockHeaderCard(
 ) {
     CommonCard(
         title = if (totalCount > 0) {
-            "Endpoint Mocks ($totalCount · $activeCount active)"
+            stringResource(
+                id = R.string.apptrace_detail_mock_header_title,
+                totalCount,
+                activeCount,
+            )
         } else {
-            "No Mock for This Endpoint"
+            stringResource(id = R.string.apptrace_detail_mock_header_title_empty)
         },
         palette = palette,
         modifier = modifier,
@@ -47,9 +51,17 @@ fun DetailMockHeaderCard(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
             text = if (totalCount > 0) {
-                "Showing mocks for $method $endpointPath. Edit, toggle, delete, or add another mock below."
+                stringResource(
+                    id = R.string.apptrace_detail_mock_header_subtitle_with_mocks,
+                    method,
+                    endpointPath,
+                )
             } else {
-                "Create a mock rule pre-filled for $method $endpointPath from this response."
+                stringResource(
+                    id = R.string.apptrace_detail_mock_header_subtitle_empty,
+                    method,
+                    endpointPath,
+                )
             },
             fontSize = 12.sp,
             color = palette.onSurfaceVariant,

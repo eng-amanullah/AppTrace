@@ -24,10 +24,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apptrace.AppTrace
 import com.apptrace.core.config.AppTraceConfig
+import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.model.MockRule
@@ -53,11 +55,18 @@ class MainActivity : ComponentActivity() {
             config = AppTraceConfig(appDomain = "dummyjson.com"),
         )
         seedDemoData()
+        val statusInitial = getString(CoreUiR.string.apptrace_sample_status_initial)
+        val statusCalling = getString(CoreUiR.string.apptrace_sample_status_calling)
+        val statusLoggedCrash = getString(CoreUiR.string.apptrace_sample_status_logged_crash)
+        val statusLoggedAnr = getString(CoreUiR.string.apptrace_sample_status_logged_anr)
+        val statusLoggedEvent = getString(CoreUiR.string.apptrace_sample_status_logged_event)
 
         setContent {
             val scope = rememberCoroutineScope()
             var mockEnabled by remember { mutableStateOf(value = false) }
-            var status by remember { mutableStateOf(value = "Tap a button below to test AppTrace Android.") }
+            var status by remember {
+                mutableStateOf(value = statusInitial)
+            }
 
             AppTrace.Overlay(context = this) {
                 MaterialTheme {
@@ -70,7 +79,7 @@ class MainActivity : ComponentActivity() {
                                 .padding(all = 16.dp),
                         ) {
                             Text(
-                                text = "AppTrace Android Demo",
+                                text = stringResource(id = CoreUiR.string.apptrace_sample_title),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -96,12 +105,12 @@ class MainActivity : ComponentActivity() {
                                             .weight(weight = 1F)
                                     ) {
                                         Text(
-                                            text = "Mock /products/1",
+                                            text = stringResource(id = CoreUiR.string.apptrace_sample_mock_title),
                                             fontWeight = FontWeight.SemiBold
                                         )
 
                                         Text(
-                                            text = "Intercept with fake JSON",
+                                            text = stringResource(id = CoreUiR.string.apptrace_sample_mock_subtitle),
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     }
@@ -118,18 +127,25 @@ class MainActivity : ComponentActivity() {
                             Button(
                                 onClick = {
                                     scope.launch {
-                                        status = "Calling dummyjson.com/products/1..."
+                                        status = statusCalling
                                         val body = withContext(context = Dispatchers.IO) {
                                             runCatching {
                                                 val req = Request.Builder()
                                                     .url("https://dummyjson.com/products/1")
                                                     .build()
                                                 client.newCall(request = req).execute().use { res ->
-                                                    "HTTP ${res.code} — ${
-                                                        res.body?.string()?.take(n = 100)
-                                                    }"
+                                                    getString(
+                                                        CoreUiR.string.apptrace_sample_status_http,
+                                                        res.code,
+                                                        res.body?.string()?.take(n = 100).orEmpty(),
+                                                    )
                                                 }
-                                            }.getOrElse { "Error: ${it.message}" }
+                                            }.getOrElse {
+                                                getString(
+                                                    CoreUiR.string.apptrace_sample_status_error,
+                                                    it.message.orEmpty(),
+                                                )
+                                            }
                                         }
                                         status = body
                                     }
@@ -137,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxWidth()
                             ) {
-                                Text(text = "Call GET /products/1")
+                                Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_call_product))
                             }
 
                             Row(
@@ -151,12 +167,12 @@ class MainActivity : ComponentActivity() {
                                             throwable = IllegalStateException("Simulated checkout crash"),
                                             subtitle = "CheckoutScreen"
                                         )
-                                        status = "Logged Crash (vibrated!)"
+                                        status = statusLoggedCrash
                                     },
                                     modifier = Modifier
                                         .weight(weight = 1F),
                                 ) {
-                                    Text(text = "Log Crash")
+                                    Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_crash))
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -165,12 +181,12 @@ class MainActivity : ComponentActivity() {
                                             blockedMs = 5400L,
                                             subtitle = "Prefs.commit"
                                         )
-                                        status = "Logged ANR (vibrated!)"
+                                        status = statusLoggedAnr
                                     },
                                     modifier = Modifier
                                         .weight(weight = 1F),
                                 ) {
-                                    Text(text = "Log ANR")
+                                    Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_anr))
                                 }
                             }
 
@@ -180,12 +196,12 @@ class MainActivity : ComponentActivity() {
                                         title = "button_clicked",
                                         subtitle = "home_screen"
                                     )
-                                    status = "Logged custom event."
+                                    status = statusLoggedEvent
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth(),
                             ) {
-                                Text(text = "Log Event")
+                                Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_event))
                             }
 
                             Button(
@@ -194,7 +210,7 @@ class MainActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .padding(top = 8.dp),
                             ) {
-                                Text(text = "Open Inspector Hub")
+                                Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_open_inspector))
                             }
                         }
                     }

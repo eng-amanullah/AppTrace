@@ -82,13 +82,13 @@ class InspectorStore(
                 clearFeedUseCase()
                 reduce { copy(seenItemIds = emptySet()) }
                 emitEffect(
-                    effect = InspectorEffect.ShowMessage(message = "Feed cleared"),
+                    effect = InspectorEffect.ShowMessage(message = InspectorUserMessage.FeedCleared),
                 )
             }
             is InspectorIntent.AddMockRule -> {
                 saveMockRuleUseCase(intent.rule)
                 emitEffect(
-                    effect = InspectorEffect.ShowMessage(message = "Mock rule saved"),
+                    effect = InspectorEffect.ShowMessage(message = InspectorUserMessage.MockRuleSaved),
                 )
             }
             is InspectorIntent.ToggleMockRule -> toggleMockRuleUseCase(intent.id)
@@ -120,7 +120,9 @@ class InspectorStore(
                     ),
                 )
                 emitEffect(
-                    effect = InspectorEffect.ShowMessage(message = "${intent.label} copied"),
+                    effect = InspectorEffect.ShowMessage(
+                        message = InspectorUserMessage.Copied(label = intent.label),
+                    ),
                 )
             }
             is InspectorIntent.ShareText -> emitEffect(

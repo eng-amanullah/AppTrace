@@ -1,4 +1,4 @@
-package com.apptrace.feature.mock.composable
+package com.apptrace.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -105,9 +106,17 @@ fun MockRuleGroupCard(
 
                 AppTraceToneBadge(
                     label = if (endpointActiveCount > 0) {
-                        "$endpointActiveCount/${rules.size} active"
+                        stringResource(
+                            id = R.string.apptrace_mock_active_count,
+                            endpointActiveCount,
+                            rules.size,
+                        )
                     } else {
-                        "${rules.size} mock${if (rules.size == 1) "" else "s"}"
+                        pluralStringResource(
+                            id = R.plurals.apptrace_mock_count,
+                            count = rules.size,
+                            rules.size,
+                        )
                     },
                     tone = if (endpointActiveCount > 0) AppTraceTone.SUCCESS else AppTraceTone.INFO,
                     palette = palette,

@@ -13,7 +13,7 @@ object UrlUtils {
         val u = URI(url)
         val path = u.rawPath.ifEmpty { "/" }
         if (u.rawQuery.isNullOrEmpty()) path else "$path?${u.rawQuery}"
-    }.getOrDefault(url)
+    }.getOrDefault(defaultValue = url)
 
     fun parseQueryParams(url: String): List<Pair<String, String>> = runCatching {
         val raw = URI(url).rawQuery ?: return emptyList()
@@ -21,12 +21,12 @@ object UrlUtils {
         raw.split("&").mapNotNull { pair ->
             if (pair.isBlank()) return@mapNotNull null
             val idx = pair.indexOf('=')
-            if (idx < 0) pair to "" else pair.substring(0, idx) to pair.substring(idx + 1)
+            if (idx < 0) pair to "" else pair.substring(0, idx) to pair.substring(startIndex = idx + 1)
         }
-    }.getOrDefault(emptyList())
+    }.getOrDefault(defaultValue = emptyList())
 
     fun isHttps(url: String): Boolean =
-        url.startsWith("https://", ignoreCase = true)
+        url.startsWith(prefix = "https://", ignoreCase = true)
 
     fun stripQuery(path: String): String =
         path.substringBefore(delimiter = "?").trim()

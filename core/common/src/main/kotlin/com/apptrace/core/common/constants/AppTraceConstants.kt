@@ -11,12 +11,6 @@ object AppTraceConstants {
     const val SLOW_REQUEST_THRESHOLD_MS = 1_000L
     const val REDACTED_PLACEHOLDER = "••••••"
 
-    const val NOTIFICATION_ID = 77101
-    const val NOTIFICATION_PERMISSION_REQUEST_CODE = 77102
-    const val NOTIFICATION_CHANNEL_ID = "apptrace_inspector"
-    const val ACTION_CLEAR_FEED = "com.apptrace.ACTION_CLEAR_FEED"
-    const val PREFS_NAME = "apptrace_settings"
-
     val HTTP_METHODS = listOf("ALL", "GET", "POST", "PUT", "PATCH", "DELETE")
     val MOCK_HTTP_METHODS = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "ANY")
 

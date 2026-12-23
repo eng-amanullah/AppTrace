@@ -64,6 +64,7 @@ object AppTrace {
     fun clearDbTable(name: String) = Unit
 
     fun clearAll() = Unit
+    fun shutdown(clearData: Boolean = false) = Unit
 
     fun hasNotificationPermission(context: Context): Boolean = false
 

@@ -2,10 +2,12 @@ package com.apptrace
 
 import android.Manifest
 import android.app.Activity
+import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -37,13 +39,7 @@ import com.apptrace.domain.repository.NetworkLogRepository
 import com.apptrace.domain.repository.NotificationService
 import com.apptrace.domain.repository.SettingsRepository
 import com.apptrace.domain.repository.TraceEventRepository
-import com.apptrace.domain.usecase.ClearDbTableUseCaseImpl
-import com.apptrace.domain.usecase.ClearFeedUseCaseImpl
-import com.apptrace.domain.usecase.ObserveInspectorSnapshotUseCaseImpl
-import com.apptrace.domain.usecase.RemoveMockRuleUseCaseImpl
-import com.apptrace.domain.usecase.SaveMockRuleUseCaseImpl
-import com.apptrace.domain.usecase.ToggleMockRuleUseCaseImpl
-import com.apptrace.domain.usecase.UpdateSettingsUseCaseImpl
+import com.apptrace.domain.usecase.createInspectorUseCases
 import com.apptrace.feature.db.ui.DatabaseTab
 import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
@@ -77,22 +73,25 @@ class AppTraceContainer(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val paused = AtomicBoolean(false)
+    private val useCases by lazy {
+        createInspectorUseCases(
+            logRepository = logRepository,
+            eventRepository = eventRepository,
+            mockRuleRepository = mockRuleRepository,
+            localDbRepository = localDbRepository,
+            settingsRepository = settingsRepository,
+        )
+    }
 
     val inspectorStore: InspectorStore by lazy {
         InspectorStore(
-            observeSnapshot = ObserveInspectorSnapshotUseCaseImpl(
-                logRepository = logRepository,
-                eventRepository = eventRepository,
-                mockRuleRepository = mockRuleRepository,
-                localDbRepository = localDbRepository,
-                settingsRepository = settingsRepository,
-            ),
-            clearFeedUseCase = ClearFeedUseCaseImpl(logRepository, eventRepository),
-            saveMockRuleUseCase = SaveMockRuleUseCaseImpl(mockRuleRepository),
-            toggleMockRuleUseCase = ToggleMockRuleUseCaseImpl(mockRuleRepository),
-            removeMockRuleUseCase = RemoveMockRuleUseCaseImpl(mockRuleRepository),
-            clearDbTableUseCase = ClearDbTableUseCaseImpl(localDbRepository),
-            updateSettingsUseCase = UpdateSettingsUseCaseImpl(settingsRepository),
+            observeSnapshot = useCases.observeSnapshot,
+            clearFeedUseCase = useCases.clearFeed,
+            saveMockRuleUseCase = useCases.saveMockRule,
+            toggleMockRuleUseCase = useCases.toggleMockRule,
+            removeMockRuleUseCase = useCases.removeMockRule,
+            clearDbTableUseCase = useCases.clearDbTable,
+            updateSettingsUseCase = useCases.updateSettings,
             onPauseChanged = { paused.set(it) },
             isPausedInitial = paused.get(),
             scope = scope,
@@ -111,7 +110,10 @@ object AppTrace {
         private set
 
     private var anrWatchdog: AppTraceAnrWatchdog? = null
+    private var crashHandler: AppTraceCrashHandler? = null
     private var dbScanner: AndroidLocalDbScanner? = null
+    private var application: Application? = null
+    private var permissionLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
@@ -126,7 +128,9 @@ object AppTrace {
         enableAnrWatchdog: Boolean = true,
         enableNotifications: Boolean = true,
     ) {
+        shutdown(clearData = false)
         val appContext = context.applicationContext
+        application = appContext as? Application
         this.config = config
         this.notificationsEnabled = enableNotifications
         val storageDir = File(appContext.filesDir, "apptrace").apply { mkdirs() }
@@ -175,9 +179,9 @@ object AppTrace {
         }
 
         if (enableCrashHandler) {
-            AppTraceCrashHandler { throwable ->
+            crashHandler = AppTraceCrashHandler { throwable ->
                 logCrash(throwable, subtitle = Thread.currentThread().name)
-            }.install()
+            }.also { it.install() }
         }
 
         if (enableAnrWatchdog) {
@@ -209,7 +213,58 @@ object AppTrace {
             service.start()
         }
 
+        registerAutoPermissionRequester(appContext = appContext)
+
         refreshDbTables()
+    }
+
+    /**
+     * Releases platform hooks and long-running services to avoid leaks when re-initializing.
+     * Useful for tests and host apps that need explicit teardown.
+     */
+    fun shutdown(clearData: Boolean = false) {
+        anrWatchdog?.stop()
+        anrWatchdog = null
+        crashHandler?.uninstall()
+        crashHandler = null
+        container.notificationService?.stop()
+        container.notificationService = null
+        unregisterAutoPermissionRequester()
+        notificationPermissionRequested.set(false)
+        application = null
+        if (clearData) {
+            clearAll()
+        }
+    }
+
+    private fun registerAutoPermissionRequester(appContext: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (!notificationsEnabled) return
+        if (permissionLifecycleCallbacks != null) return
+        val app = application ?: (appContext as? Application) ?: return
+        val callbacks = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+
+            override fun onActivityResumed(activity: Activity) {
+                if (!notificationsEnabled) return
+                if (hasNotificationPermission(context = activity)) return
+                if (!notificationPermissionRequested.compareAndSet(false, true)) return
+                requestNotificationPermission(activity = activity)
+            }
+        }
+        app.registerActivityLifecycleCallbacks(callbacks)
+        permissionLifecycleCallbacks = callbacks
+    }
+
+    private fun unregisterAutoPermissionRequester() {
+        val callbacks = permissionLifecycleCallbacks ?: return
+        permissionLifecycleCallbacks = null
+        application?.unregisterActivityLifecycleCallbacks(callbacks)
     }
 
     /**
@@ -344,7 +399,13 @@ object AppTrace {
     }
 
     fun openAsBubble(context: Context, autoExpand: Boolean = true) {
-        if (!hasNotificationPermission(context = context)) return
+        if (!hasNotificationPermission(context = context)) {
+            val activity = context as? Activity
+            if (activity != null) {
+                requestNotificationPermission(activity = activity)
+            }
+            return
+        }
         container.notificationService?.showBubble(autoExpand = autoExpand)
     }
 

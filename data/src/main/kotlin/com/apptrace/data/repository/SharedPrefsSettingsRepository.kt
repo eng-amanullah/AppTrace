@@ -46,6 +46,8 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             floatingMode = FloatingMode.entries.firstOrNull { it.name == modeName } ?: FloatingMode.SYSTEM_BUBBLE,
             bubbleSize = BubbleSize.entries.firstOrNull { it.name == sizeName } ?: BubbleSize.LARGE,
             bubbleViewMode = BubbleViewMode.FULL,
+            biometricLockEnabled = prefs.getBoolean(KEY_BIOMETRIC_LOCK_ENABLED, false),
+            biometricGracePeriodSeconds = prefs.getInt(KEY_BIOMETRIC_GRACE_SECONDS, 120).coerceAtLeast(0),
             persistentNotificationEnabled = prefs.getBoolean(KEY_NOTIFICATION_ENABLED, true),
             vibrateOnAlert = prefs.getBoolean(KEY_VIBRATE_ON_ALERT, true),
             confirmBeforeClear = prefs.getBoolean(KEY_CONFIRM_BEFORE_CLEAR, true),
@@ -62,6 +64,8 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             .putString(KEY_FLOATING_MODE, s.floatingMode.name)
             .putString(KEY_BUBBLE_SIZE, s.bubbleSize.name)
             .putString(KEY_BUBBLE_VIEW_MODE, s.bubbleViewMode.name)
+            .putBoolean(KEY_BIOMETRIC_LOCK_ENABLED, s.biometricLockEnabled)
+            .putInt(KEY_BIOMETRIC_GRACE_SECONDS, s.biometricGracePeriodSeconds)
             .putBoolean(KEY_NOTIFICATION_ENABLED, s.persistentNotificationEnabled)
             .putBoolean(KEY_VIBRATE_ON_ALERT, s.vibrateOnAlert)
             .putBoolean(KEY_CONFIRM_BEFORE_CLEAR, s.confirmBeforeClear)
@@ -77,6 +81,8 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_FLOATING_MODE = "floating_mode"
         private const val KEY_BUBBLE_SIZE = "bubble_size"
         private const val KEY_BUBBLE_VIEW_MODE = "bubble_view_mode"
+        private const val KEY_BIOMETRIC_LOCK_ENABLED = "biometric_lock_enabled"
+        private const val KEY_BIOMETRIC_GRACE_SECONDS = "biometric_grace_seconds"
         private const val KEY_NOTIFICATION_ENABLED = "persistent_notification_enabled"
         private const val KEY_VIBRATE_ON_ALERT = "vibrate_on_alert"
         private const val KEY_CONFIRM_BEFORE_CLEAR = "confirm_before_clear"

@@ -22,7 +22,7 @@ import java.util.UUID
 
 /**
  * OkHttp [Interceptor] that captures HTTP transactions into [logRepository]
- * and serves active [MockRule] responses from [mockRuleRepository] when matched.
+ * and serves active [Mock Rule] responses from [mockRuleRepository] when matched.
  */
 class AppTraceOkHttpInterceptor(
     private val logRepository: NetworkLogRepository,
@@ -42,8 +42,8 @@ class AppTraceOkHttpInterceptor(
         val url = request.url.toString()
         val reqHeaders = config.sanitizeHeaders(request.headers.toSingleMap())
         val reqBodyStr = readRequestBody(request.body, config)
-        val reqSize = request.body?.contentLength()?.coerceAtLeast(0L)
-            ?: reqBodyStr?.toByteArray(StandardCharsets.UTF_8)?.size?.toLong()
+        val reqSize = request.body?.contentLength()?.coerceAtLeast(minimumValue = 0L)
+            ?: reqBodyStr?.toByteArray(charset = StandardCharsets.UTF_8)?.size?.toLong()
             ?: 0L
 
         // Serve matching mock rule without hitting the real network
@@ -57,7 +57,7 @@ class AppTraceOkHttpInterceptor(
             val mockHeaders = mockHeadersBuilder.build()
             val contentType = (matchedRule.responseHeaders["content-type"] ?: "application/json")
                 .toMediaTypeOrNull()
-            val responseBytes = matchedRule.responseBody.toByteArray(StandardCharsets.UTF_8)
+            val responseBytes = matchedRule.responseBody.toByteArray(charset = StandardCharsets.UTF_8)
             val response = Response.Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
@@ -147,7 +147,7 @@ class AppTraceOkHttpInterceptor(
                     protocol = response.protocol.toString(),
                     tlsVersion = response.handshake?.tlsVersion?.javaName,
                     cipherSuite = response.handshake?.cipherSuite?.javaName,
-                    contentType = response.header("content-type"),
+                    contentType = response.header(name = "content-type"),
                 ),
             )
         }
@@ -159,14 +159,14 @@ class AppTraceOkHttpInterceptor(
         if (body == null || body.isOneShot() || body.isDuplex()) return null
         return runCatching {
             val buffer = Buffer()
-            body.writeTo(buffer)
-            val charset = body.contentType()?.charset(StandardCharsets.UTF_8) ?: StandardCharsets.UTF_8
+            body.writeTo(sink = buffer)
+            val charset = body.contentType()?.charset(defaultValue = StandardCharsets.UTF_8) ?: StandardCharsets.UTF_8
             config.sanitizeBody(buffer.readString(charset))
         }.getOrNull()
     }
 
     private fun Headers.toSingleMap(): Map<String, String> =
-        names().associateWith { name -> values(name).joinToString(", ") }
+        names().associateWith { name -> values(name).joinToString(separator = ", ") }
 
     private fun friendlyNetworkError(error: IOException): String {
         val msg = error.message.orEmpty()

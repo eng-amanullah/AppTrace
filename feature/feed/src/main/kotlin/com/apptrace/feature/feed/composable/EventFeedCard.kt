@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonBadge
 import com.apptrace.core.ui.components.AppTraceToneBadge
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -153,7 +155,11 @@ fun EventFeedCard(
         CommonBadge(
             icon = Icons.Rounded.DoneAll,
             iconSize = 12.dp,
-            contentDescription = if (isSeen) "Seen" else "Unseen",
+            contentDescription = if (isSeen) {
+                stringResource(id = R.string.apptrace_seen)
+            } else {
+                stringResource(id = R.string.apptrace_unseen)
+            },
             contentColor = if (isSeen) palette.success else palette.onSurfaceVariant,
             containerColor = if (isSeen) palette.successSoft else palette.surface,
             borderColor = if (isSeen) palette.success.copy(alpha = 0.45f) else palette.outlineVariant,

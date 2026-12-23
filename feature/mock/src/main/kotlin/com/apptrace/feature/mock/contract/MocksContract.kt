@@ -7,7 +7,7 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
  * UI state for [com.apptrace.feature.mock.ui.MocksTab].
  */
 data class MocksState(
-    val showEditorSheet: Boolean = false,
+    val showEditorScreen: Boolean = false,
     val editingRule: MockRule? = null,
 )
 

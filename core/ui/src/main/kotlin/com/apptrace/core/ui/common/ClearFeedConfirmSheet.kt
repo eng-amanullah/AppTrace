@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,7 +36,19 @@ fun ClearFeedConfirmSheet(
 ) {
     CommonBottomSheet(
         title = stringResource(id = R.string.apptrace_clear_feed_title),
-        subtitle = "$apiCount API calls · $eventCount events",
+        subtitle = stringResource(
+            id = R.string.apptrace_counts_pair,
+            pluralStringResource(
+                id = R.plurals.apptrace_api_call_count,
+                count = apiCount,
+                apiCount,
+            ),
+            pluralStringResource(
+                id = R.plurals.apptrace_event_count,
+                count = eventCount,
+                eventCount,
+            ),
+        ),
         palette = palette,
         onDismissRequest = onDismiss,
     ) {

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.biometric.BiometricManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
@@ -16,6 +17,9 @@ import androidx.core.net.toUri
  * for AppTrace notification and display-over-other-apps permissions.
  */
 object AppTracePermissionUtils {
+    val biometricAuthenticators: Int =
+        BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
     /** True when notifications are permitted (API 33+ runtime permission + OS toggle). */
     fun hasNotificationPermission(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -36,6 +40,7 @@ object AppTracePermissionUtils {
     /** True on Android 11+ when "All conversations can bubble" is enabled for this app. */
     fun hasBubblePermission(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
             ?: return false
         return manager.bubblePreference == android.app.NotificationManager.BUBBLE_PREFERENCE_ALL
@@ -78,6 +83,14 @@ object AppTracePermissionUtils {
     /** Opens Android's App Info / Details settings (fallback for permanently denied permissions). */
     fun openAppDetailsSettings(context: Context) {
         launchSafely(context, appDetailsIntent(context))
+    }
+
+    fun biometricAvailability(context: Context): Int {
+        return BiometricManager.from(context).canAuthenticate(biometricAuthenticators)
+    }
+
+    fun canAuthenticateBiometric(context: Context): Boolean {
+        return biometricAvailability(context) == BiometricManager.BIOMETRIC_SUCCESS
     }
 
     private fun appDetailsIntent(context: Context): Intent =

@@ -14,7 +14,7 @@ interface MviIntent
 /** Marker interface for immutable UI state snapshots in MVI. */
 interface MviState
 
-/** Marker interface for one-shot side effects (snackbar, navigation, share) in MVI. */
+/** Marker interface for one-shot side effects (snack bar, navigation, share) in MVI. */
 interface MviEffect
 
 /**
@@ -22,18 +22,16 @@ interface MviEffect
  * Promotes strict unidirectional data flow: Intent -> Reduce -> State / Effect.
  */
 abstract class MviStore<I : MviIntent, S : MviState, E : MviEffect>(initialState: S) {
-    private val _state = MutableStateFlow(initialState)
+    private val _state = MutableStateFlow(value = initialState)
     val state: StateFlow<S> = _state.asStateFlow()
 
-    private val _effects = Channel<E>(Channel.BUFFERED)
+    private val _effects = Channel<E>(capacity = Channel.BUFFERED)
     val effects: Flow<E> = _effects.receiveAsFlow()
-
-    val currentState: S get() = _state.value
 
     abstract fun dispatch(intent: I)
 
     protected fun reduce(transform: S.() -> S) {
-        _state.update(transform)
+        _state.update(function = transform)
     }
 
     protected fun emitEffect(effect: E) {

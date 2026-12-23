@@ -11,11 +11,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.core.ui.theme.ProvideAppTraceLanguage
 import com.apptrace.feature.inspector.mvi.InspectorEffect
 import com.apptrace.feature.inspector.mvi.InspectorStore
+import com.apptrace.feature.inspector.mvi.InspectorUserMessage
 import com.apptrace.feature.inspector.utils.EventDetailContent
 import com.apptrace.feature.inspector.utils.HubTabContent
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
@@ -49,7 +51,22 @@ fun InspectorHubScreen(
             when (effect) {
                 is InspectorEffect.ShowMessage -> Toast.makeText(
                     context,
-                    effect.message,
+                    when (val message = effect.message) {
+                        InspectorUserMessage.FeedCleared -> {
+                            context.getString(R.string.apptrace_message_feed_cleared)
+                        }
+
+                        InspectorUserMessage.MockRuleSaved -> {
+                            context.getString(R.string.apptrace_message_mock_rule_saved)
+                        }
+
+                        is InspectorUserMessage.Copied -> {
+                            context.getString(
+                                R.string.apptrace_message_copied_format,
+                                message.label,
+                            )
+                        }
+                    },
                     Toast.LENGTH_SHORT,
                 ).show()
 

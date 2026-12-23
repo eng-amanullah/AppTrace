@@ -205,7 +205,11 @@ fun NetworkFeedCard(
         CommonBadge(
             icon = Icons.Rounded.DoneAll,
             iconSize = 12.dp,
-            contentDescription = if (isSeen) "Seen" else "Unseen",
+            contentDescription = if (isSeen) {
+                stringResource(id = R.string.apptrace_seen)
+            } else {
+                stringResource(id = R.string.apptrace_unseen)
+            },
             contentColor = if (isSeen) palette.success else palette.onSurfaceVariant,
             containerColor = if (isSeen) palette.successSoft else palette.surface,
             borderColor = if (isSeen) palette.success.copy(alpha = 0.45f) else palette.outlineVariant,

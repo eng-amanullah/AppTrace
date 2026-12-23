@@ -4,6 +4,8 @@ import android.content.ContextWrapper
 import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.os.Build
+import android.os.LocaleList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -28,7 +30,8 @@ fun ProvideAppTraceLanguage(
     }
     val localizedConfig = remember(key1 = baseConfiguration, key2 = locale) {
         Configuration(baseConfiguration).apply {
-            setLocale(locale)
+            setLayoutDirection(locale)
+            setLocales(LocaleList(locale))
         }
     }
     val localizedResources = remember(key1 = baseContext, key2 = localizedConfig) {

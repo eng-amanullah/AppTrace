@@ -26,6 +26,7 @@ import com.apptrace.feature.inspector.mvi.InspectorEffect
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorState
 import com.apptrace.feature.inspector.mvi.InspectorStore
+import com.apptrace.feature.inspector.mvi.InspectorUserMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -197,7 +198,11 @@ class InspectorStoreTest {
         h.store.dispatch(InspectorIntent.ClearFeed)
         assertTrue(h.store.state.value.logs.isEmpty())
         assertTrue(h.store.state.value.events.isEmpty())
-        assertTrue(effects.any { it is InspectorEffect.ShowMessage })
+        assertTrue(
+            effects.any {
+                it is InspectorEffect.ShowMessage && it.message == InspectorUserMessage.FeedCleared
+            },
+        )
         job.cancel()
     }
 
@@ -303,7 +308,12 @@ class InspectorStoreTest {
 
         h.store.dispatch(InspectorIntent.CopyText("cURL", "curl https://api.example.com"))
         assertTrue(effects.any { it is InspectorEffect.CopyToClipboard && it.label == "cURL" })
-        assertTrue(effects.any { it is InspectorEffect.ShowMessage && it.message == "cURL copied" })
+        assertTrue(
+            effects.any {
+                it is InspectorEffect.ShowMessage &&
+                    it.message == InspectorUserMessage.Copied(label = "cURL")
+            },
+        )
 
         h.store.dispatch(InspectorIntent.ShareText("Report", "body"))
         assertTrue(effects.any { it is InspectorEffect.SharePlainText && it.subject == "Report" && it.text == "body" })

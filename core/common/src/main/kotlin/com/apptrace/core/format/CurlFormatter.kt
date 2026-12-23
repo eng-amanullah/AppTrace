@@ -19,6 +19,6 @@ object CurlFormatter {
             parts.add("--data-raw '${body.escapeSingleQuotes()}'")
         }
         parts.add("'$url'")
-        return parts.joinToString(" ")
+        return parts.joinToString(separator = " ")
     }
 }

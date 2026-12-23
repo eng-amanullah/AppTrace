@@ -26,7 +26,8 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.toColorInt
-import com.apptrace.data.R
+import com.apptrace.core.ui.R
+import com.apptrace.data.R as DataR
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -167,26 +168,75 @@ class AppTraceNotificationService(
         val custom = events.size - crashes - anrs
 
         val parts = buildList {
-            if (logs.isNotEmpty()) add("${logs.size} API")
-            if (crashes > 0) add("$crashes Crash")
-            if (anrs > 0) add("$anrs ANR")
-            if (custom > 0) add("$custom Events")
+            if (logs.isNotEmpty()) {
+                add(
+                    appContext.resources.getQuantityString(
+                        R.plurals.apptrace_notification_part_api_count,
+                        logs.size,
+                        logs.size,
+                    ),
+                )
+            }
+            if (crashes > 0) {
+                add(
+                    appContext.resources.getQuantityString(
+                        R.plurals.apptrace_notification_part_crash_count,
+                        crashes,
+                        crashes,
+                    ),
+                )
+            }
+            if (anrs > 0) {
+                add(
+                    appContext.resources.getQuantityString(
+                        R.plurals.apptrace_notification_part_anr_count,
+                        anrs,
+                        anrs,
+                    ),
+                )
+            }
+            if (custom > 0) {
+                add(
+                    appContext.resources.getQuantityString(
+                        R.plurals.apptrace_notification_part_events_count,
+                        custom,
+                        custom,
+                    ),
+                )
+            }
         }
         val title = if (crashes > 0 || anrs > 0) {
-            "AppTrace · ${parts.joinToString(" · ")}"
+            appContext.getString(
+                R.string.apptrace_notification_title_with_parts,
+                parts.joinToString(separator = " · "),
+            )
         } else {
-            "Recording HTTP activity"
+            appContext.getString(R.string.apptrace_notification_recording_http)
         }
         val totalCaptured = logs.size + events.size
 
         val lines = buildList {
             logs.forEach { l ->
-                val status = l.statusCode?.toString() ?: if (l.error != null) "ERR" else "..."
-                val dur = l.durationMs?.let { " · ${it}ms" }.orEmpty()
+                val status = l.statusCode?.toString() ?: if (l.error != null) {
+                    appContext.getString(R.string.apptrace_status_err)
+                } else {
+                    appContext.getString(
+                    R.string.apptrace_notification_status_pending,
+                )
+                }
+                val dur = l.durationMs?.let {
+                    appContext.getString(R.string.apptrace_notification_line_duration, it)
+                }.orEmpty()
                 add(l.requestTimeMillis to "$status ${l.method} ${l.path}$dur")
             }
             events.forEach { e ->
-                add(e.timestampMillis to "${e.type.badgeLabel} · ${e.title}")
+                add(
+                    e.timestampMillis to appContext.getString(
+                        R.string.apptrace_notification_line_event,
+                        e.type.badgeLabel,
+                        e.title,
+                    ),
+                )
             }
         }.sortedByDescending { it.first }.take(6).map { it.second }
 
@@ -208,13 +258,21 @@ class AppTraceNotificationService(
 
         val inbox = NotificationCompat.InboxStyle()
             .setBigContentTitle(title)
-            .setSummaryText(parts.joinToString(" · ").ifEmpty { "$totalCaptured captured" })
+            .setSummaryText(
+                parts.joinToString(separator = " · ").ifEmpty {
+                    appContext.resources.getQuantityString(
+                        R.plurals.apptrace_notification_summary_captured_count,
+                        totalCaptured,
+                        totalCaptured,
+                    )
+                },
+            )
         lines.forEach { inbox.addLine(it) }
 
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_apptrace_notification)
+            .setSmallIcon(DataR.drawable.ic_apptrace_notification)
             .setContentTitle(title)
-            .setContentText(lines.firstOrNull() ?: "Tap to open inspector")
+            .setContentText(lines.firstOrNull() ?: appContext.getString(R.string.apptrace_notification_tap_open))
             .setSubText(totalCaptured.toString())
             .setStyle(inbox)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -222,8 +280,8 @@ class AppTraceNotificationService(
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openPending)
-            .addAction(android.R.drawable.ic_menu_view, "Open", openPending)
-            .addAction(android.R.drawable.ic_menu_delete, "Clear", clearPending)
+            .addAction(android.R.drawable.ic_menu_view, appContext.getString(R.string.apptrace_notification_open), openPending)
+            .addAction(android.R.drawable.ic_menu_delete, appContext.getString(R.string.apptrace_notification_clear), clearPending)
             .build()
 
         runCatching {
@@ -248,10 +306,36 @@ class AppTraceNotificationService(
         val totalCount = logs.size + events.size
 
         val summary = buildList {
-            if (logs.isNotEmpty()) add("${logs.size} API")
-            if (custom > 0) add("$custom Evt")
-            if (alertCount > 0) add("$alertCount Alert")
-        }.joinToString(" · ").ifEmpty { "Tap to inspect network & events" }
+            if (logs.isNotEmpty()) {
+                add(
+                    appContext.resources.getQuantityString(
+                        R.plurals.apptrace_notification_part_api_count,
+                        logs.size,
+                        logs.size,
+                    ),
+                )
+            }
+            if (custom > 0) {
+                add(
+                    appContext.resources.getQuantityString(
+                        R.plurals.apptrace_notification_part_evt_count,
+                        custom,
+                        custom,
+                    ),
+                )
+            }
+            if (alertCount > 0) {
+                add(
+                    appContext.resources.getQuantityString(
+                        R.plurals.apptrace_notification_part_alert_count,
+                        alertCount,
+                        alertCount,
+                    ),
+                )
+            }
+        }.joinToString(separator = " · ").ifEmpty {
+            appContext.getString(R.string.apptrace_notification_tap_inspect)
+        }
 
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
@@ -278,8 +362,8 @@ class AppTraceNotificationService(
         )
 
         val shortcut = ShortcutInfoCompat.Builder(appContext, BUBBLE_SHORTCUT_ID)
-            .setShortLabel("AppTrace")
-            .setLongLabel("AppTrace Inspector")
+            .setShortLabel(appContext.getString(R.string.apptrace_notification_short_label))
+            .setLongLabel(appContext.getString(R.string.apptrace_notification_long_label))
             .setIcon(icon)
             .setLongLived(true)
             .setIntent(bubbleIntent)
@@ -287,18 +371,21 @@ class AppTraceNotificationService(
         runCatching { ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut) }
 
         val bot = Person.Builder()
-            .setName("AppTrace")
+            .setName(appContext.getString(R.string.apptrace_notification_short_label))
             .setIcon(icon)
             .setImportant(true)
             .build()
 
         val messagingStyle = NotificationCompat.MessagingStyle(bot)
-            .setConversationTitle("AppTrace Inspector")
+            .setConversationTitle(appContext.getString(R.string.apptrace_notification_long_label))
             .addMessage(summary, System.currentTimeMillis(), bot)
 
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        val canAutoBubble = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+        val canAutoBubble = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             manager?.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_ALL
+        } else {
+            false
+        }
 
         val desiredHeight = settingsRepository.settings.value.bubbleSize.heightDp
         val bubbleMetadata = NotificationCompat.BubbleMetadata.Builder(bubblePendingIntent, icon)
@@ -316,8 +403,8 @@ class AppTraceNotificationService(
         )
 
         val notification = NotificationCompat.Builder(appContext, BUBBLE_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_apptrace_notification)
-            .setContentTitle("AppTrace")
+            .setSmallIcon(DataR.drawable.ic_apptrace_notification)
+            .setContentTitle(appContext.getString(R.string.apptrace_notification_short_label))
             .setContentText(summary)
             .setNumber(totalCount)
             .setShortcutId(BUBBLE_SHORTCUT_ID)
@@ -387,17 +474,17 @@ class AppTraceNotificationService(
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             val summaryChannel = NotificationChannel(
                 CHANNEL_ID,
-                "AppTrace Inspector",
+                appContext.getString(R.string.apptrace_notification_channel_summary_name),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Live HTTP traffic, crash, ANR, and event summary"
+                description = appContext.getString(R.string.apptrace_notification_channel_summary_description)
             }
             val bubbleChannel = NotificationChannel(
                 BUBBLE_CHANNEL_ID,
-                "AppTrace Bubble",
+                appContext.getString(R.string.apptrace_notification_channel_bubble_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Optional Messenger-style floating AppTrace bubble"
+                description = appContext.getString(R.string.apptrace_notification_channel_bubble_description)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     setAllowBubbles(true)
                 }

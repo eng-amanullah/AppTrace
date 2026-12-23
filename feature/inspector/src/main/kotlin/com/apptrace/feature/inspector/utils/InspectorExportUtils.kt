@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.apptrace.core.common.utils.sanitizeExportFileName
+import com.apptrace.core.ui.R
 import java.io.File
 
 internal fun shareExportFile(
@@ -15,7 +17,11 @@ internal fun shareExportFile(
 ) {
     runCatching {
         val dir = File(context.cacheDir, "apptrace_exports").apply { mkdirs() }
-        val file = File(dir, fileName)
+        val safeName = sanitizeExportFileName(
+            fileName = fileName,
+            mimeType = mimeType,
+        )
+        val file = File(dir, safeName)
         file.writeText(text = content)
         val uri = FileProvider.getUriForFile(
             context,
@@ -30,6 +36,13 @@ internal fun shareExportFile(
         }
         context.startActivity(Intent.createChooser(intent, subject))
     }.onFailure { err ->
-        Toast.makeText(context, "Export failed: ${err.message}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            context,
+            context.getString(
+                R.string.apptrace_message_export_failed,
+                err.message.orEmpty(),
+            ),
+            Toast.LENGTH_SHORT,
+        ).show()
     }
 }

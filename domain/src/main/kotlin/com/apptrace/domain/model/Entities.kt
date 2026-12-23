@@ -155,25 +155,25 @@ data class MockRule(
 
 /** Kind of local storage backing a [DbTable] snapshot across Android, iOS, and Web. */
 @Serializable
-enum class DbStoreType(val label: String) {
-    SQLITE("SQLite"),
-    ROOM("Room"),
-    DRIFT("Drift"),
-    SHARED_PREFS("Prefs"),
-    DATA_STORE("DataStore"),
-    HIVE("Hive"),
-    ISAR("Isar"),
-    OBJECT_BOX("ObjectBox"),
-    SECURE_STORAGE("Secure"),
-    USER_DEFAULTS("UserDefaults"),
-    CORE_DATA("CoreData"),
-    KEYCHAIN("Keychain"),
-    LOCAL_STORAGE("localStorage"),
-    SESSION_STORAGE("sessionStorage"),
-    INDEXED_DB("IndexedDB"),
-    COOKIES("Cookies"),
-    CACHE_STORAGE("Cache"),
-    CUSTOM("Custom"),
+enum class DbStoreType {
+    SQLITE,
+    ROOM,
+    DRIFT,
+    SHARED_PREFS,
+    DATA_STORE,
+    HIVE,
+    ISAR,
+    OBJECT_BOX,
+    SECURE_STORAGE,
+    USER_DEFAULTS,
+    CORE_DATA,
+    KEYCHAIN,
+    LOCAL_STORAGE,
+    SESSION_STORAGE,
+    INDEXED_DB,
+    COOKIES,
+    CACHE_STORAGE,
+    CUSTOM,
 }
 
 /** Immutable snapshot of a local DB table or key-value store. */
@@ -201,36 +201,36 @@ data class DbTable(
 }
 
 @Serializable
-enum class BubbleDockPosition(val label: String) {
-    BOTTOM_RIGHT("Bottom Right"),
-    BOTTOM_LEFT("Bottom Left"),
-    RIGHT_EDGE("Right Edge"),
+enum class BubbleDockPosition {
+    BOTTOM_RIGHT,
+    BOTTOM_LEFT,
+    RIGHT_EDGE,
 }
 
 @Serializable
-enum class AppTraceThemeMode(val label: String) {
-    SYSTEM("System"),
-    LIGHT("Light"),
-    DARK("Dark"),
+enum class AppTraceThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
 }
 
 @Serializable
-enum class FloatingMode(val label: String) {
-    IN_APP_OVERLAY("In-App Card"),
-    SYSTEM_BUBBLE("OS Bubble"),
+enum class FloatingMode {
+    IN_APP_OVERLAY,
+    SYSTEM_BUBBLE,
 }
 
 @Serializable
-enum class BubbleSize(val label: String, val heightDp: Int) {
-    SMALL("Small", 480),
-    MEDIUM("Medium", 600),
-    LARGE("Large", 760),
+enum class BubbleSize(val heightDp: Int) {
+    SMALL(heightDp = 480),
+    MEDIUM(heightDp = 600),
+    LARGE(heightDp = 760),
 }
 
 @Serializable
-enum class BubbleViewMode(val label: String) {
-    COMPACT("Compact"),
-    FULL("Full"),
+enum class BubbleViewMode {
+    COMPACT,
+    FULL,
 }
 
 /** Persistent UI settings for the AppTrace Inspector Hub. */
@@ -242,6 +242,8 @@ data class AppTraceSettings(
     val floatingMode: FloatingMode = FloatingMode.SYSTEM_BUBBLE,
     val bubbleSize: BubbleSize = BubbleSize.LARGE,
     val bubbleViewMode: BubbleViewMode = BubbleViewMode.COMPACT,
+    val biometricLockEnabled: Boolean = false,
+    val biometricGracePeriodSeconds: Int = 120,
     val persistentNotificationEnabled: Boolean = true,
     val vibrateOnAlert: Boolean = true,
     val confirmBeforeClear: Boolean = true,

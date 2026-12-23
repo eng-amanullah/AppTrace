@@ -18,9 +18,9 @@ data class AppTraceConfig(
 ) {
     /** Returns a copy of [headers] with sensitive keys masked case-insensitively. */
     fun sanitizeHeaders(headers: Map<String, String>): Map<String, String> =
-        headers.redactKeysCaseInsensitive(redactedHeaders)
+        headers.redactKeysCaseInsensitive(keysToRedact = redactedHeaders)
 
     /** Truncates [body] cleanly if it exceeds [maxBodyLength]. */
     fun sanitizeBody(body: String?): String? =
-        body?.truncateWithNotice(maxBodyLength)
+        body?.truncateWithNotice(maxLength = maxBodyLength)
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonEmptyState
+import com.apptrace.core.ui.components.MockRuleGroupCard
 import com.apptrace.core.ui.components.AppTraceToneBadge
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -37,8 +38,6 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.utils.PreviewSampleData
-import com.apptrace.feature.mock.composable.MockRuleEditorBottomSheet
-import com.apptrace.feature.mock.composable.MockRuleGroupCard
 import com.apptrace.feature.mock.contract.MocksState
 import com.apptrace.feature.mock.contract.MocksEvent
 
@@ -56,6 +55,23 @@ fun MocksContent(
     onEvent: (MocksEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
+    if (uiState.showEditorScreen) {
+        MockRuleEditorScreen(
+            editingRule = uiState.editingRule,
+            palette = palette,
+            onDismiss = { onEvent(MocksEvent.DismissEditor) },
+            onSave = { updated ->
+                onEvent(
+                    MocksEvent.SaveRule(
+                        rule = updated,
+                        onIntent = onIntent,
+                    ),
+                )
+            },
+        )
+        return
+    }
+
     LazyColumn(
         contentPadding = PaddingValues(all = 16.dp),
         verticalArrangement = Arrangement.spacedBy(space = 10.dp),
@@ -87,7 +103,11 @@ fun MocksContent(
                                 color = palette.onSurface,
                             )
                             AppTraceToneBadge(
-                                label = "$activeCount/${mockRules.size} active",
+                                label = stringResource(
+                                    id = R.string.apptrace_mock_active_count,
+                                    activeCount,
+                                    mockRules.size,
+                                ),
                                 tone = if (activeCount > 0) AppTraceTone.SUCCESS else AppTraceTone.INFO,
                                 palette = palette,
                             )
@@ -136,16 +156,6 @@ fun MocksContent(
                 )
             }
         }
-    }
-
-    if (uiState.showEditorSheet) {
-        MockRuleEditorBottomSheet(
-            existingRule = uiState.editingRule,
-            newRuleTitle = stringResource(id = R.string.apptrace_new_rule),
-            palette = palette,
-            onDismiss = { onEvent(MocksEvent.DismissEditor) },
-            onSave = { updated -> onEvent(MocksEvent.SaveRule(rule = updated, onIntent = onIntent)) },
-        )
     }
 }
 

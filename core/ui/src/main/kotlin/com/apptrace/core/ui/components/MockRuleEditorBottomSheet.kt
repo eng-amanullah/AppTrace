@@ -1,4 +1,4 @@
-package com.apptrace.feature.mock.composable
+package com.apptrace.core.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource

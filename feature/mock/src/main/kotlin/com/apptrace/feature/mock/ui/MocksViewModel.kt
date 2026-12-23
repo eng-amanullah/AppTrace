@@ -46,15 +46,15 @@ class MocksViewModel : ViewModel() {
         rules.count { it.enabled }
 
     fun openCreateEditor() {
-        _state.update { it.copy(showEditorSheet = true, editingRule = null) }
+        _state.update { it.copy(showEditorScreen = true, editingRule = null) }
     }
 
     fun openEditEditor(rule: MockRule) {
-        _state.update { it.copy(showEditorSheet = true, editingRule = rule) }
+        _state.update { it.copy(showEditorScreen = true, editingRule = rule) }
     }
 
     fun dismissEditor() {
-        _state.update { it.copy(showEditorSheet = false, editingRule = null) }
+        _state.update { it.copy(showEditorScreen = false, editingRule = null) }
     }
 
     fun saveRule(rule: MockRule, onIntent: (InspectorIntent) -> Unit) {

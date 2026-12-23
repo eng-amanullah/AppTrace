@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +44,7 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.components.AppTraceToneBadge
+import com.apptrace.core.ui.extensions.labelResId
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.AppTraceTone
@@ -98,7 +100,7 @@ fun DbTableCard(
                         modifier = Modifier.padding(all = 12.dp),
                     ) {
                         AppTraceToneBadge(
-                            label = table.type.label,
+                            label = stringResource(id = table.type.labelResId()),
                             tone = tone,
                             palette = palette,
                             modifier = Modifier.padding(end = 8.dp),
@@ -111,11 +113,15 @@ fun DbTableCard(
                                 color = palette.onSurface,
                             )
                             Text(
-                                text = "${rows.size} row${if (rows.size == 1) "" else "s"} · ${
-                                    AppTraceFormat.time(
-                                        epochMillis = table.updatedAtMillis
-                                    )
-                                }",
+                                text = stringResource(
+                                    id = R.string.apptrace_db_row_count_with_updated,
+                                    pluralStringResource(
+                                        id = R.plurals.apptrace_db_row_count,
+                                        count = rows.size,
+                                        rows.size,
+                                    ),
+                                    AppTraceFormat.time(epochMillis = table.updatedAtMillis),
+                                ),
                                 fontSize = 11.sp,
                                 color = palette.onSurfaceVariant,
                             )
@@ -276,9 +282,10 @@ fun DbTableCard(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(
-                                    text = stringResource(
-                                        id = R.string.apptrace_load_more,
-                                        remainingRows
+                                    text = pluralStringResource(
+                                        id = R.plurals.apptrace_load_more_remaining,
+                                        count = remainingRows,
+                                        remainingRows,
                                     ),
                                     color = palette.primary,
                                     fontSize = 12.sp,

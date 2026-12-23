@@ -22,4 +22,13 @@ class AppTraceCrashHandler(
         runCatching { onCrash(throwable) }
         previousHandler?.uncaughtException(thread, throwable)
     }
+
+    fun uninstall() {
+        if (!installed.compareAndSet(true, false)) return
+        val current = Thread.getDefaultUncaughtExceptionHandler()
+        if (current === this) {
+            Thread.setDefaultUncaughtExceptionHandler(previousHandler)
+        }
+        previousHandler = null
+    }
 }

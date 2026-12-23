@@ -2,27 +2,24 @@
 
 [![](https://jitpack.io/v/eng-amanullah/AppTrace.svg)](https://jitpack.io/#eng-amanullah/AppTrace)
 
-Native Kotlin + Jetpack Compose companion library for **AppTrace** — an in-app network, event, crash, ANR, mock, and local database inspector designed for developers, QA, UAT, and backend teams.
+AppTrace is a **debug-only Android inspector** for network traffic, events, crashes, ANRs, API mocking, and local DB snapshots — built with Kotlin + Jetpack Compose.
 
-## Architecture
+If you use Chucker-style tooling today, AppTrace gives you that plus **event/crash/ANR timeline**, **mock rules**, **local DB visibility**, and an optional **floating bubble inspector**.
 
-- **Kotlin 2.1 + Gradle Kotlin DSL + Version Catalog (`libs.versions.toml`)**
-- **Multi-module Clean Architecture:**
-  - `:core:common`, `:core:network`, `:core:ui`
-  - `:domain` (entities, repository interfaces, abstracted use cases, HAR exporter)
-  - `:data` (in-memory/SharedPreferences repositories, notification service, crash handler, ANR watchdog)
-  - `:feature:inspector`, `:feature:feed`, `:feature:mock`, `:feature:db`, `:feature:settings`, `:feature:detail`
-  - `:apptrace` (public debug SDK) & `:apptrace-no-op` (empty release stub)
-  - `:sample` (demo app)
-- **MVI** (`MviIntent` / `MviState` / `MviEffect` / `InspectorStore`) + `StateFlow`
-- **Jetpack Compose + Material 3** (Edge-to-edge, Light/Dark/System themes, English & বাংলা)
-- **OkHttp Interceptor** with live request/response capture, header redaction, and **API Mocking**
-- **Crash Handler + ANR Watchdog + Alert Vibration + Chucker-style Persistent Notification**
-- **OS Floating Bubble** with live count badge and full inspector UI inside the bubble
+## What You Get
 
-## Installation (JitPack — Debug Only)
+- Live HTTP capture from OkHttp interceptor
+- Request/response headers + body previews + cURL copy/share
+- Crash and ANR timeline with event stream
+- API mocking (match by method/path, delay, status/body override)
+- Local DB + SharedPreferences scanning and inspection
+- Session export (text + HAR)
+- Persistent notification summary + optional OS bubble
+- English + বাংলা UI language support
 
-1. Add JitPack to your `settings.gradle.kts`:
+## Install (JitPack)
+
+Add JitPack in `settings.gradle.kts`:
 
 ```kotlin
 dependencyResolutionManagement {
@@ -34,7 +31,7 @@ dependencyResolutionManagement {
 }
 ```
 
-2. Add the debug library and release no-op stub to your `app/build.gradle.kts`:
+Add dependencies in your app module:
 
 ```kotlin
 dependencies {
@@ -43,55 +40,84 @@ dependencies {
 }
 ```
 
-No `if (BuildConfig.DEBUG)` checks are needed in your code, and zero inspector UI, code, or manifest permissions (`SYSTEM_ALERT_WINDOW`, `POST_NOTIFICATIONS`) ship in release APKs.
-
-*(Requirements: `minSdk >= 24`, `compileSdk 35`, Java 17, Kotlin 2.x, Jetpack Compose.)*
-
 ## Quick Start
 
 ```kotlin
 import com.apptrace.AppTrace
 import com.apptrace.core.config.AppTraceConfig
-// Optional models:
-// import com.apptrace.domain.model.DbTable
-// import com.apptrace.domain.model.MockRule
+import okhttp3.OkHttpClient
 
-// 1. Initialize in Application/Activity onCreate
+// 1) Initialize (Application or first Activity)
 AppTrace.init(
     context = this,
     config = AppTraceConfig(appDomain = "api.example.com"),
 )
 
-// 2. Attach to OkHttp
+// 2) Attach interceptor to your OkHttp client
 val client = OkHttpClient.Builder()
     .addInterceptor(AppTrace.okhttpInterceptor())
     .build()
 
-// 3. Wrap root Compose UI (handles POST_NOTIFICATIONS & OS Bubble)
+// 3) Wrap your root Compose content
 AppTrace.Overlay(context = this) {
     YourApp()
 }
 ```
 
-### Optional Helpers
+Open inspector manually when needed:
+
+```kotlin
+AppTrace.openInspector(context)
+```
+
+## Debug-Only Safety (Release Impact)
+
+Use the two dependencies exactly as above (`debugImplementation` + `releaseImplementation`).
+
+- `:apptrace` (debug): full inspector behavior
+- `:apptrace-no-op` (release): same API, no-op implementation
+
+That means **no runtime inspector behavior in release**, and no need for `if (BuildConfig.DEBUG)` guards in app code.
+
+## Public API Cheatsheet
 
 ```kotlin
 AppTrace.logEvent(title = "Checkout", subtitle = "Order #1042", meta = "Analytics")
 AppTrace.logCrash(throwable)
 AppTrace.logAnr(title = "Main Thread Blocked", blockedMs = 5200L)
+
 AppTrace.addMockRule(rule)
 AppTrace.toggleMockRule(rule.id)
 AppTrace.removeMockRule(rule.id)
+
 AppTrace.registerDbTable(table)
-AppTrace.clearDbTable(name = "users")
 AppTrace.refreshDbTables()
-AppTrace.clearAll()
+AppTrace.clearDbTable(name = "users")
+
 AppTrace.requestNotificationPermission(activity)
-AppTrace.openInspector(context)
+AppTrace.refreshNotification()
 AppTrace.openAsBubble(context)
+AppTrace.clearAll()
 ```
 
-## Build & Test
+## Requirements
+
+- `minSdk` 24+
+- `compileSdk` 35
+- Java 17
+- Kotlin 2.x
+- OkHttp integration point
+
+## Module Layout (High Level)
+
+- `:apptrace` → debug SDK facade
+- `:apptrace-no-op` → release stub (API-compatible no-op)
+- `:core:common`, `:core:network`, `:core:ui`
+- `:domain`, `:data`
+- `:feature:inspector`, `:feature:feed`, `:feature:mock`, `:feature:db`, `:feature:settings`, `:feature:detail`
+- `:sample` demo app
+
+## Build / Verify
 
 ```bash
 ./gradlew test

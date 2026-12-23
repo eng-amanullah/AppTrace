@@ -9,7 +9,7 @@ import java.util.Locale
 object AppTraceFormat {
     fun duration(durationMs: Long?): String {
         if (durationMs == null) return "—"
-        return if (durationMs < 1000) "${durationMs} ms"
+        return if (durationMs < 1000) "$durationMs ms"
         else String.format(Locale.US, "%.2f s", durationMs / 1000.0)
     }
 
