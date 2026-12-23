@@ -14,6 +14,12 @@ data class AppTraceConfig(
     val anrThresholdMs: Long = AppTraceConstants.DEFAULT_ANR_THRESHOLD_MS,
     val vibrateOnCrashOrAnr: Boolean = true,
     val redactedHeaders: Set<String> = AppTraceConstants.DEFAULT_REDACTED_HEADERS,
+    /** Optional explicit domain list; leave empty to auto-detect from captured traffic. */
+    val appDomains: Set<String> = emptySet(),
+    @Deprecated(
+        message = "Use appDomains for optional manual overrides, or leave empty for auto-detection.",
+        replaceWith = ReplaceWith(expression = "appDomains"),
+    )
     val appDomain: String = "",
 ) {
     /** Returns a copy of [headers] with sensitive keys masked case-insensitively. */

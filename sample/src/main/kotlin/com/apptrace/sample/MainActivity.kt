@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apptrace.AppTrace
-import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
@@ -50,10 +49,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        AppTrace.init(
-            context = this,
-            config = AppTraceConfig(appDomain = "dummyjson.com"),
-        )
+        AppTrace.init(context = this)
         seedDemoData()
         val statusInitial = getString(CoreUiR.string.apptrace_sample_status_initial)
         val statusCalling = getString(CoreUiR.string.apptrace_sample_status_calling)

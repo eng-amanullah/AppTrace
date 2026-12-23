@@ -44,14 +44,13 @@ dependencies {
 
 ```kotlin
 import com.apptrace.AppTrace
-import com.apptrace.core.config.AppTraceConfig
 import okhttp3.OkHttpClient
 
 // 1) Initialize (Application or first Activity)
-AppTrace.init(
-    context = this,
-    config = AppTraceConfig(appDomain = "api.example.com"),
-)
+AppTrace.init(context = this)
+
+// Optional manual override when needed:
+// AppTrace.init(context = this, config = AppTraceConfig(appDomains = setOf("api.example.com", "cdn.example.com")))
 
 // 2) Attach interceptor to your OkHttp client
 val client = OkHttpClient.Builder()

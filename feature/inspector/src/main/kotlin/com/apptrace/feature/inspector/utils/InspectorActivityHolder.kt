@@ -31,7 +31,7 @@ typealias EventDetailContent = @Composable (
 /** Lightweight DI bridge keeping `:feature` decoupled from `:apptrace` and individual tab modules. */
 object InspectorActivityHolder {
     var storeProvider: (() -> InspectorStore)? = null
-    var domainProvider: (() -> String)? = null
+    var domainProvider: (() -> Set<String>)? = null
     var onRefreshDb: (() -> Unit)? = null
     var feedTab: HubTabContent? = null
     var mocksTab: HubTabContent? = null

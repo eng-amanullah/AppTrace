@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
+import com.apptrace.core.common.utils.UrlUtils
 import com.apptrace.data.notification.AppTraceNotificationService
 import com.apptrace.data.platform.AndroidAlertFeedbackService
 import com.apptrace.data.platform.AndroidLocalDbScanner
@@ -151,7 +152,27 @@ object AppTrace {
 
         InspectorActivityHolder.storeProvider = { container.inspectorStore }
         InspectorActivityHolder.domainProvider = {
-            config.appDomain.ifBlank { appContext.packageName }
+            val configuredDomains = config.appDomains
+                .map { domain -> domain.trim() }
+                .filter { domain -> domain.isNotBlank() }
+                .toSet()
+            @Suppress("DEPRECATION")
+            val legacyDomain = config.appDomain.trim()
+            val capturedDomains = container.logRepository.logs.value
+                .mapNotNull { log ->
+                    UrlUtils.extractHost(url = log.url)
+                        .trim()
+                        .ifBlank { null }
+                }
+                .toSet()
+            val merged = buildSet {
+                addAll(configuredDomains)
+                if (legacyDomain.isNotBlank()) {
+                    add(legacyDomain)
+                }
+                addAll(capturedDomains)
+            }
+            merged.ifEmpty { setOf(appContext.packageName) }
         }
         InspectorActivityHolder.onRefreshDb = { refreshDbTables() }
         InspectorActivityHolder.feedTab = { state, palette, onIntent ->
