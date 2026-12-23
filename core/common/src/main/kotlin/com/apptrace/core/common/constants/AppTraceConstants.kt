@@ -5,6 +5,7 @@ package com.apptrace.core.common.constants
  */
 object AppTraceConstants {
     const val DEFAULT_MAX_LOGS = 500
+    const val DEFAULT_PAGE_SIZE = 20
     const val DEFAULT_MAX_BODY_LENGTH = 250_000
     const val DEFAULT_ANR_THRESHOLD_MS = 5_000L
     const val SLOW_REQUEST_THRESHOLD_MS = 1_000L

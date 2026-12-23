@@ -25,4 +25,8 @@ fun Modifier.appTraceCardBorder(
     color: Color,
     width: Dp = 1.dp,
     cornerRadius: Dp = 12.dp,
-): Modifier = border(width, color, RoundedCornerShape(cornerRadius))
+): Modifier = border(
+    width = width,
+    color = color,
+    shape = RoundedCornerShape(size = cornerRadius),
+)

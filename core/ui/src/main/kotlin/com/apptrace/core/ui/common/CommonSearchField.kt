@@ -31,18 +31,34 @@ fun CommonSearchField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        placeholder = { Text(placeholder, fontSize = 13.sp, color = palette.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = {
+            Text(
+                placeholder,
+                fontSize = 13.sp,
+                color = palette.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
         leadingIcon = {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.onSurfaceVariant)
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                tint = palette.onSurfaceVariant
+            )
         },
         trailingIcon = {
             if (value.isNotEmpty()) {
                 IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = palette.onSurfaceVariant)
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Clear search",
+                        tint = palette.onSurfaceVariant
+                    )
                 }
             }
         },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(size = 12.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = palette.surface,
             unfocusedContainerColor = palette.surface,

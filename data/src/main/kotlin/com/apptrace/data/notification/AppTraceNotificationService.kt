@@ -60,6 +60,7 @@ class AppTraceNotificationService(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     private var receiverRegistered = false
+    private var lastBubbleEnabled = false
     private val _isBubbleShowing = MutableStateFlow(false)
     override val isBubbleShowing: StateFlow<Boolean> = _isBubbleShowing.asStateFlow()
 
@@ -108,14 +109,17 @@ class AppTraceNotificationService(
                         showSummary(logs, events)
                     }
 
-                    // OS Bubble: completely independent of empty feed or summary toggle!
+                    // OS Bubble: show/update when enabled (both on toggle-ON and on new API/event hits)
+                    val hasData = logs.isNotEmpty() || events.isNotEmpty()
                     if (settings.floatingBubbleEnabled) {
-                        if (_isBubbleShowing.value) {
+                        val justEnabled = !lastBubbleEnabled
+                        if (justEnabled || _isBubbleShowing.value || hasData) {
                             showBubble(autoExpand = false)
                         }
                     } else {
                         dismissBubble()
                     }
+                    lastBubbleEnabled = settings.floatingBubbleEnabled
                 }
         }
     }
@@ -292,11 +296,16 @@ class AppTraceNotificationService(
             .setConversationTitle("AppTrace Inspector")
             .addMessage(summary, System.currentTimeMillis(), bot)
 
+        val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        val canAutoBubble = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            manager?.bubblePreference == NotificationManager.BUBBLE_PREFERENCE_ALL
+
         val desiredHeight = settingsRepository.settings.value.bubbleSize.heightDp
         val bubbleMetadata = NotificationCompat.BubbleMetadata.Builder(bubblePendingIntent, icon)
             .setDesiredHeight(desiredHeight)
             .setAutoExpandBubble(autoExpand)
-            .setSuppressNotification(false)
+            // Hide the shade notification ONLY when the OS guarantees floating bubble display.
+            .setSuppressNotification(canAutoBubble)
             .build()
 
         val deletePendingIntent = PendingIntent.getBroadcast(

@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,19 +48,19 @@ fun CommonBottomSheet(
         sheetState = sheetState,
         containerColor = Color.Transparent,
         tonalElevation = 0.dp,
-        shape = RoundedCornerShape(0.dp),
+        shape = RoundedCornerShape(size = 0.dp),
         dragHandle = null,
     ) {
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(size = 24.dp),
             color = palette.surface,
             contentColor = palette.onSurface,
             shadowElevation = 8.dp,
-            border = BorderStroke(1.dp, palette.outlineVariant.copy(alpha = 0.5f)),
+            border = BorderStroke(width = 1.dp, color = palette.outlineVariant.copy(alpha = 0.5F)),
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(16.dp),
+                .padding(all = 16.dp),
         ) {
             Column(
                 modifier = Modifier
@@ -80,7 +78,7 @@ fun CommonBottomSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(weight = 1f)) {
                         Text(
                             text = title,
                             fontWeight = FontWeight.Bold,
@@ -88,10 +86,10 @@ fun CommonBottomSheet(
                             color = palette.onSurface,
                         )
                         if (!subtitle.isNullOrBlank()) {
-                            Spacer(Modifier.height(2.dp))
                             Text(
                                 text = subtitle,
                                 fontSize = 12.sp,
+                                modifier = Modifier.padding(top = 2.dp),
                                 color = palette.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -99,12 +97,17 @@ fun CommonBottomSheet(
                         }
                     }
                     IconButton(onClick = onDismissRequest) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = palette.onSurfaceVariant)
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = palette.onSurfaceVariant
+                        )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.6f))
-                Spacer(Modifier.height(10.dp))
+                HorizontalDivider(
+                    color = palette.outlineVariant.copy(alpha = 0.6F),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
+                )
                 content()
             }
         }

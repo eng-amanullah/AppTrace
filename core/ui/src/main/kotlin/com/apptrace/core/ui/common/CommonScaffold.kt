@@ -1,13 +1,12 @@
 package com.apptrace.core.ui.common
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,13 +63,18 @@ fun CommonScaffold(
                     }
                 },
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
+                    ) {
                         if (titleLeading != null) {
                             titleLeading()
-                            Spacer(Modifier.width(10.dp))
                         }
-                        Column(modifier = Modifier.weight(1f, fill = false)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(weight = 1f, fill = false)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                            ) {
                                 Text(
                                     text = title,
                                     fontWeight = FontWeight.Bold,
@@ -78,18 +82,19 @@ fun CommonScaffold(
                                     color = palette.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
+                                    modifier = Modifier.weight(weight = 1f, fill = false),
                                 )
                                 if (titleBadge != null) {
-                                    Spacer(Modifier.width(8.dp))
                                     titleBadge()
                                 }
                             }
                             if (!subtitle.isNullOrBlank()) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                                ) {
                                     if (subtitleLeading != null) {
                                         subtitleLeading()
-                                        Spacer(Modifier.width(4.dp))
                                     }
                                     Text(
                                         text = subtitle,

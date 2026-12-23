@@ -28,11 +28,24 @@ fun CommonTextField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label, fontSize = 12.sp) },
-        placeholder = placeholder?.let { { Text(it, fontSize = 12.sp, color = palette.onSurfaceVariant) } },
+        label = {
+            Text(
+                text = label,
+                fontSize = 12.sp
+            )
+        },
+        placeholder = placeholder?.let {
+            {
+                Text(
+                    text = it,
+                    fontSize = 12.sp,
+                    color = palette.onSurfaceVariant
+                )
+            }
+        },
         singleLine = singleLine,
         maxLines = maxLines,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(size = 12.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = palette.surface,
             unfocusedContainerColor = palette.surface,

@@ -37,3 +37,16 @@ fun String.containsAnyIgnoreCase(vararg needles: String): Boolean =
 /** Case-insensitive equality check safe for nullable strings. */
 fun String?.equalsIgnoreCase(other: String?): Boolean =
     equals(other, ignoreCase = true)
+
+/** Trims whitespace and lowercases using [Locale.US] for stable grouping/lookup keys. */
+fun String.normalizeKey(): String =
+    trim().lowercase(locale = Locale.US)
+
+/** Counts non-overlapping case-insensitive literal occurrences of [query]. */
+fun String.countMatchesIgnoreCase(query: String): Int {
+    if (query.isBlank()) return 0
+    return Regex(
+        pattern = Regex.escape(literal = query),
+        options = setOf(element = RegexOption.IGNORE_CASE),
+    ).findAll(input = this).count()
+}

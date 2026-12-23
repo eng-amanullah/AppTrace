@@ -1,5 +1,7 @@
 package com.apptrace.domain.model
 
+import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.format.CurlFormatter
 import com.apptrace.core.language.AppTraceLanguage
 import kotlinx.serialization.Serializable
@@ -145,9 +147,9 @@ data class MockRule(
 ) {
     fun matches(requestMethod: String, requestUrl: String): Boolean {
         if (!enabled) return false
-        val methodMatches = method.equals("ANY", ignoreCase = true) ||
-            method.equals(requestMethod, ignoreCase = true)
-        return methodMatches && requestUrl.contains(pathPattern, ignoreCase = true)
+        val methodMatches = method.equalsIgnoreCase("ANY") ||
+            method.equalsIgnoreCase(requestMethod)
+        return methodMatches && requestUrl.containsIgnoreCase(pathPattern)
     }
 }
 
@@ -236,7 +238,6 @@ enum class BubbleViewMode(val label: String) {
 data class AppTraceSettings(
     val language: AppTraceLanguage = AppTraceLanguage.ENGLISH,
     val themeMode: AppTraceThemeMode = AppTraceThemeMode.SYSTEM,
-    val compactDensity: Boolean = false,
     val floatingBubbleEnabled: Boolean = false,
     val floatingMode: FloatingMode = FloatingMode.SYSTEM_BUBBLE,
     val bubbleSize: BubbleSize = BubbleSize.LARGE,

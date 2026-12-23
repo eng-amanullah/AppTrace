@@ -13,12 +13,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.app.ActivityCompat
-import kotlinx.coroutines.delay
 import androidx.core.content.ContextCompat
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
 import com.apptrace.data.notification.AppTraceNotificationService
 import com.apptrace.data.platform.AndroidAlertFeedbackService
+import com.apptrace.data.platform.AndroidLocalDbScanner
 import com.apptrace.data.platform.AppTraceAnrWatchdog
 import com.apptrace.data.platform.AppTraceCrashHandler
 import com.apptrace.data.repository.InMemoryLocalDbRepository
@@ -49,19 +49,21 @@ import com.apptrace.domain.usecase.RemoveMockRuleUseCaseImpl
 import com.apptrace.domain.usecase.SaveMockRuleUseCaseImpl
 import com.apptrace.domain.usecase.ToggleMockRuleUseCaseImpl
 import com.apptrace.domain.usecase.UpdateSettingsUseCaseImpl
-import com.apptrace.feature.db.DatabaseTab
-import com.apptrace.feature.detail.EventDetailScreen
-import com.apptrace.feature.detail.NetworkDetailScreen
-import com.apptrace.feature.feed.FeedTab
+import com.apptrace.feature.db.ui.DatabaseTab
+import com.apptrace.feature.detail.event.ui.EventDetailScreen
+import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
+import com.apptrace.feature.feed.ui.FeedTab
 import com.apptrace.feature.inspector.mvi.InspectorStore
-import com.apptrace.feature.inspector.ui.AppTraceInspectorActivity
-import com.apptrace.feature.inspector.ui.InspectorActivityHolder
-import com.apptrace.feature.mock.MocksTab
-import com.apptrace.feature.settings.SettingsTab
+import com.apptrace.feature.inspector.AppTraceInspectorActivity
+import com.apptrace.feature.inspector.utils.InspectorActivityHolder
+import com.apptrace.feature.mock.ui.MocksTab
+import com.apptrace.feature.settings.ui.SettingsTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.Interceptor
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -117,6 +119,8 @@ object AppTrace {
         private set
 
     private var anrWatchdog: AppTraceAnrWatchdog? = null
+    private var dbScanner: AndroidLocalDbScanner? = null
+    private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
 
@@ -133,17 +137,27 @@ object AppTrace {
         val appContext = context.applicationContext
         this.config = config
         this.notificationsEnabled = enableNotifications
+        val storageDir = File(appContext.filesDir, "apptrace").apply { mkdirs() }
+        // Feed & DB start fresh when the host app restarts; only Mock rules persist until deleted.
+        File(storageDir, "network_logs.json").delete()
+        File(storageDir, "trace_events.json").delete()
+        File(storageDir, "db_tables.json").delete()
+        (container.mockRuleRepository as? InMemoryMockRuleRepository)
+            ?.attachPersistence(File(storageDir, "mock_rules.json"))
+
         if (container.settingsRepository is InMemorySettingsRepository) {
             container.settingsRepository = SharedPrefsSettingsRepository(appContext)
         }
         container.logRepository.maxLogs = config.maxLogs
         container.eventRepository.maxEvents = config.maxLogs
         container.alertFeedbackService = AndroidAlertFeedbackService(appContext)
+        dbScanner = AndroidLocalDbScanner(appContext)
 
         InspectorActivityHolder.storeProvider = { container.inspectorStore }
         InspectorActivityHolder.domainProvider = {
             config.appDomain.ifBlank { appContext.packageName }
         }
+        InspectorActivityHolder.onRefreshDb = { refreshDbTables() }
         InspectorActivityHolder.feedTab = { state, palette, onIntent ->
             FeedTab(state = state, palette = palette, onIntent = onIntent)
         }
@@ -196,6 +210,21 @@ object AppTrace {
             )
             container.notificationService = service
             service.start()
+        }
+
+        refreshDbTables()
+    }
+
+    /**
+     * Automatically scans readable local SQLite/Room databases and SharedPreferences
+     * on a background thread and updates the DB Inspector without needing table names.
+     */
+    fun refreshDbTables() {
+        val scanner = dbScanner ?: return
+        dbScope.launch {
+            scanner.scanAll().forEach { table ->
+                container.localDbRepository.upsertTable(table)
+            }
         }
     }
 
@@ -343,7 +372,7 @@ object AppTrace {
                 }
             }
 
-            LaunchedEffect(notificationsEnabled) {
+            LaunchedEffect(key1 = notificationsEnabled) {
                 if (
                     notificationsEnabled &&
                     container.settingsRepository.settings.value.persistentNotificationEnabled &&
@@ -355,19 +384,11 @@ object AppTrace {
             }
         }
 
-        val bubbleShowingState = container.notificationService?.isBubbleShowing
-        val isBubbleShowing = if (bubbleShowingState != null) {
-            val v by bubbleShowingState.collectAsState()
-            v
-        } else {
-            false
-        }
-
         // If the user already selected OS Bubble mode, launch the bubble directly (collapsed)
         // instead of showing the in-app FAB.
         val currentState by container.inspectorStore.state.collectAsState()
         val currentSettings = currentState.settings
-        LaunchedEffect(currentSettings.floatingBubbleEnabled) {
+        LaunchedEffect(key1 = currentSettings.floatingBubbleEnabled) {
             if (currentSettings.floatingBubbleEnabled && hasNotificationPermission(context)) {
                 val service = container.notificationService
                 if (service != null && !service.isBubbleShowing.value) {

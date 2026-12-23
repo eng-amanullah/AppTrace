@@ -33,6 +33,26 @@ object AppTracePermissionUtils {
         return Settings.canDrawOverlays(context)
     }
 
+    /** True on Android 11+ when "All conversations can bubble" is enabled for this app. */
+    fun hasBubblePermission(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            ?: return false
+        return manager.bubblePreference == android.app.NotificationManager.BUBBLE_PREFERENCE_ALL
+    }
+
+    /** Opens Android 11+ per-app Bubble settings ("All conversations can bubble"). */
+    fun openBubbleSettings(context: Context) {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            }
+        } else {
+            return openNotificationSettings(context)
+        }
+        launchSafely(context, intent)
+    }
+
     /** Opens the system notification settings for this app (or App Details fallback). */
     fun openNotificationSettings(context: Context) {
         val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

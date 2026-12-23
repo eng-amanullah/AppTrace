@@ -3,7 +3,7 @@ package com.apptrace.core.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -26,11 +27,11 @@ fun FilterPill(
     onClick: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = CircleShape,
         color = if (active) activeColor else palette.surface,
-        border = if (active) null else BorderStroke(1.dp, palette.outlineVariant),
+        border = if (active) null else BorderStroke(width = 1.dp, color = palette.outlineVariant),
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(shape = CircleShape)
             .clickable(onClick = onClick),
     ) {
         Text(
@@ -42,3 +43,17 @@ fun FilterPill(
         )
     }
 }
+
+/*
+@Preview
+@Composable
+private fun Preview() {
+    FilterPill(
+        label = "label",
+        active = true,
+        activeColor = palette.primary,
+        activeTextColor = palette.onPrimary,
+        palette = palette,
+        onClick = {}
+    )
+}*/

@@ -177,7 +177,7 @@ class InspectorStoreTest {
 
         // Filter HTTP POST specifically
         h.store.dispatch(InspectorIntent.UpdateFeedSearch(""))
-        val postIdx = InspectorState.pageIndexFor(FeedFilter.HTTP, "POST")
+        val postIdx = InspectorState.pageIndexFor(FeedFilter.HTTP)
         assertEquals(1, h.store.state.value.filteredItemsFor(InspectorState.FEED_PAGES[postIdx]).size)
     }
 
@@ -261,7 +261,6 @@ class InspectorStoreTest {
                 it.copy(
                     language = AppTraceLanguage.BANGLA,
                     themeMode = AppTraceThemeMode.DARK,
-                    compactDensity = true,
                     floatingBubbleEnabled = false,
                     persistentNotificationEnabled = false,
                     vibrateOnAlert = false,
@@ -273,7 +272,6 @@ class InspectorStoreTest {
         val s = h.store.state.value.settings
         assertEquals(AppTraceLanguage.BANGLA, s.language)
         assertEquals(AppTraceThemeMode.DARK, s.themeMode)
-        assertTrue(s.compactDensity)
         assertFalse(s.floatingBubbleEnabled)
         assertFalse(s.persistentNotificationEnabled)
         assertFalse(s.vibrateOnAlert)

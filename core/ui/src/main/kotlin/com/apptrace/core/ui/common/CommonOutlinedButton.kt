@@ -2,9 +2,8 @@ package com.apptrace.core.ui.common
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -35,16 +34,29 @@ fun CommonOutlinedButton(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, palette.outlineVariant),
+        shape = RoundedCornerShape(size = 10.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = palette.outlineVariant,
+        ),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = tint),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         modifier = modifier,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(5.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(end = 6.dp)
+                    .size(size = 16.dp),
+            )
         }
-        Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(
+            text = text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
     }
 }

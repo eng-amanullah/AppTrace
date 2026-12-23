@@ -4,11 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,59 +31,92 @@ fun ClearFeedConfirmSheet(
     eventCount: Int,
     palette: AppTracePalette,
     onDismiss: () -> Unit,
-    onConfirmClear: (dontAskAgain: Boolean) -> Unit,
+    onConfirmClear: (doNotAskAgain: Boolean) -> Unit,
 ) {
-    var dontAskAgain by remember { mutableStateOf(false) }
     CommonBottomSheet(
-        title = stringResource(R.string.apptrace_clear_feed_title),
+        title = stringResource(id = R.string.apptrace_clear_feed_title),
         subtitle = "$apiCount API calls · $eventCount events",
         palette = palette,
         onDismissRequest = onDismiss,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = stringResource(R.string.apptrace_clear_feed_message),
-                fontSize = 13.sp,
-                color = palette.onSurfaceVariant,
+        ClearFeedConfirmBottomSheetContent(
+            palette = palette,
+            onDismiss = onDismiss,
+            onConfirmClear = onConfirmClear,
+        )
+    }
+}
+
+@Composable
+private fun ClearFeedConfirmBottomSheetContent(
+    palette: AppTracePalette,
+    onDismiss: () -> Unit,
+    onConfirmClear: (dontAskAgain: Boolean) -> Unit,
+) {
+    var doNotAskAgain by remember { mutableStateOf(value = false) }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(space = 12.dp)
+    ) {
+        Text(
+            text = stringResource(id = R.string.apptrace_clear_feed_message),
+            fontSize = 13.sp,
+            color = palette.onSurfaceVariant,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { doNotAskAgain = !doNotAskAgain }
+                .padding(vertical = 4.dp),
+        ) {
+            Checkbox(
+                checked = doNotAskAgain,
+                onCheckedChange = { doNotAskAgain = it },
             )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+
+            Text(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { dontAskAgain = !dontAskAgain }
-                    .padding(vertical = 4.dp),
-            ) {
-                Checkbox(
-                    checked = dontAskAgain,
-                    onCheckedChange = { dontAskAgain = it },
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = stringResource(R.string.apptrace_dont_ask_again),
-                    fontSize = 12.sp,
-                    color = palette.onSurface,
-                )
-            }
-            Spacer(Modifier.height(2.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                CommonOutlinedButton(
-                    text = stringResource(R.string.apptrace_cancel),
-                    palette = palette,
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                )
-                CommonButton(
-                    text = stringResource(R.string.apptrace_clear),
-                    palette = palette,
-                    containerColor = palette.error,
-                    contentColor = palette.onPrimary,
-                    onClick = { onConfirmClear(dontAskAgain) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+                    .padding(start = 4.dp),
+                text = stringResource(id = R.string.apptrace_dont_ask_again),
+                fontSize = 12.sp,
+                color = palette.onSurface,
+            )
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp),
+        ) {
+            CommonOutlinedButton(
+                text = stringResource(id = R.string.apptrace_cancel),
+                palette = palette,
+                onClick = onDismiss,
+                modifier = Modifier.weight(weight = 1f),
+            )
+            CommonButton(
+                text = stringResource(id = R.string.apptrace_clear),
+                palette = palette,
+                containerColor = palette.error,
+                contentColor = palette.onPrimary,
+                onClick = { onConfirmClear(doNotAskAgain) },
+                modifier = Modifier.weight(weight = 1f),
+            )
         }
     }
 }
+
+/*
+@Preview
+@Composable
+private fun Preview() {
+    AppTraceTheme {
+        ClearFeedConfirmBottomSheetContent(
+            palette = AppTraceTheme.palette,
+            onDismiss = {},
+            onConfirmClear = {},
+        )
+    }
+}*/

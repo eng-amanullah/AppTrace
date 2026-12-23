@@ -1,5 +1,6 @@
-package com.apptrace.feature.inspector.ui
+package com.apptrace.feature.inspector.utils
 
+import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.domain.model.AppTraceSettings
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.DbStoreType
@@ -8,28 +9,10 @@ import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
-import com.apptrace.domain.repository.LocalDbRepository
-import com.apptrace.domain.repository.MockRuleRepository
-import com.apptrace.domain.repository.NetworkLogRepository
-import com.apptrace.domain.repository.SettingsRepository
-import com.apptrace.domain.repository.TraceEventRepository
-import com.apptrace.domain.usecase.ClearDbTableUseCaseImpl
-import com.apptrace.domain.usecase.ClearFeedUseCaseImpl
-import com.apptrace.domain.usecase.ObserveInspectorSnapshotUseCaseImpl
-import com.apptrace.domain.usecase.RemoveMockRuleUseCaseImpl
-import com.apptrace.domain.usecase.SaveMockRuleUseCaseImpl
-import com.apptrace.domain.usecase.ToggleMockRuleUseCaseImpl
-import com.apptrace.domain.usecase.UpdateSettingsUseCaseImpl
 import com.apptrace.feature.inspector.mvi.InspectorState
-import com.apptrace.feature.inspector.mvi.InspectorStore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 
 object PreviewSampleData {
-    private val now = 1_797_901_700_000L
+    private const val now = 1_797_901_700_000L
 
     val successLog = NetworkLog(
         id = "log-1",
@@ -42,7 +25,7 @@ object PreviewSampleData {
         statusMessage = "OK",
         requestHeaders = mapOf(
             "Accept" to "application/json",
-            "Authorization" to "••••••",
+            "Authorization" to AppTraceConstants.REDACTED_PLACEHOLDER,
             "X-App-Version" to "5.0.23",
         ),
         responseHeaders = mapOf(
@@ -220,63 +203,4 @@ object PreviewSampleData {
         dbTables = dbTables,
         settings = AppTraceSettings(themeMode = themeMode),
     )
-
-    fun createFakeStore(themeMode: AppTraceThemeMode = AppTraceThemeMode.LIGHT): InspectorStore {
-        val logsFlow = MutableStateFlow(sampleLogs)
-        val eventsFlow = MutableStateFlow(sampleEvents)
-        val rulesFlow = MutableStateFlow(sampleMockRules)
-        val tablesFlow = MutableStateFlow(sampleDbTables)
-        val settingsFlow = MutableStateFlow(AppTraceSettings(themeMode = themeMode))
-
-        val logRepo = object : NetworkLogRepository {
-            override val logs: StateFlow<List<NetworkLog>> = logsFlow
-            override var maxLogs: Int = 500
-            override fun add(log: NetworkLog) { logsFlow.value = listOf(log) + logsFlow.value }
-            override fun clear() { logsFlow.value = emptyList() }
-        }
-        val eventRepo = object : TraceEventRepository {
-            override val events: StateFlow<List<TraceEvent>> = eventsFlow
-            override var maxEvents: Int = 500
-            override fun add(event: TraceEvent) { eventsFlow.value = listOf(event) + eventsFlow.value }
-            override fun clear() { eventsFlow.value = emptyList() }
-        }
-        val mockRepo = object : MockRuleRepository {
-            override val rules: StateFlow<List<MockRule>> = rulesFlow
-            override fun add(rule: MockRule) { rulesFlow.value = rulesFlow.value + rule }
-            override fun toggle(id: String) {
-                rulesFlow.value = rulesFlow.value.map { if (it.id == id) it.copy(enabled = !it.enabled) else it }
-            }
-            override fun remove(id: String) { rulesFlow.value = rulesFlow.value.filterNot { it.id == id } }
-            override fun findMatch(method: String, url: String): MockRule? =
-                rulesFlow.value.firstOrNull { it.matches(method, url) }
-            override fun clear() { rulesFlow.value = emptyList() }
-        }
-        val dbRepo = object : LocalDbRepository {
-            override val tables: StateFlow<List<DbTable>> = tablesFlow
-            override fun upsertTable(table: DbTable) { tablesFlow.value = tablesFlow.value + table }
-            override fun removeTable(name: String) { tablesFlow.value = tablesFlow.value.filterNot { it.name == name } }
-            override fun clearTableRows(name: String) {
-                tablesFlow.value = tablesFlow.value.map { if (it.name == name) it.copy(rows = emptyList()) else it }
-            }
-            override fun clearAll() { tablesFlow.value = emptyList() }
-        }
-        val settingsRepo = object : SettingsRepository {
-            override val settings: StateFlow<AppTraceSettings> = settingsFlow
-            override fun update(transform: (AppTraceSettings) -> AppTraceSettings) {
-                settingsFlow.value = transform(settingsFlow.value)
-            }
-        }
-
-        return InspectorStore(
-            observeSnapshot = ObserveInspectorSnapshotUseCaseImpl(logRepo, eventRepo, mockRepo, dbRepo, settingsRepo),
-            clearFeedUseCase = ClearFeedUseCaseImpl(logRepo, eventRepo),
-            saveMockRuleUseCase = SaveMockRuleUseCaseImpl(mockRepo),
-            toggleMockRuleUseCase = ToggleMockRuleUseCaseImpl(mockRepo),
-            removeMockRuleUseCase = RemoveMockRuleUseCaseImpl(mockRepo),
-            clearDbTableUseCase = ClearDbTableUseCaseImpl(dbRepo),
-            updateSettingsUseCase = UpdateSettingsUseCaseImpl(settingsRepo),
-            onPauseChanged = {},
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-        )
-    }
 }

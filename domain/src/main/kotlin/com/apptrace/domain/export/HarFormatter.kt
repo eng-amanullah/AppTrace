@@ -19,6 +19,7 @@ import java.time.Instant
 object HarFormatter {
     private val json = Json { prettyPrint = true }
 
+    @Suppress("NewApi")
     fun toHar(logs: List<NetworkLog>): String {
         val root = buildJsonObject {
             putJsonObject("log") {

@@ -60,6 +60,7 @@ object AppTrace {
     fun removeMockRule(id: String) = Unit
 
     fun registerDbTable(table: DbTable) = Unit
+    fun refreshDbTables() = Unit
     fun clearDbTable(name: String) = Unit
 
     fun clearAll() = Unit

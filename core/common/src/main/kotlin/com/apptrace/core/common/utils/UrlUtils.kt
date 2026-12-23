@@ -27,4 +27,7 @@ object UrlUtils {
 
     fun isHttps(url: String): Boolean =
         url.startsWith("https://", ignoreCase = true)
+
+    fun stripQuery(path: String): String =
+        path.substringBefore(delimiter = "?").trim()
 }

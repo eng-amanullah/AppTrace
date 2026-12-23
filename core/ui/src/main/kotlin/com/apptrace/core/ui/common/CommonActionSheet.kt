@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,17 +55,17 @@ fun CommonActionSheet(
         palette = palette,
         onDismissRequest = onDismissRequest,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
             actions.forEach { action ->
                 val accent = action.tint ?: palette.primary
                 val contentAlpha = if (action.enabled) 1f else 0.4f
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(size = 12.dp),
                     color = palette.surfaceContainerLow.copy(alpha = contentAlpha),
-                    border = BorderStroke(1.dp, palette.outlineVariant.copy(alpha = if (action.enabled) 0.6f else 0.3f)),
+                    border = BorderStroke(width = 1.dp, color = palette.outlineVariant.copy(alpha = if (action.enabled) 0.6f else 0.3f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(shape = RoundedCornerShape(size = 12.dp))
                         .clickable(enabled = action.enabled) {
                             onDismissRequest()
                             action.onClick()
@@ -79,19 +78,22 @@ fun CommonActionSheet(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(accent.copy(alpha = if (palette.isDark) 0.20f else 0.12f)),
+                                .size(size = 36.dp)
+                                .clip(shape = RoundedCornerShape(size = 10.dp))
+                                .background(color = accent.copy(alpha = if (palette.isDark) 0.20f else 0.12f)),
                         ) {
                             Icon(
                                 imageVector = action.icon,
                                 contentDescription = null,
                                 tint = accent.copy(alpha = contentAlpha),
-                                modifier = Modifier.size(18.dp),
+                                modifier = Modifier.size(size = 18.dp),
                             )
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(weight = 1f)
+                                .padding(start = 12.dp),
+                        ) {
                             Text(
                                 text = action.title,
                                 fontWeight = FontWeight.SemiBold,
@@ -110,7 +112,7 @@ fun CommonActionSheet(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
                             tint = palette.onSurfaceVariant.copy(alpha = contentAlpha),
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(size = 18.dp),
                         )
                     }
                 }

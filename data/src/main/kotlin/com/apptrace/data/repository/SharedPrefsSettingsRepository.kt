@@ -42,7 +42,6 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         return AppTraceSettings(
             language = AppTraceLanguage.entries.firstOrNull { it.code == langCode } ?: AppTraceLanguage.ENGLISH,
             themeMode = AppTraceThemeMode.entries.firstOrNull { it.name == themeName } ?: AppTraceThemeMode.SYSTEM,
-            compactDensity = prefs.getBoolean(KEY_COMPACT, false),
             floatingBubbleEnabled = prefs.getBoolean(KEY_BUBBLE_ENABLED, false),
             floatingMode = FloatingMode.entries.firstOrNull { it.name == modeName } ?: FloatingMode.SYSTEM_BUBBLE,
             bubbleSize = BubbleSize.entries.firstOrNull { it.name == sizeName } ?: BubbleSize.LARGE,
@@ -59,7 +58,6 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         prefs.edit()
             .putString(KEY_LANGUAGE, s.language.code)
             .putString(KEY_THEME, s.themeMode.name)
-            .putBoolean(KEY_COMPACT, s.compactDensity)
             .putBoolean(KEY_BUBBLE_ENABLED, s.floatingBubbleEnabled)
             .putString(KEY_FLOATING_MODE, s.floatingMode.name)
             .putString(KEY_BUBBLE_SIZE, s.bubbleSize.name)
@@ -75,7 +73,6 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val PREFS_NAME = "apptrace_settings"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"
-        private const val KEY_COMPACT = "compact_density"
         private const val KEY_BUBBLE_ENABLED = "floating_bubble_enabled"
         private const val KEY_FLOATING_MODE = "floating_mode"
         private const val KEY_BUBBLE_SIZE = "bubble_size"

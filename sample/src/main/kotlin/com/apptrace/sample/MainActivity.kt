@@ -7,10 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -30,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apptrace.AppTrace
 import com.apptrace.core.config.AppTraceConfig
+import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.model.MockRule
@@ -62,7 +61,7 @@ class MainActivity : ComponentActivity() {
             var status by remember { mutableStateOf(value = "Tap a button below to test AppTrace Android.") }
 
             AppTrace.Overlay(context = this) {
-                MaterialTheme {
+                AppTraceTheme {
                     Scaffold { padding ->
                         Column(
                             verticalArrangement = Arrangement.spacedBy(space = 12.dp),
@@ -189,11 +188,11 @@ class MainActivity : ComponentActivity() {
                                 Text(text = "Log Event")
                             }
 
-                            Spacer(modifier = Modifier.height(height = 8.dp))
-
                             Button(
                                 onClick = { AppTrace.openInspector(context = this@MainActivity) },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp),
                             ) {
                                 Text(text = "Open Inspector Hub")
                             }

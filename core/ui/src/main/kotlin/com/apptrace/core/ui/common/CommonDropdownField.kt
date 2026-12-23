@@ -38,7 +38,7 @@ fun CommonDropdownField(
     modifier: Modifier = Modifier,
     leadingContent: (@Composable (String) -> Unit)? = null,
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(value = false) }
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -49,10 +49,15 @@ fun CommonDropdownField(
             value = selectedValue,
             onValueChange = {},
             readOnly = true,
-            label = { Text(label, fontSize = 12.sp) },
+            label = {
+                Text(
+                    text = label,
+                    fontSize = 12.sp,
+                )
+            },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             leadingIcon = leadingContent?.let { content -> { content(selectedValue) } },
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(size = 12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = palette.surface,
                 unfocusedContainerColor = palette.surface,
@@ -75,7 +80,7 @@ fun CommonDropdownField(
                     text = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                         ) {
                             if (leadingContent != null) {
                                 leadingContent(option)
