@@ -78,6 +78,11 @@
     <string name="apptrace_mock_default_body">{\"mocked\": true}</string>
     <string name="apptrace_mock_model_input_label">Paste Model / Payload</string>
     <string name="apptrace_mock_model_input_placeholder">Paste JSON model or any payload to auto-generate mock responses</string>
+    <string name="apptrace_mock_import_file">Import File</string>
+    <string name="apptrace_mock_apply_payload_to_response">Apply Payload</string>
+    <string name="apptrace_mock_import_success">Payload imported successfully</string>
+    <string name="apptrace_mock_import_failed">Import failed</string>
+    <string name="apptrace_mock_import_empty">Imported file is empty</string>
     <string name="apptrace_mock_generate_success">Generate Success</string>
     <string name="apptrace_mock_generate_failed">Generate Failed</string>
     <string name="apptrace_mock_generate_error">Generate Error</string>
@@ -147,6 +152,7 @@
     <string name="apptrace_message_mock_rule_saved">Mock rule saved</string>
     <string name="apptrace_message_copied_format">%1$s copied</string>
     <string name="apptrace_message_export_failed">Export failed: %1$s</string>
+    <string name="apptrace_message_export_too_large">Export exceeds %1$d MB limit.</string>
     <string name="apptrace_settings_bubble_height">Bubble Height</string>
     <string name="apptrace_perm_overlay_sheet_subtitle">Required for Floating Bubble</string>
     <string name="apptrace_perm_overlay_why_title">Why it’s needed</string>

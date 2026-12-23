@@ -16,6 +16,12 @@ data class AppTraceConfig(
     val redactedHeaders: Set<String> = AppTraceConstants.DEFAULT_REDACTED_HEADERS,
     /** Optional explicit domain list; leave empty to auto-detect from captured traffic. */
     val appDomains: Set<String> = emptySet(),
+    /** Persist only mock rules across restarts. */
+    val persistMockRules: Boolean = true,
+    /** Persist logs/events/db snapshots to internal storage (disabled by default for privacy). */
+    val persistCapturedData: Boolean = false,
+    /** Auto-request POST_NOTIFICATIONS on first resumed host activity (Android 13+). */
+    val autoRequestNotificationPermission: Boolean = true,
     @Deprecated(
         message = "Use appDomains for optional manual overrides, or leave empty for auto-detection.",
         replaceWith = ReplaceWith(expression = "appDomains"),

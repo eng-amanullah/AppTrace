@@ -78,6 +78,11 @@
     <string name="apptrace_mock_default_body">{\"mocked\": true}</string>
     <string name="apptrace_mock_model_input_label">মডেল / পে-লোড পেস্ট করুন</string>
     <string name="apptrace_mock_model_input_placeholder">JSON মডেল বা যেকোনো পে-লোড পেস্ট করুন, স্বয়ংক্রিয়ভাবে মক রেসপন্স তৈরি হবে</string>
+    <string name="apptrace_mock_import_file">ফাইল ইমপোর্ট</string>
+    <string name="apptrace_mock_apply_payload_to_response">পে-লোড প্রয়োগ</string>
+    <string name="apptrace_mock_import_success">পে-লোড সফলভাবে ইমপোর্ট হয়েছে</string>
+    <string name="apptrace_mock_import_failed">ইমপোর্ট ব্যর্থ</string>
+    <string name="apptrace_mock_import_empty">ইমপোর্ট করা ফাইল খালি</string>
     <string name="apptrace_mock_generate_success">Success তৈরি করুন</string>
     <string name="apptrace_mock_generate_failed">Failed তৈরি করুন</string>
     <string name="apptrace_mock_generate_error">Error তৈরি করুন</string>
@@ -147,6 +152,7 @@
     <string name="apptrace_message_mock_rule_saved">মক রুল সেভ হয়েছে</string>
     <string name="apptrace_message_copied_format">%1$s কপি হয়েছে</string>
     <string name="apptrace_message_export_failed">এক্সপোর্ট ব্যর্থ: %1$s</string>
+    <string name="apptrace_message_export_too_large">এক্সপোর্ট %1$d MB সীমা অতিক্রম করেছে।</string>
     <string name="apptrace_settings_bubble_height">বাবলের উচ্চতা</string>
     <string name="apptrace_perm_overlay_sheet_subtitle">ফ্লোটিং বাবলের জন্য প্রয়োজন</string>
     <string name="apptrace_perm_overlay_why_title">কেন প্রয়োজন</string>

@@ -1,5 +1,9 @@
 package com.apptrace.core.ui.components
 
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,12 +11,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -30,6 +36,10 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.nio.charset.StandardCharsets
 import java.util.UUID
 
 private data class HeaderInput(
@@ -38,13 +48,14 @@ private data class HeaderInput(
 )
 
 @Composable
-fun MockRuleEditorBottomSheetContent(
+fun MockRuleEditorFormContent(
     existingRule: MockRule?,
     palette: AppTracePalette,
     onDismiss: () -> Unit,
     onSave: (MockRule) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val defaultPathPattern = stringResource(id = R.string.apptrace_mock_default_path)
     val defaultResponseBody = stringResource(id = R.string.apptrace_mock_default_body)
     var method by remember(key1 = existingRule?.id) {
@@ -80,6 +91,40 @@ fun MockRuleEditorBottomSheetContent(
     val successTemplateMessage = stringResource(id = R.string.apptrace_mock_template_success_message)
     val failedTemplateMessage = stringResource(id = R.string.apptrace_mock_template_failed_message)
     val errorTemplateMessage = stringResource(id = R.string.apptrace_mock_template_error_message)
+    var fileImportError by remember(key1 = existingRule?.id) { mutableStateOf(value = "") }
+    val fileImportSuccess = stringResource(id = R.string.apptrace_mock_import_success)
+    val fileImportFailed = stringResource(id = R.string.apptrace_mock_import_failed)
+    val fileImportEmpty = stringResource(id = R.string.apptrace_mock_import_empty)
+
+    val filePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val imported = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                BufferedReader(InputStreamReader(input, StandardCharsets.UTF_8)).readText()
+            }.orEmpty()
+        }.getOrNull()
+        if (imported.isNullOrBlank()) {
+            fileImportError = fileImportEmpty
+            return@rememberLauncherForActivityResult
+        }
+        val normalized = normalizePayloadForMock(raw = imported)
+        modelInput = normalized
+        body = normalized
+        fileImportError = ""
+        Toast.makeText(context, fileImportSuccess, Toast.LENGTH_SHORT).show()
+    }
+
+    LaunchedEffect(key1 = fileImportError) {
+        if (fileImportError.isNotBlank()) {
+            Toast.makeText(
+                context,
+                "$fileImportFailed: $fileImportError",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
     val headers = remember(key1 = existingRule?.id) {
         mutableStateListOf<HeaderInput>().apply {
             val initial = existingRule?.responseHeaders?.entries?.ifEmpty {
@@ -144,6 +189,30 @@ fun MockRuleEditorBottomSheetContent(
             singleLine = false,
             maxLines = 6,
         )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            CommonOutlinedButton(
+                text = stringResource(id = R.string.apptrace_mock_import_file),
+                palette = palette,
+                onClick = {
+                    fileImportError = ""
+                    filePickerLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                },
+                modifier = Modifier.weight(weight = 1f),
+            )
+            CommonOutlinedButton(
+                text = stringResource(id = R.string.apptrace_mock_apply_payload_to_response),
+                palette = palette,
+                onClick = {
+                    val normalized = normalizePayloadForMock(raw = modelInput)
+                    modelInput = normalized
+                    body = normalized
+                },
+                modifier = Modifier.weight(weight = 1f),
+            )
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
             modifier = Modifier.fillMaxWidth(),
@@ -273,6 +342,7 @@ fun MockRuleEditorBottomSheetContent(
                 },
                 palette = palette,
                 onClick = {
+                    val normalizedBody = normalizePayloadForMock(raw = body)
                     val normalizedHeaders = headers
                         .map { entry ->
                             entry.key.trim().lowercase() to entry.value.trim()
@@ -288,7 +358,7 @@ fun MockRuleEditorBottomSheetContent(
                         pathPattern = pattern.trim().ifEmpty { "/" },
                         statusCode = status.trim().toIntOrNull() ?: 200,
                         delayMs = delay.trim().toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
-                        responseBody = body,
+                        responseBody = normalizedBody,
                         responseHeaders = normalizedHeaders,
                         enabled = existingRule?.enabled ?: true,
                     )
@@ -301,7 +371,7 @@ fun MockRuleEditorBottomSheetContent(
 }
 
 private fun parseModelPayload(raw: String): Any {
-    val candidate = raw.trim()
+    val candidate = normalizePayloadForMock(raw = raw).trim()
     if (candidate.isEmpty()) return JSONObject()
     return when {
         candidate.startsWith(prefix = "{") && candidate.endsWith(suffix = "}") -> {
@@ -314,6 +384,56 @@ private fun parseModelPayload(raw: String): Any {
 
         else -> candidate
     }
+}
+
+private fun normalizePayloadForMock(raw: String): String {
+    val candidate = raw.trim()
+    if (candidate.isEmpty()) {
+        return JSONObject().toString(2)
+    }
+    val parsedDirect = runCatching {
+        JSONTokener(candidate).nextValue()
+    }.getOrNull()
+    if (parsedDirect is JSONObject) return parsedDirect.toString(2)
+    if (parsedDirect is JSONArray) return parsedDirect.toString(2)
+
+    val repaired = repairCommonJsonIssues(raw = candidate)
+    val parsedRepaired = runCatching {
+        JSONTokener(repaired).nextValue()
+    }.getOrNull()
+    if (parsedRepaired is JSONObject) return parsedRepaired.toString(2)
+    if (parsedRepaired is JSONArray) return parsedRepaired.toString(2)
+
+    if (candidate.startsWith(prefix = "{") || candidate.startsWith(prefix = "[")) {
+        return JSONObject()
+            .put("success", false)
+            .put("message", "Invalid JSON input was auto-wrapped")
+            .put("raw", candidate)
+            .toString(2)
+    }
+
+    return candidate
+}
+
+private fun repairCommonJsonIssues(raw: String): String {
+    val noBom = raw.removePrefix(prefix = "\uFEFF")
+    val normalizedQuotes = noBom
+        .replace(oldChar = '“', newChar = '"')
+        .replace(oldChar = '”', newChar = '"')
+        .replace(oldChar = '‘', newChar = '\'')
+        .replace(oldChar = '’', newChar = '\'')
+    val noTrailingCommas = Regex(pattern = ",\\s*([}\\]])").replace(
+        input = normalizedQuotes,
+        replacement = "\$1",
+    )
+    val quotedKeys = Regex(pattern = "([\\{,]\\s*)([A-Za-z_][A-Za-z0-9_\\-]*)(\\s*:)").replace(
+        input = noTrailingCommas,
+        replacement = "\$1\"\$2\"\$3",
+    )
+    return Regex(pattern = "'([^'\\\\]*(?:\\\\.[^'\\\\]*)*)'").replace(
+        input = quotedKeys,
+        replacement = "\"$1\"",
+    )
 }
 
 private fun buildMockSuccessBody(payload: Any, message: String): String {
@@ -362,7 +482,7 @@ private fun ensureJsonContentType(headers: MutableList<HeaderInput>) {
 }
 
 @Preview(
-    name = "MockRuleEditorBottomSheetContent — Light",
+    name = "MockRuleEditorFormContent — Light",
     showBackground = true,
     widthDp = 412,
     heightDp = 640
@@ -370,7 +490,7 @@ private fun ensureJsonContentType(headers: MutableList<HeaderInput>) {
 @Composable
 private fun MockRuleEditorSheetLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
-        MockRuleEditorBottomSheetContent(
+        MockRuleEditorFormContent(
             existingRule = null,
             palette = LocalAppTracePalette.current,
             onDismiss = {},
@@ -379,11 +499,11 @@ private fun MockRuleEditorSheetLightPreview() {
     }
 }
 
-@Preview(name = "MockRuleEditorBottomSheet — Dark", showBackground = true, widthDp = 412, heightDp = 640)
+@Preview(name = "MockRuleEditorFormContent — Dark", showBackground = true, widthDp = 412, heightDp = 640)
 @Composable
 private fun MockRuleEditorSheetDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
-        MockRuleEditorBottomSheetContent(
+        MockRuleEditorFormContent(
             existingRule = MockRule(
                 id = "edit-1",
                 method = "PUT",

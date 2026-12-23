@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
+import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
 import com.apptrace.data.notification.AppTraceNotificationService
 import com.apptrace.data.platform.AndroidAlertFeedbackService
@@ -135,12 +136,29 @@ object AppTrace {
         this.config = config
         this.notificationsEnabled = enableNotifications
         val storageDir = File(appContext.filesDir, "apptrace").apply { mkdirs() }
-        // Feed & DB start fresh when the host app restarts; only Mock rules persist until deleted.
-        File(storageDir, "network_logs.json").delete()
-        File(storageDir, "trace_events.json").delete()
-        File(storageDir, "db_tables.json").delete()
-        (container.mockRuleRepository as? InMemoryMockRuleRepository)
-            ?.attachPersistence(File(storageDir, "mock_rules.json"))
+        val networkLogsFile = File(storageDir, "network_logs.json")
+        val traceEventsFile = File(storageDir, "trace_events.json")
+        val dbTablesFile = File(storageDir, "db_tables.json")
+        val mockRulesFile = File(storageDir, "mock_rules.json")
+        if (config.persistCapturedData) {
+            (container.logRepository as? InMemoryNetworkLogRepository)
+                ?.attachPersistence(file = networkLogsFile)
+            (container.eventRepository as? InMemoryTraceEventRepository)
+                ?.attachPersistence(file = traceEventsFile)
+            (container.localDbRepository as? InMemoryLocalDbRepository)
+                ?.attachPersistence(file = dbTablesFile)
+        } else {
+            // Feed & DB start fresh when the host app restarts unless persistence is explicitly enabled.
+            networkLogsFile.delete()
+            traceEventsFile.delete()
+            dbTablesFile.delete()
+        }
+        if (config.persistMockRules) {
+            (container.mockRuleRepository as? InMemoryMockRuleRepository)
+                ?.attachPersistence(file = mockRulesFile)
+        } else {
+            mockRulesFile.delete()
+        }
 
         if (container.settingsRepository is InMemorySettingsRepository) {
             container.settingsRepository = SharedPrefsSettingsRepository(appContext)
@@ -153,26 +171,20 @@ object AppTrace {
         InspectorActivityHolder.storeProvider = { container.inspectorStore }
         InspectorActivityHolder.domainProvider = {
             val configuredDomains = config.appDomains
-                .map { domain -> domain.trim() }
-                .filter { domain -> domain.isNotBlank() }
-                .toSet()
             @Suppress("DEPRECATION")
             val legacyDomain = config.appDomain.trim()
             val capturedDomains = container.logRepository.logs.value
                 .mapNotNull { log ->
                     UrlUtils.extractHost(url = log.url)
-                        .trim()
                         .ifBlank { null }
                 }
                 .toSet()
-            val merged = buildSet {
-                addAll(configuredDomains)
-                if (legacyDomain.isNotBlank()) {
-                    add(legacyDomain)
-                }
-                addAll(capturedDomains)
-            }
-            merged.ifEmpty { setOf(appContext.packageName) }
+            DomainUtils.mergeEffectiveDomains(
+                configuredDomains = configuredDomains,
+                legacyDomain = legacyDomain,
+                capturedHosts = capturedDomains,
+                fallbackDomain = appContext.packageName,
+            )
         }
         InspectorActivityHolder.onRefreshDb = { refreshDbTables() }
         InspectorActivityHolder.feedTab = { state, palette, onIntent ->
@@ -261,6 +273,7 @@ object AppTrace {
     private fun registerAutoPermissionRequester(appContext: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (!notificationsEnabled) return
+        if (!config.autoRequestNotificationPermission) return
         if (permissionLifecycleCallbacks != null) return
         val app = application ?: (appContext as? Application) ?: return
         val callbacks = object : Application.ActivityLifecycleCallbacks {
@@ -458,6 +471,7 @@ object AppTrace {
             LaunchedEffect(key1 = notificationsEnabled) {
                 if (
                     notificationsEnabled &&
+                    config.autoRequestNotificationPermission &&
                     container.settingsRepository.settings.value.persistentNotificationEnabled &&
                     !hasNotificationPermission(context) &&
                     notificationPermissionRequested.compareAndSet(false, true)

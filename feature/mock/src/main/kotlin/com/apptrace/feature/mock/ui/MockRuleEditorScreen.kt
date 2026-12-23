@@ -11,7 +11,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
-import com.apptrace.core.ui.components.MockRuleEditorBottomSheetContent
+import com.apptrace.core.ui.components.MockRuleEditorFormContent
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -42,7 +42,7 @@ fun MockRuleEditorScreen(
                 .padding(paddingValues = innerPadding),
         ) {
             item {
-                MockRuleEditorBottomSheetContent(
+                MockRuleEditorFormContent(
                     existingRule = editingRule,
                     palette = palette,
                     onDismiss = onDismiss,

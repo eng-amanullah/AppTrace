@@ -100,9 +100,7 @@ fun NetworkFeedCard(
                             color = palette.onSurface,
                             fontSize = 12.sp,
                             fontWeight = if (isSeen) FontWeight.Normal else FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                            fontFamily = FontFamily.Monospace
                         )
                         val sub = listOfNotNull(
                             log.host.takeIf { it.isNotEmpty() },

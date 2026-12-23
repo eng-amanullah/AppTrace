@@ -24,7 +24,7 @@ fun MockRuleEditorBottomSheet(
         palette = palette,
         onDismissRequest = onDismiss,
     ) {
-        MockRuleEditorBottomSheetContent(
+        MockRuleEditorFormContent(
             existingRule = existingRule,
             palette = palette,
             onDismiss = onDismiss,

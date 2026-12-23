@@ -1,6 +1,6 @@
 # AppTrace Android
 
-[![JitPack v1.0.0](https://img.shields.io/badge/JitPack-v1.0.0-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/AppTrace/v1.0.0)
+[![JitPack v1.0.0](https://img.shields.io/badge/JitPack-v1.0.0-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/apptrace/v1.0.0)
 
 AppTrace is a **debug-only Android inspector** for network traffic, events, crashes, ANRs, API mocking, and local DB snapshots — built with Kotlin + Jetpack Compose.
 
@@ -34,9 +34,33 @@ dependencyResolutionManagement {
 Add dependencies in your app module:
 
 ```kotlin
+val appTraceVersion = "1.0.0"
+
 dependencies {
-    debugImplementation("com.github.eng-amanullah.AppTrace:apptrace:v1.0.0")
-    releaseImplementation("com.github.eng-amanullah.AppTrace:apptrace-no-op:v1.0.0")
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace:$appTraceVersion")
+    releaseImplementation("com.github.eng-amanullah.apptrace:apptrace-no-op:$appTraceVersion")
+}
+```
+
+### Using Version Catalog (`libs.versions.toml`) — Recommended
+
+`gradle/libs.versions.toml`:
+
+```toml
+[versions]
+apptrace = "1.0.0"
+
+[libraries]
+apptrace-debug = { group = "com.github.eng-amanullah.apptrace", name = "apptrace", version.ref = "apptrace" }
+apptrace-noop = { group = "com.github.eng-amanullah.apptrace", name = "apptrace-no-op", version.ref = "apptrace" }
+```
+
+`build.gradle.kts`:
+
+```kotlin
+dependencies {
+    debugImplementation(libs.apptrace.debug)
+    releaseImplementation(libs.apptrace.noop)
 }
 ```
 
@@ -51,6 +75,16 @@ AppTrace.init(context = this)
 
 // Optional manual override when needed:
 // AppTrace.init(context = this, config = AppTraceConfig(appDomains = setOf("api.example.com", "cdn.example.com")))
+
+// Optional privacy/UX tuning:
+// AppTrace.init(
+//   context = this,
+//   config = AppTraceConfig(
+//     persistCapturedData = false,                  // default false
+//     persistMockRules = true,                      // default true
+//     autoRequestNotificationPermission = true,     // default true
+//   ),
+// )
 
 // 2) Attach interceptor to your OkHttp client
 val client = OkHttpClient.Builder()
@@ -68,6 +102,24 @@ Open inspector manually when needed:
 ```kotlin
 AppTrace.openInspector(context)
 ```
+
+## Host Integration Behavior Matrix
+
+| Area | Default | Config |
+|---|---|---|
+| Notification runtime prompt (Android 13+) | SDK auto-requests on first resumed host Activity | `autoRequestNotificationPermission = false` to disable auto-prompt |
+| Captured logs/events/db persistence | Disabled (ephemeral per process) | `persistCapturedData = true` to persist to internal app storage |
+| Mock rules persistence | Enabled | `persistMockRules = false` to keep mocks ephemeral |
+| Domain filtering | Auto-detected from captured traffic (multi-domain) | `appDomains = setOf(...)` for manual overrides |
+| Biometric lock | Off | Enable in Settings, with 30s/2m/5m grace period |
+
+## Privacy & Storage Policy
+
+- AppTrace stores data **only in app-private internal storage** (no external/shared storage).
+- Export files are created in app cache, auto-cleaned after 24 hours, and capped to a size limit.
+- For strict privacy defaults in production testing, keep:
+  - `persistCapturedData = false`
+  - `autoRequestNotificationPermission = false` (if you want host-controlled consent UX)
 
 ## Debug-Only Safety (Release Impact)
 

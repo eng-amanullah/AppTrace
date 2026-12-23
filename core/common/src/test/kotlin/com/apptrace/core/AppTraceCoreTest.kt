@@ -7,6 +7,7 @@ import com.apptrace.core.common.extensions.escapeSingleQuotes
 import com.apptrace.core.common.extensions.isJsonCandidate
 import com.apptrace.core.common.extensions.safeFileSlug
 import com.apptrace.core.common.utils.sanitizeExportFileName
+import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.format.AppTraceFormat
@@ -88,5 +89,27 @@ class AppTraceCoreTest {
             mimeType = "text/plain",
         )
         assertEquals("apptrace_export.txt", fallback)
+    }
+
+    @Test
+    fun mergeEffectiveDomainsSupportsAutoAndMultipleDomains() {
+        val merged = DomainUtils.mergeEffectiveDomains(
+            configuredDomains = setOf("api.example.com", "cdn.example.com"),
+            legacyDomain = "legacy.example.com",
+            capturedHosts = setOf("m.example.com", ""),
+            fallbackDomain = "pkg.name",
+        )
+        assertEquals(
+            setOf("api.example.com", "cdn.example.com", "legacy.example.com", "m.example.com"),
+            merged,
+        )
+
+        val fallbackOnly = DomainUtils.mergeEffectiveDomains(
+            configuredDomains = emptySet(),
+            legacyDomain = " ",
+            capturedHosts = emptySet(),
+            fallbackDomain = "pkg.name",
+        )
+        assertEquals(setOf("pkg.name"), fallbackOnly)
     }
 }
