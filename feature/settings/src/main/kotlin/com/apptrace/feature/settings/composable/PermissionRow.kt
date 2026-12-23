@@ -99,6 +99,8 @@ private fun PermissionRowAllowedPreview() {
             actionLabel = "Manage",
             palette = LocalAppTracePalette.current,
             onActionClick = {},
+            modifier = Modifier
+                .padding(all = 12.dp)
         )
     }
 }
@@ -114,6 +116,8 @@ private fun PermissionRowOffDarkPreview() {
             actionLabel = "Open Settings",
             palette = LocalAppTracePalette.current,
             onActionClick = {},
+            modifier = Modifier
+                .padding(all = 12.dp)
         )
     }
 }
