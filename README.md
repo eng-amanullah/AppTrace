@@ -14,9 +14,10 @@ If you use Chucker-style tooling today, AppTrace gives you that plus **event/cra
 - API mocking (match by method/path, delay, status/body override)
 - Local DB + SharedPreferences scanning and inspection
 - Session export (text + HAR)
-- Persistent notification summary + optional OS bubble
-- English + বাংলা UI language support
-- Switchable interface style (AppTrace / Chucker Classic-like)
+- Persistent notification summary + optional OS floating bubble (live error badge & `MOCK` indicator)
+- On-device **Device Studio** (optional modules: Logcat, Memory Leaks, Live Profiler)
+- Light / Dark / System theme, compact feed density, and English + বাংলা language support
+- Biometric lock with configurable grace period & automatic log retention pruning
 
 ## Install (JitPack)
 
@@ -54,6 +55,10 @@ apptrace = "1.0.0"
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
 apptrace-noop = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-no-op", version.ref = "apptrace" }
+# Optional Device Studio modules:
+apptrace-logcat = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-logcat", version.ref = "apptrace" }
+apptrace-leaks = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-leaks", version.ref = "apptrace" }
+apptrace-profiler = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-profiler", version.ref = "apptrace" }
 ```
 
 `build.gradle.kts`:
@@ -163,6 +168,7 @@ AppTrace.clearDbTable(name = "users")
 AppTrace.requestNotificationPermission(activity)
 AppTrace.refreshNotification()
 AppTrace.openAsBubble(context)
+AppTrace.pruneExpiredLogs()
 AppTrace.clearAll()
 ```
 
