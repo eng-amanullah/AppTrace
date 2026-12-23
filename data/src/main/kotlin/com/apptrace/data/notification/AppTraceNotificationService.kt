@@ -344,6 +344,8 @@ class AppTraceNotificationService(
         }
 
         val bubbleIntent = openInspectorIntentFactory(appContext).apply {
+            // Avoid conflicting launch flags inside embedded Bubble windows (documentLaunchMode="always").
+            setFlags(0)
             action = Intent.ACTION_VIEW
             putExtra(EXTRA_FROM_BUBBLE, true)
         }

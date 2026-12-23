@@ -2,15 +2,18 @@ package com.apptrace.core.ui.permissions
 
 import android.Manifest
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.fragment.app.FragmentActivity
 
 /**
  * Helper utilities for checking and opening Android system Settings screens
@@ -91,6 +94,66 @@ object AppTracePermissionUtils {
 
     fun canAuthenticateBiometric(context: Context): Boolean {
         return biometricAvailability(context) == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    /**
+     * Prompts biometric / device credential authentication using the hosting [FragmentActivity]
+     * unwrapped through any [ContextWrapper] (e.g. localization wrappers).
+     */
+    fun authenticateBiometric(
+        context: Context,
+        title: String,
+        subtitle: String,
+        fallbackError: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit = {},
+    ) {
+        val activity = context.findFragmentActivity()
+        if (activity == null) {
+            onError(fallbackError)
+            return
+        }
+        val executor = ContextCompat.getMainExecutor(activity)
+        val prompt = BiometricPrompt(
+            activity,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    onSuccess()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    if (
+                        errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
+                        errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
+                        errorCode == BiometricPrompt.ERROR_CANCELED
+                    ) {
+                        return
+                    }
+                    onError(errString.toString())
+                }
+
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+                    onError(fallbackError)
+                }
+            },
+        )
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(title)
+            .setSubtitle(subtitle)
+            .setAllowedAuthenticators(biometricAuthenticators)
+            .setConfirmationRequired(false)
+            .build()
+        prompt.authenticate(promptInfo)
+    }
+
+    private tailrec fun Context.findFragmentActivity(): FragmentActivity? = when (this) {
+        is FragmentActivity -> this
+        is ContextWrapper -> baseContext.findFragmentActivity()
+        else -> null
     }
 
     private fun appDetailsIntent(context: Context): Intent =

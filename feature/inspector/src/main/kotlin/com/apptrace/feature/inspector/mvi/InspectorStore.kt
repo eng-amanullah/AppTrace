@@ -1,6 +1,8 @@
 package com.apptrace.feature.inspector.mvi
 
 import com.apptrace.core.mvi.MviStore
+import com.apptrace.feature.inspector.navigation.EventDetailRoute
+import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
 import com.apptrace.domain.usecase.ClearDbTableUseCase
 import com.apptrace.domain.usecase.ClearFeedUseCase
 import com.apptrace.domain.usecase.ObserveInspectorSnapshotUseCase
@@ -24,9 +26,14 @@ class InspectorStore(
     private val updateSettingsUseCase: UpdateSettingsUseCase,
     private val onPauseChanged: (Boolean) -> Unit,
     private val isPausedInitial: Boolean = false,
+    initialSeenItemIds: Set<String> = emptySet(),
+    private val onSeenItemIdsChanged: ((Set<String>) -> Unit)? = null,
     scope: CoroutineScope,
 ) : MviStore<InspectorIntent, InspectorState, InspectorEffect>(
-    initialState = InspectorState(isPaused = isPausedInitial),
+    initialState = InspectorState(
+        isPaused = isPausedInitial,
+        seenItemIds = initialSeenItemIds,
+    ),
 ) {
     init {
         scope.launch {
@@ -81,6 +88,7 @@ class InspectorStore(
             InspectorIntent.ClearFeed -> {
                 clearFeedUseCase()
                 reduce { copy(seenItemIds = emptySet()) }
+                onSeenItemIdsChanged?.invoke(emptySet())
                 emitEffect(
                     effect = InspectorEffect.ShowMessage(message = InspectorUserMessage.FeedCleared),
                 )
@@ -95,28 +103,31 @@ class InspectorStore(
             is InspectorIntent.RemoveMockRule -> removeMockRuleUseCase(intent.id)
             is InspectorIntent.ClearDbTable -> clearDbTableUseCase(intent.name)
             is InspectorIntent.UpdateSettings -> updateSettingsUseCase(intent.transform)
-            is InspectorIntent.OpenNetworkDetail -> reduce {
-                copy(
-                    selectedLog = intent.log,
-                    selectedEvent = null,
-                    seenItemIds = seenItemIds + "log_${intent.log.id}",
-                )
+            is InspectorIntent.OpenNetworkDetail -> {
+                val updatedSeen = state.value.seenItemIds + "log_${intent.log.id}"
+                reduce {
+                    copy(
+                        routeStack = routeStack + NetworkDetailRoute(log = intent.log),
+                        seenItemIds = updatedSeen,
+                    )
+                }
+                onSeenItemIdsChanged?.invoke(updatedSeen)
             }
-            is InspectorIntent.OpenEventDetail -> reduce {
-                copy(
-                    selectedEvent = intent.event,
-                    selectedLog = null,
-                    seenItemIds = seenItemIds + "ev_${intent.event.id}",
-                )
+            is InspectorIntent.OpenEventDetail -> {
+                val updatedSeen = state.value.seenItemIds + "ev_${intent.event.id}"
+                reduce {
+                    copy(
+                        routeStack = routeStack + EventDetailRoute(event = intent.event),
+                        seenItemIds = updatedSeen,
+                    )
+                }
+                onSeenItemIdsChanged?.invoke(updatedSeen)
             }
-            InspectorIntent.CloseDetail -> reduce {
-                copy(selectedLog = null, selectedEvent = null)
+            is InspectorIntent.PushRoute -> reduce {
+                copy(routeStack = routeStack + intent.route)
             }
-            is InspectorIntent.OpenMockEditor -> reduce {
-                copy(isMockEditorOpen = true, editingMockRule = intent.rule, mockEditorDraft = intent.draft)
-            }
-            InspectorIntent.CloseMockEditor -> reduce {
-                copy(isMockEditorOpen = false, editingMockRule = null, mockEditorDraft = null)
+            InspectorIntent.PopRoute -> reduce {
+                copy(routeStack = routeStack.dropLast(n = 1))
             }
             is InspectorIntent.CopyText -> {
                 emitEffect(

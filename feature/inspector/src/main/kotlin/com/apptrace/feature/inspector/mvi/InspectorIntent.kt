@@ -5,6 +5,7 @@ import com.apptrace.domain.model.AppTraceSettings
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
+import com.apptrace.feature.inspector.navigation.InspectorRoute
 
 sealed interface InspectorIntent : MviIntent {
     data class SelectHubTab(val index: Int) : InspectorIntent
@@ -20,11 +21,10 @@ sealed interface InspectorIntent : MviIntent {
     data class RemoveMockRule(val id: String) : InspectorIntent
     data class ClearDbTable(val name: String) : InspectorIntent
     data class UpdateSettings(val transform: (AppTraceSettings) -> AppTraceSettings) : InspectorIntent
+    data class PushRoute(val route: InspectorRoute) : InspectorIntent
+    data object PopRoute : InspectorIntent
     data class OpenNetworkDetail(val log: NetworkLog) : InspectorIntent
     data class OpenEventDetail(val event: TraceEvent) : InspectorIntent
-    data object CloseDetail : InspectorIntent
-    data class OpenMockEditor(val rule: MockRule? = null, val draft: MockRule? = null) : InspectorIntent
-    data object CloseMockEditor : InspectorIntent
     data class CopyText(val label: String, val text: String) : InspectorIntent
     data class ShareText(val subject: String, val text: String) : InspectorIntent
     data class ShareFile(

@@ -36,6 +36,7 @@ fun DatabaseTab(
     DatabaseContent(
         localDbTables = localDbTables,
         preferenceTables = preferenceTables,
+        interfaceMode = state.settings.interfaceMode,
         dbSearch = state.dbSearch,
         revealedTables = state.revealedTables,
         uiState = uiState,

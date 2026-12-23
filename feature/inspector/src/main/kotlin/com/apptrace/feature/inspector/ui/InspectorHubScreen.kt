@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -18,11 +19,10 @@ import com.apptrace.core.ui.theme.ProvideAppTraceLanguage
 import com.apptrace.feature.inspector.mvi.InspectorEffect
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.mvi.InspectorUserMessage
-import com.apptrace.feature.inspector.utils.EventDetailContent
+import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.navigation.InspectorRouteRegistry
 import com.apptrace.feature.inspector.utils.HubTabContent
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
-import com.apptrace.feature.inspector.utils.MockEditorContent
-import com.apptrace.feature.inspector.utils.NetworkDetailContent
 import com.apptrace.feature.inspector.utils.shareExportFile
 
 /**
@@ -39,14 +39,16 @@ fun InspectorHubScreen(
     mocksTab: HubTabContent? = InspectorActivityHolder.mocksTab,
     dbTab: HubTabContent? = InspectorActivityHolder.dbTab,
     settingsTab: HubTabContent? = InspectorActivityHolder.settingsTab,
-    networkDetail: NetworkDetailContent? = InspectorActivityHolder.networkDetail,
-    eventDetail: EventDetailContent? = InspectorActivityHolder.eventDetail,
-    mockEditor: MockEditorContent? = InspectorActivityHolder.mockEditor,
+    routes: InspectorRouteRegistry = InspectorActivityHolder.routes,
     viewModel: InspectorHubViewModel = viewModel(),
 ) {
     val state by store.state.collectAsState()
     val hubState by viewModel.state.collectAsState()
     val context = LocalContext.current
+
+    BackHandler(enabled = state.currentRoute != null) {
+        store.dispatch(InspectorIntent.PopRoute)
+    }
 
     LaunchedEffect(key1 = store) {
         store.effects.collect { effect ->
@@ -103,24 +105,9 @@ fun InspectorHubScreen(
         AppTraceTheme(themeMode = state.settings.themeMode) {
             val palette = LocalAppTracePalette.current
 
-            val selectedLog = state.selectedLog
-            val selectedEvent = state.selectedEvent
-            if (state.isMockEditorOpen) {
-                mockEditor?.invoke(state.editingMockRule, state.mockEditorDraft, palette, store::dispatch)
-                return@AppTraceTheme
-            }
-            if (selectedLog != null) {
-                networkDetail?.invoke(
-                    selectedLog,
-                    state.mockRules,
-                    state.settings.interfaceMode,
-                    palette,
-                    store::dispatch,
-                )
-                return@AppTraceTheme
-            }
-            if (selectedEvent != null) {
-                eventDetail?.invoke(selectedEvent, palette, store::dispatch)
+            val currentRoute = state.currentRoute
+            if (currentRoute != null) {
+                routes.Render(route = currentRoute, state = state, palette = palette, onIntent = store::dispatch)
                 return@AppTraceTheme
             }
 

@@ -3,7 +3,7 @@
     <string name="apptrace_app_name">AppTrace</string>
     <string name="apptrace_live">Live</string>
     <string name="apptrace_paused">Paused</string>
-    <string name="apptrace_tab_feed">Feed</string>
+    <string name="apptrace_tab_feed">Activity</string>
     <string name="apptrace_tab_mocks">Mocks</string>
     <string name="apptrace_tab_db">DB</string>
     <string name="apptrace_tab_settings">Settings</string>
@@ -20,8 +20,8 @@
     <string name="apptrace_new_rule">New Rule</string>
     <string name="apptrace_settings_theme">Theme &amp; Appearance</string>
     <string name="apptrace_settings_interface">Interface Style</string>
-    <string name="apptrace_interface_apptrace">AppTrace</string>
-    <string name="apptrace_interface_chucker_classic">Chucker Classic</string>
+    <string name="apptrace_interface_apptrace">AppTrace Modern</string>
+    <string name="apptrace_interface_chucker_classic">Legacy Classic (unsupported)</string>
     <string name="apptrace_settings_language">Language</string>
     <string name="apptrace_language_english">English</string>
     <string name="apptrace_language_bangla">বাংলা</string>
@@ -165,6 +165,7 @@
     <string name="apptrace_action_export">Export</string>
     <string name="apptrace_action_pause_resume">Pause or resume</string>
     <string name="apptrace_export_session_title">Export Session</string>
+    <string name="apptrace_export_session_subtitle">%1$d API calls · %2$d events</string>
     <string name="apptrace_export_text_title">Share as text</string>
     <string name="apptrace_export_text_subtitle">QA summary of failed requests, crashes, and ANRs</string>
     <string name="apptrace_export_file_title">Share as file</string>

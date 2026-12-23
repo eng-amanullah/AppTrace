@@ -3,6 +3,7 @@
         <activity
             android:name="com.apptrace.feature.inspector.AppTraceInspectorActivity"
             android:allowEmbedded="true"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:documentLaunchMode="always"
             android:exported="false"
             android:resizeableActivity="true"

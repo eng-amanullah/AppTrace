@@ -1,6 +1,5 @@
 package com.apptrace.feature.detail.network.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -25,8 +24,6 @@ fun NetworkDetailScreen(
     onIntent: (InspectorIntent) -> Unit,
     viewModel: NetworkDetailViewModel = viewModel(),
 ) {
-    BackHandler { onIntent(InspectorIntent.CloseDetail) }
-
     val state by viewModel.state.collectAsState()
     val endpointPath = remember(key1 = log.path) {
         viewModel.endpointPathFor(log = log)

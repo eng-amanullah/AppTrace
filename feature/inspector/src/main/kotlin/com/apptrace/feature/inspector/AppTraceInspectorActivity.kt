@@ -40,24 +40,26 @@ import com.apptrace.feature.inspector.ui.InspectorHubScreen
  * Host activity launched from the persistent notification or `AppTrace.openInspector(context)`.
  */
 class AppTraceInspectorActivity : FragmentActivity() {
+    private var isFromBubble by mutableStateOf(value = false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val fromBubble = intent?.getBooleanExtra("apptrace_from_bubble", false) == true
+        isFromBubble = intent?.getBooleanExtra("apptrace_from_bubble", false) == true
         // Skip enableEdgeToEdge inside embedded OS Bubble windows to avoid blank rendering.
-        if (!fromBubble) {
+        if (!isFromBubble) {
             enableEdgeToEdge()
         }
-        renderInspector(fromBubble = fromBubble)
+        renderInspector()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val fromBubble = intent.getBooleanExtra("apptrace_from_bubble", false)
-        renderInspector(fromBubble = fromBubble)
+        // Update state in place instead of calling setContent() again inside an embedded Bubble.
+        isFromBubble = intent.getBooleanExtra("apptrace_from_bubble", false)
     }
 
-    private fun renderInspector(fromBubble: Boolean) {
+    private fun renderInspector() {
         val store = InspectorActivityHolder.storeProvider?.invoke()
         if (store == null) {
             Log.e(
@@ -118,7 +120,7 @@ class AppTraceInspectorActivity : FragmentActivity() {
                         ) {
                             InspectorHubScreen(
                                 store = store,
-                                showSettingsTab = !fromBubble,
+                                showSettingsTab = !isFromBubble,
                             )
                         }
                     } else {

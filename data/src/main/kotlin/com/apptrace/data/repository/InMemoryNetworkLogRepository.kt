@@ -52,4 +52,19 @@ class InMemoryNetworkLogRepository(
         _logs.value = emptyList()
         storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), emptyList()) }
     }
+
+    /** Removes logs older than [cutoffMillis] from memory and disk cache. */
+    fun pruneOlderThan(cutoffMillis: Long) {
+        var changed = false
+        var snapshot: List<NetworkLog> = emptyList()
+        _logs.update { current ->
+            val filtered = current.filter { it.requestTimeMillis >= cutoffMillis }
+            changed = filtered.size != current.size
+            snapshot = filtered
+            filtered
+        }
+        if (changed) {
+            storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), snapshot) }
+        }
+    }
 }

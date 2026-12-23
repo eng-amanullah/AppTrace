@@ -3,7 +3,7 @@
     <string name="apptrace_app_name">AppTrace</string>
     <string name="apptrace_live">লাইভ</string>
     <string name="apptrace_paused">বিরতি</string>
-    <string name="apptrace_tab_feed">ফিড</string>
+    <string name="apptrace_tab_feed">অ্যাক্টিভিটি</string>
     <string name="apptrace_tab_mocks">মক</string>
     <string name="apptrace_tab_db">ডিবি</string>
     <string name="apptrace_tab_settings">সেটিংস</string>
@@ -20,8 +20,8 @@
     <string name="apptrace_new_rule">নতুন রুল</string>
     <string name="apptrace_settings_theme">থিম ও অ্যাপিয়ারেন্স</string>
     <string name="apptrace_settings_interface">ইন্টারফেস স্টাইল</string>
-    <string name="apptrace_interface_apptrace">AppTrace</string>
-    <string name="apptrace_interface_chucker_classic">Chucker ক্লাসিক</string>
+    <string name="apptrace_interface_apptrace">AppTrace আধুনিক</string>
+    <string name="apptrace_interface_chucker_classic">লেগেসি ক্লাসিক (অসমর্থিত)</string>
     <string name="apptrace_settings_language">ভাষা</string>
     <string name="apptrace_language_english">English</string>
     <string name="apptrace_language_bangla">বাংলা</string>
@@ -165,6 +165,7 @@
     <string name="apptrace_action_export">এক্সপোর্ট</string>
     <string name="apptrace_action_pause_resume">বিরতি বা চালু</string>
     <string name="apptrace_export_session_title">সেশন এক্সপোর্ট</string>
+    <string name="apptrace_export_session_subtitle">%1$d টি API কল · %2$d টি ইভেন্ট</string>
     <string name="apptrace_export_text_title">টেক্সট হিসেবে শেয়ার করুন</string>
     <string name="apptrace_export_text_subtitle">ব্যর্থ রিকোয়েস্ট, ক্র্যাশ ও ANR-এর QA সারাংশ</string>
     <string name="apptrace_export_file_title">ফাইল হিসেবে শেয়ার করুন</string>

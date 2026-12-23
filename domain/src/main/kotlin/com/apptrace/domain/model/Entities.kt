@@ -216,7 +216,9 @@ enum class AppTraceThemeMode {
 
 @Serializable
 enum class AppTraceInterfaceMode {
+    /** AppTrace Modern: the current primary interface. */
     APPTRACE,
+    /** Legacy persisted value; no longer renders a separate UI. */
     CHUCKER_CLASSIC,
 }
 
@@ -245,12 +247,15 @@ data class AppTraceSettings(
     val language: AppTraceLanguage = AppTraceLanguage.ENGLISH,
     val themeMode: AppTraceThemeMode = AppTraceThemeMode.SYSTEM,
     val interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
+    val compactFeedEnabled: Boolean = false,
     val floatingBubbleEnabled: Boolean = false,
     val floatingMode: FloatingMode = FloatingMode.SYSTEM_BUBBLE,
     val bubbleSize: BubbleSize = BubbleSize.LARGE,
     val bubbleViewMode: BubbleViewMode = BubbleViewMode.COMPACT,
     val biometricLockEnabled: Boolean = false,
     val biometricGracePeriodSeconds: Int = 120,
+    val anrThresholdMinutes: Int = 1,
+    val logRetentionMinutes: Int = 1_440,
     val persistentNotificationEnabled: Boolean = true,
     val vibrateOnAlert: Boolean = true,
     val confirmBeforeClear: Boolean = true,

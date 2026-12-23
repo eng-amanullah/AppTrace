@@ -1,6 +1,8 @@
 package com.apptrace.feature.detail.network.composable
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
@@ -152,6 +155,43 @@ fun LazyListScope.overviewTabContent(
         }
         return
     }
+
+    item {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+        ) {
+            StitchOverviewRow(
+                label = "URL",
+                value = log.url,
+                palette = palette,
+                onLongClick = {
+                    onIntent(
+                        InspectorIntent.CopyText(
+                            label = "URL",
+                            text = log.url,
+                        ),
+                    )
+                },
+            )
+            StitchOverviewRow("Method", log.method, palette)
+            StitchOverviewRow("Protocol", log.protocol ?: "http/1.1", palette)
+            StitchOverviewRow("Status", if (log.error != null) "Failed" else "Complete", palette)
+            StitchOverviewRow("Response", listOfNotNull(log.statusCode?.toString(), log.statusMessage).joinToString(" ").ifEmpty { "—" }, palette)
+            StitchOverviewRow("SSL", if (log.isHttps) "Yes" else "No", palette)
+            StitchOverviewRow("TLS version", log.tlsVersion ?: if (log.isHttps) "Unknown" else "—", palette)
+            StitchOverviewRow("Cipher Suite", log.cipherSuite ?: if (log.isHttps) "Unknown" else "—", palette)
+            StitchOverviewRow("Request time", AppTraceFormat.fullDateTime(log.requestTimeMillis), palette)
+            StitchOverviewRow("Response time", log.responseTimeMillis?.let { AppTraceFormat.fullDateTime(it) } ?: "—", palette)
+            StitchOverviewRow("Duration", AppTraceFormat.duration(log.durationMs), palette)
+            StitchOverviewRow("Request size", AppTraceFormat.bytes(log.requestSizeBytes), palette)
+            StitchOverviewRow("Response size", AppTraceFormat.bytes(log.responseSizeBytes), palette)
+            StitchOverviewRow("Total size", AppTraceFormat.bytes(log.totalSizeBytes), palette)
+        }
+    }
+    return
 
     val tone = when {
         log.isServerOrNetworkError -> AppTraceTone.ERROR
@@ -389,6 +429,47 @@ fun LazyListScope.overviewTabContent(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun StitchOverviewRow(
+    label: String,
+    value: String,
+    palette: AppTracePalette,
+    onLongClick: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.Start,
+    ) {
+        Text(
+            text = label,
+            color = palette.onSurface,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.width(width = 116.dp),
+        )
+        Text(
+            text = value,
+            color = palette.onSurfaceVariant,
+            fontSize = 14.sp,
+            modifier = Modifier
+                .weight(weight = 1f)
+                .then(
+                    if (onLongClick != null) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClick = onLongClick,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+        )
+    }
+}
+
 @Composable
 private fun ClassicOverviewRow(
     label: String,
@@ -418,10 +499,30 @@ private fun ClassicOverviewRow(
     }
 }
 
-@Preview(name = "OverviewTabContent — Light", showBackground = true, widthDp = 390, heightDp = 640)
+@Preview(name = "Overview — Success 200 (Light)", showBackground = true, widthDp = 390, heightDp = 640)
 @Composable
-private fun OverviewTabContentLightPreview() {
+private fun OverviewSuccessLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        val palette = LocalAppTracePalette.current
+        LazyColumn(
+            contentPadding = PaddingValues(all = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+        ) {
+            overviewTabContent(
+                log = PreviewSampleData.successLog,
+                palette = palette,
+                onIntent = {},
+                canShare = true,
+                onOpenShare = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Overview — Error 406 (Dark)", showBackground = true, widthDp = 390, heightDp = 640)
+@Composable
+private fun OverviewErrorDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         val palette = LocalAppTracePalette.current
         LazyColumn(
             contentPadding = PaddingValues(all = 12.dp),
@@ -438,9 +539,29 @@ private fun OverviewTabContentLightPreview() {
     }
 }
 
-@Preview(name = "OverviewTabContent — Dark", showBackground = true, widthDp = 390, heightDp = 640)
+@Preview(name = "Overview — Mocked Response (Light)", showBackground = true, widthDp = 390, heightDp = 640)
 @Composable
-private fun OverviewTabContentDarkPreview() {
+private fun OverviewMockedLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        val palette = LocalAppTracePalette.current
+        LazyColumn(
+            contentPadding = PaddingValues(all = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+        ) {
+            overviewTabContent(
+                log = PreviewSampleData.successLog.copy(isMocked = true),
+                palette = palette,
+                onIntent = {},
+                canShare = true,
+                onOpenShare = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Overview — Network Failure (Dark)", showBackground = true, widthDp = 390, heightDp = 640)
+@Composable
+private fun OverviewFailureDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         val palette = LocalAppTracePalette.current
         LazyColumn(
@@ -448,7 +569,12 @@ private fun OverviewTabContentDarkPreview() {
             verticalArrangement = Arrangement.spacedBy(space = 12.dp),
         ) {
             overviewTabContent(
-                log = PreviewSampleData.errorLog,
+                log = PreviewSampleData.errorLog.copy(
+                    statusCode = null,
+                    statusMessage = null,
+                    responseTimeMillis = null,
+                    error = "java.net.UnknownHostException: Unable to resolve host",
+                ),
                 palette = palette,
                 onIntent = {},
                 canShare = true,

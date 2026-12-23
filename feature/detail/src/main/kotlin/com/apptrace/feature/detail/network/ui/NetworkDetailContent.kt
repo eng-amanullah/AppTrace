@@ -5,35 +5,58 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.apptrace.core.common.extensions.countMatchesIgnoreCase
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonShareSheet
-import com.apptrace.core.ui.common.CommonTabBar
-import com.apptrace.core.ui.common.CommonTabItem
+import com.apptrace.core.ui.common.HeaderUnderlineTabBar
 import com.apptrace.core.ui.components.MockRuleGroupCard
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -45,6 +68,7 @@ import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.feature.detail.network.composable.CurlTabContent
 import com.apptrace.feature.detail.network.composable.DetailMockHeaderCard
+import com.apptrace.feature.detail.network.composable.DetailMockTabContent
 import com.apptrace.feature.detail.network.composable.overviewTabContent
 import com.apptrace.feature.detail.network.composable.payloadTabContent
 import com.apptrace.feature.detail.network.contract.NetworkDetailState
@@ -72,21 +96,26 @@ fun NetworkDetailContent(
     onEvent: (NetworkDetailEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
-    val classicModeEnabled = interfaceMode == AppTraceInterfaceMode.CHUCKER_CLASSIC
+    val classicModeEnabled = false
     val canShare = shareText.isNotBlank()
     val tabs = listOf(
-        CommonTabItem(label = stringResource(id = R.string.apptrace_detail_tab_overview)),
-        CommonTabItem(label = stringResource(id = R.string.apptrace_detail_tab_request)),
-        CommonTabItem(label = stringResource(id = R.string.apptrace_detail_tab_response)),
-        CommonTabItem(label = "cURL"),
-        CommonTabItem(
-            label = stringResource(id = R.string.apptrace_detail_tab_mock),
-            count = endpointMocks.size.takeIf { it > 0 },
-        ),
+        stringResource(id = R.string.apptrace_detail_tab_overview),
+        stringResource(id = R.string.apptrace_detail_tab_request),
+        stringResource(id = R.string.apptrace_detail_tab_response),
+        if (endpointMocks.isNotEmpty()) {
+            "${stringResource(id = R.string.apptrace_detail_tab_mock)} (${endpointMocks.size})"
+        } else {
+            stringResource(id = R.string.apptrace_detail_tab_mock)
+        },
     )
     val pagerState = rememberPagerState(pageCount = { tabs.size })
     val scope = rememberCoroutineScope()
+    val existingEndpointRule = endpointMocks.firstOrNull()
+    var mockDraft by remember(key1 = existingEndpointRule?.id, key2 = endpointPath) {
+        mutableStateOf<MockRule?>(value = existingEndpointRule)
+    }
 
+    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
     CommonScaffold(
         title = "${log.method} ${log.path}",
         subtitle = log.host,
@@ -95,62 +124,239 @@ fun NetworkDetailContent(
             Icon(
                 imageVector = if (log.isHttps) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                 contentDescription = null,
-                tint = if (log.isHttps) palette.success else palette.warning,
+                tint = if (log.isHttps) {
+                    if (palette.isDark) palette.success else palette.onPrimary
+                } else {
+                    palette.warning
+                },
                 modifier = Modifier.size(size = 12.dp),
             )
         },
-        onBackClick = { onIntent(InspectorIntent.CloseDetail) },
+        onBackClick = { onIntent(InspectorIntent.PopRoute) },
         actions = {
-            IconButton(onClick = { onEvent(NetworkDetailEvent.ToggleSearch) }) {
+            var showMoreMenu by remember { mutableStateOf(value = false) }
+            IconButton(
+                onClick = { onEvent(NetworkDetailEvent.ToggleSearch) },
+                modifier = Modifier.size(size = 40.dp),
+            ) {
                 Icon(
                     imageVector = if (state.showSearch) Icons.Rounded.Close else Icons.Rounded.Search,
                     contentDescription = stringResource(id = R.string.apptrace_action_search),
-                    tint = palette.onSurface,
-                )
-            }
-            IconButton(onClick = { onEvent(NetworkDetailEvent.CopyCurl(log = log, onIntent = onIntent)) }) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = stringResource(id = R.string.apptrace_action_copy_curl),
-                    tint = palette.onSurface,
+                    tint = headerIconTint,
+                    modifier = Modifier.size(size = 20.dp),
                 )
             }
             IconButton(
-                onClick = { onEvent(NetworkDetailEvent.OpenShareSheet) },
-                enabled = canShare,
+                onClick = { showMoreMenu = true },
+                modifier = Modifier.size(size = 40.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Share,
-                    contentDescription = stringResource(id = R.string.apptrace_action_share),
-                    tint = palette.onSurface.copy(alpha = if (canShare) 1f else 0.35f),
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = "More actions",
+                    tint = headerIconTint,
+                    modifier = Modifier.size(size = 20.dp),
                 )
+            }
+            DropdownMenu(
+                expanded = showMoreMenu,
+                onDismissRequest = { showMoreMenu = false },
+            ) {
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(id = R.string.apptrace_action_copy_curl)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(size = 18.dp),
+                        )
+                    },
+                    onClick = {
+                        showMoreMenu = false
+                        onEvent(NetworkDetailEvent.CopyCurl(log = log, onIntent = onIntent))
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(id = R.string.apptrace_action_share)) },
+                    enabled = canShare,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(size = 18.dp),
+                        )
+                    },
+                    onClick = {
+                        showMoreMenu = false
+                        onEvent(NetworkDetailEvent.OpenShareSheet)
+                    },
+                )
+            }
+        },
+        headerBottomContent = {
+            HeaderUnderlineTabBar(
+                tabs = tabs,
+                selectedIndex = pagerState.currentPage,
+                palette = palette,
+                onTabSelected = { idx -> scope.launch { pagerState.animateScrollToPage(page = idx) } },
+            )
+        },
+        bottomBar = {
+            if (pagerState.currentPage == 3) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(color = palette.surface)
+                        .navigationBarsPadding()
+                        .imePadding(),
+                ) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = palette.outlineVariant,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    ) {
+                        Button(
+                            onClick = {
+                                mockDraft?.let { rule ->
+                                    onIntent(InspectorIntent.AddMockRule(rule = rule))
+                                }
+                            },
+                            enabled = mockDraft != null,
+                            shape = RoundedCornerShape(size = 8.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = palette.primary,
+                                contentColor = palette.onPrimary,
+                            ),
+                            contentPadding = PaddingValues(vertical = 10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(text = stringResource(id = R.string.apptrace_save_rule))
+                        }
+                    }
+                }
             }
         },
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(color = palette.background)
+                .background(color = palette.surface)
                 .padding(paddingValues = innerPadding),
         ) {
             AnimatedVisibility(visible = state.showSearch) {
-                CommonSearchField(
-                    value = state.searchQuery,
-                    onValueChange = { onEvent(NetworkDetailEvent.UpdateSearchQuery(query = it)) },
-                    placeholder = stringResource(id = R.string.apptrace_detail_search_hint),
-                    palette = palette,
+                var activeMatchIndex by remember(key1 = state.searchQuery, key2 = pagerState.currentPage) {
+                    mutableIntStateOf(value = 0)
+                }
+                val searchableText = remember(key1 = log, key2 = pagerState.currentPage) {
+                    when (pagerState.currentPage) {
+                        1 -> buildString {
+                            log.requestHeaders.forEach { (k, v) -> appendLine("$k: $v") }
+                            log.requestBody?.let { append(it) }
+                        }
+                        2 -> buildString {
+                            log.responseHeaders.forEach { (k, v) -> appendLine("$k: $v") }
+                            log.responseBody?.let { append(it) }
+                            log.error?.let { append(it) }
+                        }
+                        else -> log.toShareText()
+                    }
+                }
+                val matchCount = remember(key1 = searchableText, key2 = state.searchQuery) {
+                    if (state.searchQuery.isBlank()) 0
+                    else searchableText.countMatchesIgnoreCase(query = state.searchQuery)
+                }
+
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                )
+                        .background(color = palette.surface),
+                ) {
+                    CommonSearchField(
+                        value = state.searchQuery,
+                        onValueChange = { onEvent(NetworkDetailEvent.UpdateSearchQuery(query = it)) },
+                        placeholder = stringResource(id = R.string.apptrace_detail_search_hint),
+                        palette = palette,
+                        autoFocus = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                    )
+                    if (state.searchQuery.isNotBlank()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = if (matchCount > 0) {
+                                    "${activeMatchIndex + 1} / $matchCount matches"
+                                } else {
+                                    "0 matches"
+                                },
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = if (matchCount > 0) palette.primary else palette.onSurfaceVariant,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        if (matchCount > 0) {
+                                            activeMatchIndex = (activeMatchIndex - 1 + matchCount) % matchCount
+                                        }
+                                    },
+                                    enabled = matchCount > 0,
+                                    modifier = Modifier.size(size = 32.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.KeyboardArrowUp,
+                                        contentDescription = "Previous match",
+                                        tint = if (matchCount > 0) {
+                                            palette.onSurface
+                                        } else {
+                                            palette.onSurfaceVariant.copy(alpha = 0.4f)
+                                        },
+                                        modifier = Modifier.size(size = 20.dp),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (matchCount > 0) {
+                                            activeMatchIndex = (activeMatchIndex + 1) % matchCount
+                                        }
+                                    },
+                                    enabled = matchCount > 0,
+                                    modifier = Modifier.size(size = 32.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = "Next match",
+                                        tint = if (matchCount > 0) {
+                                            palette.onSurface
+                                        } else {
+                                            palette.onSurfaceVariant.copy(alpha = 0.4f)
+                                        },
+                                        modifier = Modifier.size(size = 20.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = palette.outlineVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
-
-            CommonTabBar(
-                tabs = tabs,
-                selectedIndex = pagerState.currentPage,
-                palette = palette,
-                onTabSelected = { idx -> scope.launch { pagerState.animateScrollToPage(page = idx) } },
-            )
 
             HorizontalPager(
                 state = pagerState,
@@ -180,6 +386,9 @@ fun NetworkDetailContent(
                             palette = palette,
                             onIntent = onIntent,
                             classicMode = classicModeEnabled,
+                            onNavigateToTab = { idx ->
+                                scope.launch { pagerState.animateScrollToPage(page = idx) }
+                            },
                         )
 
                         2 -> payloadTabContent(
@@ -191,15 +400,29 @@ fun NetworkDetailContent(
                             palette = palette,
                             onIntent = onIntent,
                             classicMode = classicModeEnabled,
+                            onNavigateToTab = { idx ->
+                                scope.launch { pagerState.animateScrollToPage(page = idx) }
+                            },
                         )
 
-                        3 -> item {
-                            CurlTabContent(
-                                curl = curl,
-                                palette = palette,
-                                onCopy = { onEvent(NetworkDetailEvent.CopyCurl(log = log, onIntent = onIntent)) },
-                                onShare = { onEvent(NetworkDetailEvent.ShareCurl(log = log, onIntent = onIntent)) },
-                            )
+                        3 -> {
+                            item(key = "detail_mock_editor") {
+                                DetailMockTabContent(
+                                    log = log,
+                                    endpointPath = endpointPath,
+                                    existingRule = existingEndpointRule,
+                                    palette = palette,
+                                    onDraftChanged = { draft -> mockDraft = draft },
+                                    onToggleExisting = { id ->
+                                        onEvent(
+                                            NetworkDetailEvent.ToggleMock(
+                                                id = id,
+                                                onIntent = onIntent,
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
                         }
 
                         4 -> {

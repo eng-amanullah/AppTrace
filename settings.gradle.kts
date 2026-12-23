@@ -36,5 +36,8 @@ include(
     ":feature:detail",
     ":apptrace",
     ":apptrace-no-op",
+    ":apptrace-logcat",
+    ":apptrace-leaks",
+    ":apptrace-profiler",
     ":sample",
 )

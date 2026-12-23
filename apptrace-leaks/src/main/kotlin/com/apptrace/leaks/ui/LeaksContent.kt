@@ -1,0 +1,213 @@
+package com.apptrace.leaks.ui
+
+import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.common.CommonEmptyState
+import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.leaks.composable.LeakReportRow
+import com.apptrace.leaks.utils.LeakReport
+import com.apptrace.leaks.utils.LeakWatcher
+
+@Composable
+fun LeaksScreen(
+    palette: AppTracePalette,
+    onIntent: (InspectorIntent) -> Unit,
+) {
+    val context = LocalContext.current
+    LaunchedEffect(key1 = context) {
+        (context.applicationContext as? Application)?.let { app ->
+            LeakWatcher.install(application = app)
+        }
+    }
+    val leaks by LeakWatcher.leaks.collectAsState()
+    val watchingCount by LeakWatcher.watchingCount.collectAsState()
+
+    LeaksContent(
+        leaks = leaks,
+        watchingCount = watchingCount,
+        palette = palette,
+        onCheckNow = { LeakWatcher.checkNow() },
+        onClear = { LeakWatcher.clear() },
+        onIntent = onIntent,
+    )
+}
+
+@Composable
+fun LeaksContent(
+    leaks: List<LeakReport>,
+    watchingCount: Int,
+    palette: AppTracePalette,
+    onCheckNow: () -> Unit,
+    onClear: () -> Unit,
+    onIntent: (InspectorIntent) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = palette.surface),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(color = palette.surfaceContainerLow)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Text(
+                text = "Watching $watchingCount · ${leaks.size} leaks",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (leaks.isNotEmpty()) palette.error else palette.onSurfaceVariant,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = onCheckNow,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "Check Now",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                    )
+                }
+                if (leaks.isNotEmpty()) {
+                    TextButton(
+                        onClick = onClear,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "Clear",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = palette.outlineVariant.copy(alpha = 0.6f),
+        )
+
+        if (leaks.isEmpty()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(all = 24.dp),
+            ) {
+                CommonEmptyState(
+                    icon = Icons.Rounded.BugReport,
+                    title = "No Memory Leaks Detected",
+                    subtitle = "Destroyed Activities are watched automatically. Navigate around the app and tap Check Now anytime.",
+                    palette = palette,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        } else {
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 24.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(
+                    items = leaks,
+                    key = { report -> report.id },
+                ) { report ->
+                    LeakReportRow(
+                        report = report,
+                        palette = palette,
+                        onCopy = {
+                            val summary = buildString {
+                                appendLine("Memory Leak Detected")
+                                appendLine("Class: ${report.className}")
+                                appendLine("Reason: ${report.reason}")
+                                appendLine("Retained: ${report.retainedMillis} ms")
+                                appendLine("Heap: ${report.heapUsedMb} MB")
+                            }
+                            onIntent(
+                                InspectorIntent.CopyText(
+                                    label = "Leak Report",
+                                    text = summary,
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val previewLeaks = listOf(
+    LeakReport(
+        id = 1L,
+        className = "com.example.app.ui.CheckoutActivity",
+        reason = "Activity destroyed",
+        retainedMillis = 6_420L,
+        detectedAtMillis = 1_797_901_700_000L,
+        heapUsedMb = 148L,
+    ),
+)
+
+@Preview(name = "LeaksContent — Light", showBackground = true, widthDp = 390, heightDp = 640)
+@Composable
+private fun LeaksContentLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        LeaksContent(
+            leaks = previewLeaks,
+            watchingCount = 2,
+            palette = LocalAppTracePalette.current,
+            onCheckNow = {},
+            onClear = {},
+            onIntent = {},
+        )
+    }
+}
+
+@Preview(name = "LeaksContent — Empty Dark", showBackground = true, widthDp = 390, heightDp = 640)
+@Composable
+private fun LeaksContentDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        LeaksContent(
+            leaks = emptyList(),
+            watchingCount = 1,
+            palette = LocalAppTracePalette.current,
+            onCheckNow = {},
+            onClear = {},
+            onIntent = {},
+        )
+    }
+}

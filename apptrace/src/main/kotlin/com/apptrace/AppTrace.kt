@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
+import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
 import com.apptrace.data.notification.AppTraceNotificationService
@@ -43,16 +44,25 @@ import com.apptrace.domain.repository.SettingsRepository
 import com.apptrace.domain.repository.TraceEventRepository
 import com.apptrace.domain.usecase.createInspectorUseCases
 import com.apptrace.feature.db.ui.DatabaseTab
+import com.apptrace.feature.db.ui.DbTableDetailScreen
 import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
+import com.apptrace.feature.inspector.ui.DeviceStudioScreen
+import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
+import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
+import com.apptrace.feature.inspector.navigation.EventDetailRoute
+import com.apptrace.feature.inspector.navigation.MockEditorRoute
+import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
+import com.apptrace.feature.inspector.navigation.SecurityPermissionsRoute
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 import com.apptrace.feature.mock.ui.MockRuleEditorScreen
 import com.apptrace.feature.mock.ui.MocksTab
 import com.apptrace.feature.settings.ui.SettingsTab
+import com.apptrace.feature.settings.ui.SecurityPermissionsContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,6 +97,8 @@ class AppTraceContainer(
         )
     }
 
+    var seenItemIdsProvider: () -> Set<String> = { emptySet() }
+    var onSeenItemIdsChanged: ((Set<String>) -> Unit)? = null
     val inspectorStore: InspectorStore by lazy {
         InspectorStore(
             observeSnapshot = useCases.observeSnapshot,
@@ -98,6 +110,8 @@ class AppTraceContainer(
             updateSettingsUseCase = useCases.updateSettings,
             onPauseChanged = { paused.set(it) },
             isPausedInitial = paused.get(),
+            initialSeenItemIds = seenItemIdsProvider(),
+            onSeenItemIdsChanged = { ids -> onSeenItemIdsChanged?.invoke(ids) },
             scope = scope,
         )
     }
@@ -142,6 +156,19 @@ object AppTrace {
         val traceEventsFile = File(storageDir, "trace_events.json")
         val dbTablesFile = File(storageDir, "db_tables.json")
         val mockRulesFile = File(storageDir, "mock_rules.json")
+
+        if (container.settingsRepository is InMemorySettingsRepository) {
+            container.settingsRepository = SharedPrefsSettingsRepository(appContext)
+        }
+
+        val seenPrefs = appContext.getSharedPreferences("apptrace_seen_items", Context.MODE_PRIVATE)
+        container.seenItemIdsProvider = {
+            seenPrefs.getStringSet("ids", emptySet())?.toSet().orEmpty()
+        }
+        container.onSeenItemIdsChanged = { ids ->
+            seenPrefs.edit().putStringSet("ids", ids).apply()
+        }
+
         if (config.persistCapturedData) {
             (container.logRepository as? InMemoryNetworkLogRepository)
                 ?.attachPersistence(file = networkLogsFile)
@@ -149,8 +176,8 @@ object AppTrace {
                 ?.attachPersistence(file = traceEventsFile)
             (container.localDbRepository as? InMemoryLocalDbRepository)
                 ?.attachPersistence(file = dbTablesFile)
+            pruneExpiredLogs()
         } else {
-            // Feed & DB start fresh when the host app restarts unless persistence is explicitly enabled.
             networkLogsFile.delete()
             traceEventsFile.delete()
             dbTablesFile.delete()
@@ -160,10 +187,6 @@ object AppTrace {
                 ?.attachPersistence(file = mockRulesFile)
         } else {
             mockRulesFile.delete()
-        }
-
-        if (container.settingsRepository is InMemorySettingsRepository) {
-            container.settingsRepository = SharedPrefsSettingsRepository(appContext)
         }
         container.logRepository.maxLogs = config.maxLogs
         container.eventRepository.maxEvents = config.maxLogs
@@ -201,29 +224,69 @@ object AppTrace {
         InspectorActivityHolder.settingsTab = { state, palette, onIntent ->
             SettingsTab(state = state, palette = palette, onIntent = onIntent)
         }
-        InspectorActivityHolder.networkDetail = { log, mockRules, interfaceMode, palette, onIntent ->
-            NetworkDetailScreen(
-                log = log,
-                mockRules = mockRules,
-                interfaceMode = interfaceMode,
-                palette = palette,
-                onIntent = onIntent
-            )
-        }
-        InspectorActivityHolder.eventDetail = { event, palette, onIntent ->
-            EventDetailScreen(event = event, palette = palette, onIntent = onIntent)
-        }
-        InspectorActivityHolder.mockEditor = { existingRule, draft, palette, onIntent ->
-            MockRuleEditorScreen(
-                editingRule = existingRule,
-                draft = draft,
-                palette = palette,
-                onDismiss = { onIntent(InspectorIntent.CloseMockEditor) },
-                onSave = { rule ->
-                    onIntent(InspectorIntent.AddMockRule(rule = rule))
-                    onIntent(InspectorIntent.CloseMockEditor)
-                },
-            )
+        InspectorActivityHolder.routes.apply {
+            register(NetworkDetailRoute::class) { route, state, palette, onIntent ->
+                NetworkDetailScreen(
+                    log = route.log,
+                    mockRules = state.mockRules,
+                    interfaceMode = state.settings.interfaceMode,
+                    palette = palette,
+                    onIntent = onIntent,
+                )
+            }
+            register(EventDetailRoute::class) { route, state, palette, onIntent ->
+                EventDetailScreen(
+                    event = route.event,
+                    interfaceMode = state.settings.interfaceMode,
+                    palette = palette,
+                    onIntent = onIntent,
+                )
+            }
+            register(MockEditorRoute::class) { route, state, palette, onIntent ->
+                MockRuleEditorScreen(
+                    editingRule = route.existingRule,
+                    draft = route.draft,
+                    interfaceMode = state.settings.interfaceMode,
+                    palette = palette,
+                    onDismiss = { onIntent(InspectorIntent.PopRoute) },
+                    onSave = { rule ->
+                        onIntent(InspectorIntent.AddMockRule(rule = rule))
+                        onIntent(InspectorIntent.PopRoute)
+                    },
+                    onDelete = { rule ->
+                        onIntent(InspectorIntent.RemoveMockRule(id = rule.id))
+                        onIntent(InspectorIntent.PopRoute)
+                    },
+                )
+            }
+            register(DbTableDetailRoute::class) { route, _, palette, onIntent ->
+                DbTableDetailScreen(
+                    table = route.table,
+                    isPreference = route.isPreference,
+                    palette = palette,
+                    onBack = { onIntent(InspectorIntent.PopRoute) },
+                    onIntent = onIntent,
+                )
+            }
+            register(DeviceStudioRoute::class) { _, _, palette, onIntent ->
+                DeviceStudioScreen(
+                    palette = palette,
+                    onBack = { onIntent(InspectorIntent.PopRoute) },
+                    onIntent = onIntent,
+                )
+            }
+            register(SecurityPermissionsRoute::class) { _, _, palette, onIntent ->
+                SecurityPermissionsContent(
+                    palette = palette,
+                    notificationGranted = AppTracePermissionUtils.hasNotificationPermission(appContext),
+                    overlayGranted = AppTracePermissionUtils.canDrawOverlays(appContext),
+                    onBack = { onIntent(InspectorIntent.PopRoute) },
+                    onUnlock = { onIntent(InspectorIntent.PopRoute) },
+                    onOpenOverlaySettings = {
+                        AppTracePermissionUtils.openOverlaySettings(appContext)
+                    },
+                )
+            }
         }
 
         if (enableCrashHandler) {
@@ -235,7 +298,10 @@ object AppTrace {
         if (enableAnrWatchdog) {
             anrWatchdog?.stop()
             anrWatchdog = AppTraceAnrWatchdog(
-                thresholdMsProvider = { this.config.anrThresholdMs },
+                thresholdMsProvider = {
+                    container.settingsRepository.settings.value.anrThresholdMinutes
+                        .coerceAtLeast(minimumValue = 1) * 60_000L
+                },
                 onAnr = { blockedMs, stack ->
                     logAnr(
                         title = "Main Thread Blocked (${blockedMs} ms)",
@@ -264,6 +330,17 @@ object AppTrace {
         registerAutoPermissionRequester(appContext = appContext)
 
         refreshDbTables()
+    }
+
+    /** Deletes cached logs and events older than the user's configured retention window. */
+    fun pruneExpiredLogs() {
+        val retentionMinutes = container.settingsRepository.settings.value.logRetentionMinutes
+            .coerceAtLeast(minimumValue = 1)
+        val cutoffMillis = System.currentTimeMillis() - (retentionMinutes * 60_000L)
+        (container.logRepository as? InMemoryNetworkLogRepository)
+            ?.pruneOlderThan(cutoffMillis = cutoffMillis)
+        (container.eventRepository as? InMemoryTraceEventRepository)
+            ?.pruneOlderThan(cutoffMillis = cutoffMillis)
     }
 
     /**

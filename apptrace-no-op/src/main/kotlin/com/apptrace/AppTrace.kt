@@ -63,6 +63,8 @@ object AppTrace {
     fun refreshDbTables() = Unit
     fun clearDbTable(name: String) = Unit
 
+    fun pruneExpiredLogs() = Unit
+
     fun clearAll() = Unit
     fun shutdown(clearData: Boolean = false) = Unit
 

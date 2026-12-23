@@ -53,4 +53,19 @@ class InMemoryTraceEventRepository(
         _events.value = emptyList()
         storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), emptyList()) }
     }
+
+    /** Removes events older than [cutoffMillis] from memory and disk cache. */
+    fun pruneOlderThan(cutoffMillis: Long) {
+        var changed = false
+        var snapshot: List<TraceEvent> = emptyList()
+        _events.update { current ->
+            val filtered = current.filter { it.timestampMillis >= cutoffMillis }
+            changed = filtered.size != current.size
+            snapshot = filtered
+            filtered
+        }
+        if (changed) {
+            storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), snapshot) }
+        }
+    }
 }

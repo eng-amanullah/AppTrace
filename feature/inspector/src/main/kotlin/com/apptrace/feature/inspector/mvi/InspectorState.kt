@@ -11,6 +11,7 @@ import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
+import com.apptrace.feature.inspector.navigation.InspectorRoute
 
 data class InspectorState(
     val activeHubTab: Int = 0,
@@ -26,12 +27,10 @@ data class InspectorState(
     val mockRules: List<MockRule> = emptyList(),
     val dbTables: List<DbTable> = emptyList(),
     val settings: AppTraceSettings = AppTraceSettings(),
-    val selectedLog: NetworkLog? = null,
-    val selectedEvent: TraceEvent? = null,
-    val isMockEditorOpen: Boolean = false,
-    val editingMockRule: MockRule? = null,
-    val mockEditorDraft: MockRule? = null,
+    val routeStack: List<InspectorRoute> = emptyList(),
 ) : MviState {
+    val currentRoute: InspectorRoute? get() = routeStack.lastOrNull()
+
     val activePage: FeedPageSpec
         get() = FEED_PAGES.getOrElse(index = activeFeedPageIndex) { FEED_PAGES.first() }
 

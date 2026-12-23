@@ -10,6 +10,7 @@ import com.apptrace.domain.model.NetworkLog
 import com.apptrace.feature.detail.network.contract.NetworkDetailState
 import com.apptrace.feature.detail.network.contract.NetworkDetailEvent
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,7 +78,7 @@ class NetworkDetailViewModel : ViewModel() {
     }
 
     fun editMock(rule: MockRule, onIntent: (InspectorIntent) -> Unit) {
-        onIntent(InspectorIntent.OpenMockEditor(rule = rule))
+        onIntent(InspectorIntent.PushRoute(route = MockEditorRoute(existingRule = rule)))
     }
 
     fun endpointPathFor(log: NetworkLog): String =
@@ -89,7 +90,9 @@ class NetworkDetailViewModel : ViewModel() {
     ): List<MockRule> {
         val endpointPath = endpointPathFor(log = log)
         return allRules.filter { rule ->
-            val methodMatch = rule.method == "*" || rule.method.equalsIgnoreCase(other = log.method)
+            val methodMatch = rule.method == "*" ||
+                rule.method.equalsIgnoreCase(other = "ANY") ||
+                rule.method.equalsIgnoreCase(other = log.method)
             val pattern = rule.pathPattern.trim()
             val pathMatch = pattern.isNotEmpty() && (
                 endpointPath.containsIgnoreCase(other = pattern) ||
@@ -145,6 +148,6 @@ class NetworkDetailViewModel : ViewModel() {
             responseBody = log.responseBody.orEmpty(),
             responseHeaders = normalizedHeaders,
         )
-        onIntent(InspectorIntent.OpenMockEditor(draft = draft))
+        onIntent(InspectorIntent.PushRoute(route = MockEditorRoute(draft = draft)))
     }
 }

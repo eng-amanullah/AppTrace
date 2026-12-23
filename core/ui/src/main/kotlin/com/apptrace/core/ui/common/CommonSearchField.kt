@@ -10,7 +10,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -19,7 +24,8 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
 
 /**
- * Reusable search text field with leading search icon and trailing clear button.
+ * Reusable search text field with leading search icon, trailing clear button,
+ * and optional [autoFocus] to immediately focus and open the soft keyboard.
  */
 @Composable
 fun CommonSearchField(
@@ -28,7 +34,18 @@ fun CommonSearchField(
     placeholder: String,
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
+    autoFocus: Boolean = false,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    if (autoFocus) {
+        LaunchedEffect(key1 = Unit) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
+    }
+
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -69,6 +86,10 @@ fun CommonSearchField(
             focusedTextColor = palette.onSurface,
             unfocusedTextColor = palette.onSurface,
         ),
-        modifier = modifier,
+        modifier = if (autoFocus) {
+            modifier.focusRequester(focusRequester = focusRequester)
+        } else {
+            modifier
+        },
     )
 }

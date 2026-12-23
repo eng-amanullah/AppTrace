@@ -27,6 +27,8 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorState
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.mvi.InspectorUserMessage
+import com.apptrace.feature.inspector.navigation.EventDetailRoute
+import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -284,20 +286,21 @@ class InspectorStoreTest {
     }
 
     @Test
-    fun detailOpenAndCloseActionsWork() = runTest(UnconfinedTestDispatcher()) {
+    fun routeStackPushAndPopWorks() = runTest(UnconfinedTestDispatcher()) {
         val h = FakeHarness(backgroundScope)
 
         h.store.dispatch(InspectorIntent.OpenNetworkDetail(sampleLog))
-        assertEquals(sampleLog, h.store.state.value.selectedLog)
-        assertNull(h.store.state.value.selectedEvent)
+        assertEquals(NetworkDetailRoute(sampleLog), h.store.state.value.currentRoute)
 
         h.store.dispatch(InspectorIntent.OpenEventDetail(sampleCrash))
-        assertEquals(sampleCrash, h.store.state.value.selectedEvent)
-        assertNull(h.store.state.value.selectedLog)
+        assertEquals(EventDetailRoute(sampleCrash), h.store.state.value.currentRoute)
+        assertEquals(2, h.store.state.value.routeStack.size)
 
-        h.store.dispatch(InspectorIntent.CloseDetail)
-        assertNull(h.store.state.value.selectedLog)
-        assertNull(h.store.state.value.selectedEvent)
+        h.store.dispatch(InspectorIntent.PopRoute)
+        assertEquals(NetworkDetailRoute(sampleLog), h.store.state.value.currentRoute)
+
+        h.store.dispatch(InspectorIntent.PopRoute)
+        assertNull(h.store.state.value.currentRoute)
     }
 
     @Test

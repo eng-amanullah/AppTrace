@@ -95,17 +95,36 @@ fun SettingsTab(
             )
         },
         onToggleBiometricLock = { enable ->
-            if (enable && !AppTracePermissionUtils.canAuthenticateBiometric(context = context)) {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.apptrace_lock_not_available),
-                    Toast.LENGTH_SHORT,
-                ).show()
+            if (enable) {
+                if (!AppTracePermissionUtils.canAuthenticateBiometric(context = context)) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.apptrace_lock_not_available),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    onIntent(
+                        InspectorIntent.UpdateSettings(
+                            transform = { cur -> cur.copy(biometricLockEnabled = true) },
+                        ),
+                    )
+                }
             } else {
-                onIntent(
-                    InspectorIntent.UpdateSettings(
-                        transform = { cur -> cur.copy(biometricLockEnabled = enable) },
-                    ),
+                AppTracePermissionUtils.authenticateBiometric(
+                    context = context,
+                    title = context.getString(R.string.apptrace_lock_title),
+                    subtitle = "Verify identity to disable biometric lock",
+                    fallbackError = context.getString(R.string.apptrace_lock_error),
+                    onSuccess = {
+                        onIntent(
+                            InspectorIntent.UpdateSettings(
+                                transform = { cur -> cur.copy(biometricLockEnabled = false) },
+                            ),
+                        )
+                    },
+                    onError = { message ->
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    },
                 )
             }
         },

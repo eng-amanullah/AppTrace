@@ -102,7 +102,9 @@ fun FeedContent(
         derivedStateOf { currentListState.canScrollBackward && !currentListState.canScrollForward }
     }
     val totalCount = state.logs.size + state.events.size
-    val classicModeEnabled = state.settings.interfaceMode == AppTraceInterfaceMode.CHUCKER_CLASSIC
+    val classicModeEnabled = false
+    val compactModeEnabled = state.settings.interfaceMode == AppTraceInterfaceMode.APPTRACE &&
+        state.settings.compactFeedEnabled
 
     val chips = listOf(
         Triple(first = FeedFilter.ALL, second = stringResource(id = R.string.apptrace_filter_all), third = totalCount),
@@ -148,50 +150,6 @@ fun FeedContent(
                         onIntent(InspectorIntent.SelectHttpMethod(method = method))
                     },
                 )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) {
-                CommonSearchField(
-                    value = state.feedSearch,
-                    onValueChange = { onIntent(InspectorIntent.UpdateFeedSearch(query = it)) },
-                    placeholder = stringResource(id = R.string.apptrace_search_feed_hint),
-                    palette = palette,
-                    modifier = Modifier.weight(weight = 1f),
-                )
-
-                Surface(
-                    shape = RoundedCornerShape(size = 12.dp),
-                    color = if (canScroll) palette.surface else palette.surfaceContainerLow,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = palette.outlineVariant.copy(alpha = if (canScroll) 1f else 0.5f),
-                    ),
-                    modifier = Modifier
-                        .size(size = 48.dp)
-                        .clip(shape = RoundedCornerShape(size = 12.dp))
-                        .clickable(enabled = canScroll) {
-                            scope.launch {
-                                val count = state.filteredItemsFor(spec = pages[pagerState.currentPage]).size
-                                if (count > 0) {
-                                    currentListState.animateScrollToItem(index = if (atBottom) 0 else count - 1)
-                                }
-                            }
-                        },
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (atBottom) Icons.Rounded.KeyboardDoubleArrowUp else Icons.Rounded.KeyboardDoubleArrowDown,
-                            contentDescription = stringResource(
-                                id = if (atBottom) R.string.apptrace_scroll_first_item else R.string.apptrace_scroll_last_item,
-                            ),
-                            tint = palette.onSurfaceVariant.copy(alpha = if (canScroll) 1f else 0.35f),
-                        )
-                    }
-                }
             }
         }
 
@@ -243,14 +201,11 @@ fun FeedContent(
             } else {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = if (pageIndex == 0) 8.dp else 16.dp,
-                        bottom = 16.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(space = 16.dp),
-                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(all = 0.dp),
+                    verticalArrangement = Arrangement.Top,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(color = palette.surface),
                 ) {
                     itemsIndexed(items = pagedItems, key = { _, item -> item.id }) { _, item ->
                         when (item) {
@@ -258,7 +213,7 @@ fun FeedContent(
                                 log = item.log,
                                 palette = palette,
                                 isSeen = item.id in state.seenItemIds,
-                                classicMode = classicModeEnabled,
+                                compact = state.settings.compactFeedEnabled,
                                 onClick = {
                                     onEvent(
                                         FeedEvent.OpenNetwork(
@@ -273,7 +228,7 @@ fun FeedContent(
                                 event = item.event,
                                 palette = palette,
                                 isSeen = item.id in state.seenItemIds,
-                                classicMode = classicModeEnabled,
+                                compact = state.settings.compactFeedEnabled,
                                 onClick = {
                                     onEvent(
                                         FeedEvent.OpenEvent(
@@ -283,37 +238,6 @@ fun FeedContent(
                                     )
                                 },
                             )
-                        }
-                    }
-
-                    if (remainingCount > 0) {
-                        item(key = "load_more_$pageIndex") {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                TextButton(
-                                    onClick = {
-                                        onEvent(
-                                            FeedEvent.LoadMore(
-                                                pageIndex = pageIndex,
-                                                totalCount = items.size,
-                                            ),
-                                        )
-                                    },
-                                ) {
-                                    Text(
-                                        text = pluralStringResource(
-                                            id = R.plurals.apptrace_load_more_remaining,
-                                            count = remainingCount,
-                                            remainingCount,
-                                        ),
-                                        color = palette.primary,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                }
-                            }
                         }
                     }
                 }

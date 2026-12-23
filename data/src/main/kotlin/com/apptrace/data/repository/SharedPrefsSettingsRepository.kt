@@ -46,12 +46,15 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             themeMode = AppTraceThemeMode.entries.firstOrNull { it.name == themeName } ?: AppTraceThemeMode.SYSTEM,
             interfaceMode = AppTraceInterfaceMode.entries.firstOrNull { it.name == interfaceModeName }
                 ?: AppTraceInterfaceMode.APPTRACE,
+            compactFeedEnabled = prefs.getBoolean(KEY_COMPACT_FEED_ENABLED, false),
             floatingBubbleEnabled = prefs.getBoolean(KEY_BUBBLE_ENABLED, false),
             floatingMode = FloatingMode.entries.firstOrNull { it.name == modeName } ?: FloatingMode.SYSTEM_BUBBLE,
             bubbleSize = BubbleSize.entries.firstOrNull { it.name == sizeName } ?: BubbleSize.LARGE,
             bubbleViewMode = BubbleViewMode.FULL,
             biometricLockEnabled = prefs.getBoolean(KEY_BIOMETRIC_LOCK_ENABLED, false),
             biometricGracePeriodSeconds = prefs.getInt(KEY_BIOMETRIC_GRACE_SECONDS, 120).coerceAtLeast(0),
+            anrThresholdMinutes = prefs.getInt(KEY_ANR_THRESHOLD_MINUTES, 1).coerceAtLeast(1),
+            logRetentionMinutes = prefs.getInt(KEY_LOG_RETENTION_MINUTES, 1_440).coerceAtLeast(1),
             persistentNotificationEnabled = prefs.getBoolean(KEY_NOTIFICATION_ENABLED, true),
             vibrateOnAlert = prefs.getBoolean(KEY_VIBRATE_ON_ALERT, true),
             confirmBeforeClear = prefs.getBoolean(KEY_CONFIRM_BEFORE_CLEAR, true),
@@ -65,12 +68,15 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             .putString(KEY_LANGUAGE, s.language.code)
             .putString(KEY_THEME, s.themeMode.name)
             .putString(KEY_INTERFACE_MODE, s.interfaceMode.name)
+            .putBoolean(KEY_COMPACT_FEED_ENABLED, s.compactFeedEnabled)
             .putBoolean(KEY_BUBBLE_ENABLED, s.floatingBubbleEnabled)
             .putString(KEY_FLOATING_MODE, s.floatingMode.name)
             .putString(KEY_BUBBLE_SIZE, s.bubbleSize.name)
             .putString(KEY_BUBBLE_VIEW_MODE, s.bubbleViewMode.name)
             .putBoolean(KEY_BIOMETRIC_LOCK_ENABLED, s.biometricLockEnabled)
             .putInt(KEY_BIOMETRIC_GRACE_SECONDS, s.biometricGracePeriodSeconds)
+            .putInt(KEY_ANR_THRESHOLD_MINUTES, s.anrThresholdMinutes)
+            .putInt(KEY_LOG_RETENTION_MINUTES, s.logRetentionMinutes)
             .putBoolean(KEY_NOTIFICATION_ENABLED, s.persistentNotificationEnabled)
             .putBoolean(KEY_VIBRATE_ON_ALERT, s.vibrateOnAlert)
             .putBoolean(KEY_CONFIRM_BEFORE_CLEAR, s.confirmBeforeClear)
@@ -83,12 +89,15 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_LANGUAGE = "language"
         private const val KEY_THEME = "theme_mode"
         private const val KEY_INTERFACE_MODE = "interface_mode"
+        private const val KEY_COMPACT_FEED_ENABLED = "compact_feed_enabled"
         private const val KEY_BUBBLE_ENABLED = "floating_bubble_enabled"
         private const val KEY_FLOATING_MODE = "floating_mode"
         private const val KEY_BUBBLE_SIZE = "bubble_size"
         private const val KEY_BUBBLE_VIEW_MODE = "bubble_view_mode"
         private const val KEY_BIOMETRIC_LOCK_ENABLED = "biometric_lock_enabled"
         private const val KEY_BIOMETRIC_GRACE_SECONDS = "biometric_grace_seconds"
+        private const val KEY_ANR_THRESHOLD_MINUTES = "anr_threshold_minutes"
+        private const val KEY_LOG_RETENTION_MINUTES = "log_retention_minutes"
         private const val KEY_NOTIFICATION_ENABLED = "persistent_notification_enabled"
         private const val KEY_VIBRATE_ON_ALERT = "vibrate_on_alert"
         private const val KEY_CONFIRM_BEFORE_CLEAR = "confirm_before_clear"

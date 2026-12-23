@@ -81,7 +81,7 @@ AppTrace.init(context = this)
 // AppTrace.init(
 //   context = this,
 //   config = AppTraceConfig(
-//     persistCapturedData = false,                  // default false
+//     persistCapturedData = true,                   // default true (auto-pruned by retention setting)
 //     persistMockRules = true,                      // default true
 //     autoRequestNotificationPermission = true,     // default true
 //   ),
@@ -104,15 +104,29 @@ Open inspector manually when needed:
 AppTrace.openInspector(context)
 ```
 
+## Optional Device Studio Modules (JitPack)
+
+Add only the tools you need in debug builds. Device Studio auto-detects whichever modules are on the classpath:
+
+```kotlin
+val appTraceVersion = "1.0.0"
+
+dependencies {
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace-logcat:$appTraceVersion")
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace-leaks:$appTraceVersion")
+    debugImplementation("com.github.eng-amanullah.apptrace:apptrace-profiler:$appTraceVersion")
+}
+```
+
 ## Host Integration Behavior Matrix
 
 | Area | Default | Config |
 |---|---|---|
 | Notification runtime prompt (Android 13+) | SDK auto-requests on first resumed host Activity | `autoRequestNotificationPermission = false` to disable auto-prompt |
-| Captured logs/events/db persistence | Disabled (ephemeral per process) | `persistCapturedData = true` to persist to internal app storage |
+| Captured logs/events/db persistence | Enabled (auto-pruned by retention window in Settings) | `persistCapturedData = false` for ephemeral per-process storage |
 | Mock rules persistence | Enabled | `persistMockRules = false` to keep mocks ephemeral |
 | Domain filtering | Auto-detected from captured traffic (multi-domain) | `appDomains = setOf(...)` for manual overrides |
-| Biometric lock | Off | Enable in Settings, with 30s/2m/5m grace period |
+| Biometric lock | Off | Enable in Settings, with 30s/2m/5m grace period (requires auth to disable) |
 
 ## Privacy & Storage Policy
 
@@ -164,6 +178,7 @@ AppTrace.clearAll()
 
 - `:apptrace` → debug SDK facade
 - `:apptrace-no-op` → release stub (API-compatible no-op)
+- `:apptrace-logcat`, `:apptrace-leaks`, `:apptrace-profiler` → optional Device Studio modules
 - `:core:common`, `:core:network`, `:core:ui`
 - `:domain`, `:data`
 - `:feature:inspector`, `:feature:feed`, `:feature:mock`, `:feature:db`, `:feature:settings`, `:feature:detail`

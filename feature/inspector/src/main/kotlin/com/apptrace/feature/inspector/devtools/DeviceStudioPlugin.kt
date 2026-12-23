@@ -1,0 +1,86 @@
+package com.apptrace.feature.inspector.devtools
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.feature.inspector.mvi.InspectorIntent
+
+/**
+ * Contract implemented by each optional AppTrace Device Studio module
+ * (`apptrace-logcat`, `apptrace-leaks`, `apptrace-profiler`).
+ */
+interface DeviceStudioPlugin {
+    val key: String
+    val label: String
+    val description: String
+    val icon: ImageVector
+    val artifactId: String
+
+    @Composable
+    fun Content(
+        palette: AppTracePalette,
+        onIntent: (InspectorIntent) -> Unit,
+    )
+}
+
+/**
+ * Metadata for a known optional module so Device Studio can show install instructions
+ * when the module is not on the host app's classpath.
+ */
+data class DeviceStudioModuleSpec(
+    val key: String,
+    val label: String,
+    val description: String,
+    val artifactId: String,
+    val pluginClassName: String,
+)
+
+/**
+ * Auto-discovers optional Device Studio modules on the classpath via reflection
+ * with zero hard dependency from `:apptrace` on optional artifacts.
+ */
+object DeviceStudioRegistry {
+    val knownModules: List<DeviceStudioModuleSpec> = listOf(
+        DeviceStudioModuleSpec(
+            key = "logcat",
+            label = "Logcat",
+            description = "Live host-app logs filtered by level, tag, and message.",
+            artifactId = "apptrace-logcat",
+            pluginClassName = "com.apptrace.logcat.LogcatPlugin",
+        ),
+        DeviceStudioModuleSpec(
+            key = "leaks",
+            label = "Leaks",
+            description = "Detects destroyed Activities retained in memory after GC.",
+            artifactId = "apptrace-leaks",
+            pluginClassName = "com.apptrace.leaks.LeaksPlugin",
+        ),
+        DeviceStudioModuleSpec(
+            key = "profiler",
+            label = "Profiler",
+            description = "Live FPS, dropped frames, JVM/native heap, and thread count.",
+            artifactId = "apptrace-profiler",
+            pluginClassName = "com.apptrace.profiler.ProfilerPlugin",
+        ),
+    )
+
+    private val manualPlugins = mutableListOf<DeviceStudioPlugin>()
+
+    /** Allows a host app to register custom [DeviceStudioPlugin] implementations manually. */
+    fun register(plugin: DeviceStudioPlugin) {
+        if (manualPlugins.none { it.key == plugin.key }) {
+            manualPlugins.add(plugin)
+        }
+    }
+
+    /** Returns all available plugins discovered on the classpath or registered manually. */
+    fun discoverPlugins(): List<DeviceStudioPlugin> {
+        val discovered = knownModules.mapNotNull { spec ->
+            runCatching {
+                val clazz = Class.forName(spec.pluginClassName)
+                clazz.getDeclaredConstructor().newInstance() as? DeviceStudioPlugin
+            }.getOrNull()
+        }
+        return (discovered + manualPlugins).distinctBy { it.key }
+    }
+}

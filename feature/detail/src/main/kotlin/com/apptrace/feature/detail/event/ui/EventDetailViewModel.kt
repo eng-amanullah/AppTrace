@@ -74,6 +74,6 @@ class EventDetailViewModel : ViewModel() {
     }
 
     private fun close(onIntent: (InspectorIntent) -> Unit) {
-        onIntent(InspectorIntent.CloseDetail)
+        onIntent(InspectorIntent.PopRoute)
     }
 }

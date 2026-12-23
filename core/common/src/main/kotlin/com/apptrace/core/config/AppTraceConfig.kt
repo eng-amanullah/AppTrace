@@ -18,8 +18,8 @@ data class AppTraceConfig(
     val appDomains: Set<String> = emptySet(),
     /** Persist only mock rules across restarts. */
     val persistMockRules: Boolean = true,
-    /** Persist logs/events/db snapshots to internal storage (disabled by default for privacy). */
-    val persistCapturedData: Boolean = false,
+    /** Persist logs/events/db snapshots to internal storage so crashes & restarts keep history. */
+    val persistCapturedData: Boolean = true,
     /** Auto-request POST_NOTIFICATIONS on first resumed host activity (Android 13+). */
     val autoRequestNotificationPermission: Boolean = true,
     @Deprecated(
