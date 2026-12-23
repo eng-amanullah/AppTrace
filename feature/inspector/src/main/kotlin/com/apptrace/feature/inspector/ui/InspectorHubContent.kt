@@ -284,9 +284,9 @@ fun InspectorHubContent(
                 CommonSheetAction(
                     title = stringResource(id = R.string.apptrace_export_har_title),
                     subtitle = if (state.logs.isEmpty()) {
-                        "No HTTP traffic captured yet"
+                        stringResource(id = R.string.apptrace_export_har_empty)
                     } else {
-                        "Export all HTTP traffic in HAR 1.2 format"
+                        stringResource(id = R.string.apptrace_export_har_subtitle)
                     },
                     icon = Icons.Rounded.DataObject,
                     tint = palette.warning,

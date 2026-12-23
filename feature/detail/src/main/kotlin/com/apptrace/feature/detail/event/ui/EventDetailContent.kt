@@ -15,11 +15,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonCard
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -68,7 +70,7 @@ fun EventDetailContent(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Share,
-                    contentDescription = "Share",
+                    contentDescription = stringResource(id = R.string.apptrace_action_share),
                     tint = palette.onSurface.copy(alpha = if (state.canShare) 1f else 0.35f),
                 )
             }
@@ -84,7 +86,7 @@ fun EventDetailContent(
         ) {
             item {
                 CommonCard(
-                    title = "Summary",
+                    title = stringResource(id = R.string.apptrace_detail_summary),
                     palette = palette,
                 ) {
                     Text(
@@ -104,7 +106,7 @@ fun EventDetailContent(
                     }
                     if (event.blockedMs != null) {
                         Text(
-                            text = "Blocked: ${event.blockedMs} ms",
+                            text = stringResource(id = R.string.apptrace_detail_blocked_ms, event.blockedMs),
                             fontSize = 12.sp,
                             color = palette.warning,
                             fontWeight = FontWeight.SemiBold,
@@ -116,7 +118,7 @@ fun EventDetailContent(
             if (!event.details.isNullOrBlank()) {
                 item {
                     CommonCard(
-                        title = "Details",
+                        title = stringResource(id = R.string.apptrace_detail_details),
                         palette = palette,
                     ) {
                         PlainCodeBlock(
@@ -129,7 +131,7 @@ fun EventDetailContent(
             if (!event.stackTrace.isNullOrBlank()) {
                 item {
                     CommonCard(
-                        title = "Stack Trace",
+                        title = stringResource(id = R.string.apptrace_detail_stack_trace),
                         palette = palette,
                         trailing = {
                             IconButton(
@@ -145,7 +147,7 @@ fun EventDetailContent(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.ContentCopy,
-                                    contentDescription = "Copy",
+                                    contentDescription = stringResource(id = R.string.apptrace_action_copy),
                                     tint = palette.primary,
                                     modifier = Modifier.size(size = 16.dp),
                                 )

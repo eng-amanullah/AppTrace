@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.core.ui.theme.ProvideAppTraceLanguage
 import com.apptrace.feature.inspector.mvi.InspectorEffect
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.utils.EventDetailContent
@@ -79,32 +80,34 @@ fun InspectorHubScreen(
         }
     }
 
-    AppTraceTheme(themeMode = state.settings.themeMode) {
-        val palette = LocalAppTracePalette.current
+    ProvideAppTraceLanguage(language = state.settings.language) {
+        AppTraceTheme(themeMode = state.settings.themeMode) {
+            val palette = LocalAppTracePalette.current
 
-        val selectedLog = state.selectedLog
-        val selectedEvent = state.selectedEvent
-        if (selectedLog != null) {
-            networkDetail?.invoke(selectedLog, state.mockRules, palette, store::dispatch)
-            return@AppTraceTheme
-        }
-        if (selectedEvent != null) {
-            eventDetail?.invoke(selectedEvent, palette, store::dispatch)
-            return@AppTraceTheme
-        }
+            val selectedLog = state.selectedLog
+            val selectedEvent = state.selectedEvent
+            if (selectedLog != null) {
+                networkDetail?.invoke(selectedLog, state.mockRules, palette, store::dispatch)
+                return@AppTraceTheme
+            }
+            if (selectedEvent != null) {
+                eventDetail?.invoke(selectedEvent, palette, store::dispatch)
+                return@AppTraceTheme
+            }
 
-        InspectorHubContent(
-            state = state,
-            hubState = hubState,
-            title = title,
-            showSettingsTab = showSettingsTab,
-            palette = palette,
-            feedTab = feedTab,
-            mocksTab = mocksTab,
-            dbTab = dbTab,
-            settingsTab = settingsTab,
-            onEvent = viewModel::onEvent,
-            onIntent = store::dispatch,
-        )
+            InspectorHubContent(
+                state = state,
+                hubState = hubState,
+                title = title,
+                showSettingsTab = showSettingsTab,
+                palette = palette,
+                feedTab = feedTab,
+                mocksTab = mocksTab,
+                dbTab = dbTab,
+                settingsTab = settingsTab,
+                onEvent = viewModel::onEvent,
+                onIntent = store::dispatch,
+            )
+        }
     }
 }

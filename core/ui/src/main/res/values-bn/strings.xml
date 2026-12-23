@@ -101,5 +101,13 @@
     <string name="apptrace_export_file_title">ফাইল হিসেবে শেয়ার করুন</string>
     <string name="apptrace_export_file_subtitle">সম্পূর্ণ সেশন সারাংশ .txt ফাইল হিসেবে এক্সপোর্ট করুন</string>
     <string name="apptrace_export_har_title">.har ফাইল হিসেবে শেয়ার করুন</string>
+    <string name="apptrace_export_har_subtitle">HAR 1.2 ফরম্যাটে সব HTTP ট্র্যাফিক এক্সপোর্ট করুন</string>
+    <string name="apptrace_export_har_empty">এখনো কোনো HTTP ট্র্যাফিক রেকর্ড হয়নি</string>
+    <string name="apptrace_detail_summary">সারাংশ</string>
+    <string name="apptrace_detail_details">বিস্তারিত</string>
+    <string name="apptrace_detail_stack_trace">স্ট্যাক ট্রেস</string>
+    <string name="apptrace_detail_blocked_ms">ব্লকড: %1$d ms</string>
+    <string name="apptrace_action_copy">কপি</string>
+    <string name="apptrace_action_share">শেয়ার</string>
     <string name="apptrace_load_more">আরও দেখুন (%1$d বাকি)</string>
 </resources>
