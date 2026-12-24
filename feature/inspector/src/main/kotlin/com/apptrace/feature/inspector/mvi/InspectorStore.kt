@@ -28,6 +28,7 @@ class InspectorStore(
     private val isPausedInitial: Boolean = false,
     initialSeenItemIds: Set<String> = emptySet(),
     private val onSeenItemIdsChanged: ((Set<String>) -> Unit)? = null,
+    private val onDeleteFeedItems: ((Set<String>, Set<String>) -> Unit)? = null,
     scope: CoroutineScope,
 ) : MviStore<InspectorIntent, InspectorState, InspectorEffect>(
     initialState = InspectorState(
@@ -64,6 +65,19 @@ class InspectorStore(
                     ),
                 )
             }
+            is InspectorIntent.SelectDbTab -> reduce {
+                copy(activeDbTab = intent.index.coerceIn(minimumValue = 0, maximumValue = 1))
+            }
+            is InspectorIntent.SelectNetworkDetailTab -> reduce {
+                copy(
+                    networkDetailTabs = networkDetailTabs + (intent.logId to intent.tabIndex.coerceIn(minimumValue = 0, maximumValue = 3)),
+                )
+            }
+            is InspectorIntent.SelectEventDetailTab -> reduce {
+                copy(
+                    eventDetailTabs = eventDetailTabs + (intent.eventId to intent.tabIndex.coerceIn(minimumValue = 0, maximumValue = 2)),
+                )
+            }
             is InspectorIntent.SelectHttpMethod -> reduce {
                 copy(activeHttpMethod = intent.method)
             }
@@ -92,6 +106,16 @@ class InspectorStore(
                 emitEffect(
                     effect = InspectorEffect.ShowMessage(message = InspectorUserMessage.FeedCleared),
                 )
+            }
+            is InspectorIntent.DeleteFeedItems -> {
+                onDeleteFeedItems?.invoke(intent.logIds, intent.eventIds)
+                val removedKeys = intent.logIds.map { "log_$it" }.toSet() +
+                    intent.eventIds.map { "ev_$it" }.toSet()
+                if (removedKeys.isNotEmpty()) {
+                    val updatedSeen = state.value.seenItemIds - removedKeys
+                    reduce { copy(seenItemIds = updatedSeen) }
+                    onSeenItemIdsChanged?.invoke(updatedSeen)
+                }
             }
             is InspectorIntent.AddMockRule -> {
                 saveMockRuleUseCase(intent.rule)
@@ -127,7 +151,22 @@ class InspectorStore(
                 copy(routeStack = routeStack + intent.route)
             }
             InspectorIntent.PopRoute -> reduce {
-                copy(routeStack = routeStack.dropLast(n = 1))
+                val popped = routeStack.lastOrNull()
+                val nextNetworkTabs = if (popped is NetworkDetailRoute) {
+                    networkDetailTabs - popped.log.id
+                } else {
+                    networkDetailTabs
+                }
+                val nextEventTabs = if (popped is EventDetailRoute) {
+                    eventDetailTabs - popped.event.id
+                } else {
+                    eventDetailTabs
+                }
+                copy(
+                    routeStack = routeStack.dropLast(n = 1),
+                    networkDetailTabs = nextNetworkTabs,
+                    eventDetailTabs = nextEventTabs,
+                )
             }
             is InspectorIntent.CopyText -> {
                 emitEffect(

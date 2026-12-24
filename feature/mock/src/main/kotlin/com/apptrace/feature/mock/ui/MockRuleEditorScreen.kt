@@ -62,8 +62,10 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.HeaderUnderlineTabBar
+import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.MockRuleEditorActions
 import com.apptrace.core.ui.components.MockRuleHeaderInput
+import com.apptrace.core.ui.components.findConflictingActiveMocks
 import com.apptrace.core.ui.components.rememberMockRuleEditorFormState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -110,6 +112,8 @@ fun MockRuleEditorScreen(
     onDismiss: () -> Unit,
     onSave: (MockRule) -> Unit,
     onDelete: ((MockRule) -> Unit)? = null,
+    onDisableRule: ((String) -> Unit)? = null,
+    allRules: List<MockRule> = emptyList(),
     draft: MockRule? = null,
     interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
 ) {
@@ -119,8 +123,9 @@ fun MockRuleEditorScreen(
     val context = LocalContext.current
     val tabs = listOf("Rule", "Headers", "Body")
     var enabled by remember(key1 = editingRule?.id) {
-        mutableStateOf(value = editingRule?.enabled ?: true)
+        mutableStateOf(value = editingRule?.enabled ?: false)
     }
+    var pendingConflict by remember { mutableStateOf<Pair<MockRule, List<MockRule>>?>(value = null) }
     var stripRealHeaders by remember(key1 = editingRule?.id) {
         mutableStateOf(value = true)
     }
@@ -132,6 +137,12 @@ fun MockRuleEditorScreen(
                 else -> MockBodyFormat.PLAIN_TEXT
             },
         )
+    }
+    var lastNonEmptyBody by remember(key1 = editingRule?.id) {
+        mutableStateOf(value = state.body.value)
+    }
+    var lastNonEmptyStatus by remember(key1 = editingRule?.id) {
+        mutableStateOf(value = state.status.value.takeIf { it != "204" } ?: "200")
     }
 
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
@@ -184,7 +195,22 @@ fun MockRuleEditorScreen(
                     palette = palette,
                     state = state,
                     onDismiss = onDismiss,
-                    onSave = { saved -> onSave(saved.copy(enabled = enabled)) },
+                    onSave = { saved ->
+                        val ruleToSave = saved.copy(enabled = enabled)
+                        if (enabled) {
+                            val conflicts = findConflictingActiveMocks(
+                                target = ruleToSave,
+                                allRules = allRules,
+                            )
+                            if (conflicts.isNotEmpty()) {
+                                pendingConflict = ruleToSave to conflicts
+                            } else {
+                                onSave(ruleToSave)
+                            }
+                        } else {
+                            onSave(ruleToSave)
+                        }
+                    },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
@@ -557,14 +583,35 @@ fun MockRuleEditorScreen(
                                             modifier = Modifier
                                                 .clip(shape = CircleShape)
                                                 .clickable {
-                                                    bodyFormat = fmt
+                                                    val previousFormat = bodyFormat
                                                     if (fmt == MockBodyFormat.EMPTY) {
+                                                        if (previousFormat != MockBodyFormat.EMPTY) {
+                                                            if (state.body.value.isNotBlank()) {
+                                                                lastNonEmptyBody = state.body.value
+                                                            }
+                                                            if (state.status.value.isNotBlank() && state.status.value != "204") {
+                                                                lastNonEmptyStatus = state.status.value
+                                                            }
+                                                        }
                                                         state.body.value = ""
                                                         state.status.value = "204"
-                                                    } else if (fmt == MockBodyFormat.JSON) {
-                                                        state.body.value = tryBeautifyJson(raw = state.body.value)
-                                                            ?: state.body.value.ifBlank { "{}" }
+                                                    } else {
+                                                        val restoredBody = if (previousFormat == MockBodyFormat.EMPTY && state.body.value.isBlank()) {
+                                                            if (state.status.value == "204") {
+                                                                state.status.value = lastNonEmptyStatus
+                                                            }
+                                                            lastNonEmptyBody
+                                                        } else {
+                                                            state.body.value
+                                                        }
+                                                        state.body.value = if (fmt == MockBodyFormat.JSON) {
+                                                            tryBeautifyJson(raw = restoredBody)
+                                                                ?: restoredBody.ifBlank { "{}" }
+                                                        } else {
+                                                            restoredBody
+                                                        }
                                                     }
+                                                    bodyFormat = fmt
                                                 },
                                         ) {
                                             Text(
@@ -663,6 +710,9 @@ fun MockRuleEditorScreen(
                                                 } else {
                                                     incoming
                                                 }
+                                                if (state.body.value.isNotBlank()) {
+                                                    lastNonEmptyBody = state.body.value
+                                                }
                                             },
                                             textStyle = TextStyle(
                                                 fontFamily = FontFamily.Monospace,
@@ -684,6 +734,21 @@ fun MockRuleEditorScreen(
                 }
             }
         }
+    }
+
+    pendingConflict?.let { (ruleToSave, conflicts) ->
+        MockConflictBottomSheet(
+            targetRule = ruleToSave,
+            conflictingRules = conflicts,
+            palette = palette,
+            onSwitchToTarget = {
+                conflicts.forEach { active ->
+                    onDisableRule?.invoke(active.id)
+                }
+                onSave(ruleToSave)
+            },
+            onDismissRequest = { pendingConflict = null },
+        )
     }
 }
 

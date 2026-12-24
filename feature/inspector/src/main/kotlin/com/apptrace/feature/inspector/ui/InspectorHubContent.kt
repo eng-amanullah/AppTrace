@@ -100,6 +100,12 @@ fun InspectorHubContent(
     val scope = rememberCoroutineScope()
     val headerIconTint = if (palette.isDark) palette.onSurfaceVariant else palette.onPrimary
     var showFeedSearch by remember { mutableStateOf(value = false) }
+    LaunchedEffect(key1 = clampedTab) {
+        if (clampedTab != 0 && showFeedSearch) {
+            showFeedSearch = false
+            onIntent(InspectorIntent.UpdateFeedSearch(query = ""))
+        }
+    }
 
     LaunchedEffect(key1 = hubPagerState.settledPage) {
         if (hubPagerState.settledPage != state.activeHubTab) {

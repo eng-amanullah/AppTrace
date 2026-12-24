@@ -18,6 +18,7 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 @Composable
 fun EventDetailScreen(
     event: TraceEvent,
+    initialTabIndex: Int = 0,
     interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
     palette: AppTracePalette,
     onIntent: (InspectorIntent) -> Unit,
@@ -35,8 +36,12 @@ fun EventDetailScreen(
     EventDetailContent(
         event = event,
         state = state,
+        initialTabIndex = initialTabIndex,
         interfaceMode = interfaceMode,
         palette = palette,
+        onTabChanged = { index ->
+            onIntent(InspectorIntent.SelectEventDetailTab(eventId = event.id, tabIndex = index))
+        },
         onEvent = viewModel::onEvent,
         onIntent = onIntent,
     )

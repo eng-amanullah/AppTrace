@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +58,9 @@ import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonShareSheet
 import com.apptrace.core.ui.common.HeaderUnderlineTabBar
+import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.MockRuleGroupCard
+import com.apptrace.core.ui.components.findConflictingActiveMocks
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -85,6 +88,7 @@ import kotlinx.coroutines.launch
 fun NetworkDetailContent(
     log: NetworkLog,
     state: NetworkDetailState,
+    initialTabIndex: Int = 0,
     interfaceMode: AppTraceInterfaceMode,
     endpointPath: String,
     endpointMocks: List<MockRule>,
@@ -93,6 +97,7 @@ fun NetworkDetailContent(
     shareText: String,
     curl: String,
     palette: AppTracePalette,
+    onTabChanged: (Int) -> Unit = {},
     onEvent: (NetworkDetailEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
@@ -108,11 +113,25 @@ fun NetworkDetailContent(
             stringResource(id = R.string.apptrace_detail_tab_mock)
         },
     )
-    val pagerState = rememberPagerState(pageCount = { tabs.size })
+    val pagerState = rememberPagerState(
+        initialPage = initialTabIndex.coerceIn(minimumValue = 0, maximumValue = tabs.lastIndex),
+        pageCount = { tabs.size },
+    )
+    LaunchedEffect(key1 = pagerState.currentPage) {
+        onTabChanged(pagerState.currentPage)
+    }
     val scope = rememberCoroutineScope()
-    val existingEndpointRule = endpointMocks.firstOrNull()
+    val existingEndpointRule = remember(key1 = endpointMocks) {
+        endpointMocks.firstOrNull { it.enabled } ?: endpointMocks.firstOrNull()
+    }
     var mockDraft by remember(key1 = existingEndpointRule?.id, key2 = endpointPath) {
         mutableStateOf<MockRule?>(value = existingEndpointRule)
+    }
+    var inlineMockEnabled by remember(key1 = existingEndpointRule?.id, key2 = endpointPath) {
+        mutableStateOf(value = existingEndpointRule?.enabled ?: false)
+    }
+    var pendingMockConflict by remember {
+        mutableStateOf<Triple<MockRule, List<MockRule>, Boolean>?>(value = null)
     }
 
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
@@ -201,7 +220,7 @@ fun NetworkDetailContent(
             )
         },
         bottomBar = {
-            if (pagerState.currentPage == 3) {
+            if (pagerState.currentPage == 3 && endpointMocks.isEmpty() && inlineMockEnabled) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -221,7 +240,19 @@ fun NetworkDetailContent(
                         Button(
                             onClick = {
                                 mockDraft?.let { rule ->
-                                    onIntent(InspectorIntent.AddMockRule(rule = rule))
+                                    if (rule.enabled) {
+                                        val conflicts = findConflictingActiveMocks(
+                                            target = rule,
+                                            allRules = endpointMocks,
+                                        )
+                                        if (conflicts.isNotEmpty()) {
+                                            pendingMockConflict = Triple(rule, conflicts, true)
+                                        } else {
+                                            onIntent(InspectorIntent.AddMockRule(rule = rule))
+                                        }
+                                    } else {
+                                        onIntent(InspectorIntent.AddMockRule(rule = rule))
+                                    }
                                 }
                             },
                             enabled = mockDraft != null,
@@ -411,8 +442,10 @@ fun NetworkDetailContent(
                                     log = log,
                                     endpointPath = endpointPath,
                                     existingRule = existingEndpointRule,
+                                    endpointMocks = endpointMocks,
                                     palette = palette,
                                     onDraftChanged = { draft -> mockDraft = draft },
+                                    onEnabledChanged = { enabled -> inlineMockEnabled = enabled },
                                     onToggleExisting = { id ->
                                         onEvent(
                                             NetworkDetailEvent.ToggleMock(
@@ -420,6 +453,37 @@ fun NetworkDetailContent(
                                                 onIntent = onIntent,
                                             ),
                                         )
+                                    },
+                                    onRequestToggleRule = { rule, wantEnabled ->
+                                        if (wantEnabled) {
+                                            val conflicts = findConflictingActiveMocks(
+                                                target = rule,
+                                                allRules = endpointMocks,
+                                            )
+                                            if (conflicts.isNotEmpty()) {
+                                                pendingMockConflict = Triple(rule, conflicts, false)
+                                            } else {
+                                                onEvent(
+                                                    NetworkDetailEvent.ToggleMock(
+                                                        id = rule.id,
+                                                        onIntent = onIntent,
+                                                    ),
+                                                )
+                                            }
+                                        } else {
+                                            onEvent(
+                                                NetworkDetailEvent.ToggleMock(
+                                                    id = rule.id,
+                                                    onIntent = onIntent,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    onEditRule = { rule ->
+                                        onEvent(NetworkDetailEvent.EditMock(rule = rule, onIntent = onIntent))
+                                    },
+                                    onAddAnotherMock = {
+                                        onEvent(NetworkDetailEvent.CreateMockFromResponse(log = log, onIntent = onIntent))
                                     },
                                 )
                             }
@@ -493,6 +557,25 @@ fun NetworkDetailContent(
                     ),
                 )
             },
+        )
+    }
+
+    pendingMockConflict?.let { (targetRule, conflicts, isSaveAction) ->
+        MockConflictBottomSheet(
+            targetRule = targetRule,
+            conflictingRules = conflicts,
+            palette = palette,
+            onSwitchToTarget = {
+                conflicts.forEach { active ->
+                    onEvent(NetworkDetailEvent.ToggleMock(id = active.id, onIntent = onIntent))
+                }
+                if (isSaveAction) {
+                    onIntent(InspectorIntent.AddMockRule(rule = targetRule))
+                } else {
+                    onEvent(NetworkDetailEvent.ToggleMock(id = targetRule.id, onIntent = onIntent))
+                }
+            },
+            onDismissRequest = { pendingMockConflict = null },
         )
     }
 }

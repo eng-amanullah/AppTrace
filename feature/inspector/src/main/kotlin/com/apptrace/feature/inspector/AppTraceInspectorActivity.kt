@@ -31,6 +31,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.core.ui.theme.SyncSystemBarIcons
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.security.InspectorBiometricSession
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
@@ -147,6 +148,10 @@ class AppTraceInspectorActivity : FragmentActivity() {
                                 .background(color = palette.background)
                                 .padding(all = 24.dp),
                         ) {
+                            SyncSystemBarIcons(
+                                statusBarBackground = palette.background,
+                                navigationBarBackground = palette.background,
+                            )
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(space = 10.dp),

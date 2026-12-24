@@ -1,16 +1,19 @@
 package com.apptrace.feature.detail.network.composable
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,9 +43,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -63,16 +69,26 @@ fun DetailMockTabContent(
     log: NetworkLog,
     endpointPath: String,
     existingRule: MockRule?,
+    endpointMocks: List<MockRule> = listOfNotNull(existingRule),
     palette: AppTracePalette,
     onDraftChanged: (MockRule) -> Unit,
+    onEnabledChanged: (Boolean) -> Unit = {},
     onToggleExisting: ((String) -> Unit)? = null,
+    onRequestToggleRule: ((MockRule, Boolean) -> Unit)? = null,
+    onEditRule: ((MockRule) -> Unit)? = null,
+    onAddAnotherMock: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val hasExistingMocks = endpointMocks.isNotEmpty()
+    val anyExistingEnabled = endpointMocks.any { it.enabled }
     val ruleId = remember(key1 = existingRule?.id, key2 = endpointPath) {
         existingRule?.id ?: UUID.randomUUID().toString()
     }
-    var enabled by remember(key1 = ruleId, key2 = existingRule?.enabled) {
-        mutableStateOf(value = existingRule?.enabled ?: true)
+    var enabled by remember(key1 = ruleId, key2 = existingRule?.enabled, key3 = hasExistingMocks) {
+        mutableStateOf(value = if (hasExistingMocks) anyExistingEnabled else false)
+    }
+    LaunchedEffect(key1 = enabled, key2 = hasExistingMocks) {
+        onEnabledChanged(!hasExistingMocks && enabled)
     }
     var statusText by remember(key1 = ruleId) {
         mutableStateOf(value = (existingRule?.statusCode ?: log.statusCode ?: 200).toString())
@@ -164,17 +180,32 @@ fun DetailMockTabContent(
                         color = palette.onSurface,
                     )
                     Text(
-                        text = "Intercept future calls with local response",
+                        text = if (endpointMocks.isEmpty()) {
+                            "Enable to configure a mocked response for this endpoint"
+                        } else {
+                            val active = endpointMocks.count { it.enabled }
+                            "$active active • ${endpointMocks.size} mock(s) for this endpoint"
+                        },
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
                     )
                 }
                 Switch(
-                    checked = enabled,
+                    checked = if (hasExistingMocks) anyExistingEnabled else enabled,
                     onCheckedChange = { checked ->
-                        enabled = checked
-                        if (existingRule != null && onToggleExisting != null) {
-                            onToggleExisting(existingRule.id)
+                        if (hasExistingMocks) {
+                            val target = if (checked) {
+                                endpointMocks.firstOrNull { !it.enabled } ?: endpointMocks.first()
+                            } else {
+                                endpointMocks.firstOrNull { it.enabled } ?: endpointMocks.first()
+                            }
+                            if (onRequestToggleRule != null) {
+                                onRequestToggleRule(target, checked)
+                            } else {
+                                onToggleExisting?.invoke(target.id)
+                            }
+                        } else {
+                            enabled = checked
                         }
                     },
                 )
@@ -185,6 +216,134 @@ fun DetailMockTabContent(
             )
         }
 
+        // Saved mocks list for this endpoint (supports multiple mocks, 1 active at a time)
+        if (endpointMocks.isNotEmpty()) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "Mocks for this endpoint (${endpointMocks.size})",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.onSurfaceVariant,
+                    )
+                    if (onAddAnotherMock != null) {
+                        TextButton(
+                            onClick = onAddAnotherMock,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier
+                                    .padding(end = 4.dp)
+                                    .size(size = 14.dp),
+                            )
+                            Text(
+                                text = "New mock",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.primary,
+                            )
+                        }
+                    }
+                }
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(space = 6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    endpointMocks.forEach { rule ->
+                        val statusColor = if (!rule.enabled) {
+                            palette.onSurfaceVariant
+                        } else {
+                            when {
+                                rule.statusCode in 200..299 -> palette.success
+                                rule.statusCode in 400..499 -> palette.warning
+                                rule.statusCode >= 500 -> palette.error
+                                else -> palette.onSurfaceVariant
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(size = 8.dp),
+                            color = if (rule.enabled) palette.surface else palette.surfaceContainerLow,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (rule.enabled) {
+                                    palette.primary.copy(alpha = 0.5f)
+                                } else {
+                                    palette.outlineVariant.copy(alpha = 0.6f)
+                                },
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = onEditRule != null) {
+                                    onEditRule?.invoke(rule)
+                                },
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = rule.statusCode.toString(),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = statusColor,
+                                    modifier = Modifier.width(width = 36.dp),
+                                )
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(space = 2.dp),
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(
+                                        text = "${rule.method} ${rule.pathPattern}",
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = palette.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "Delay ${rule.delayMs} ms • ${AppTraceFormat.bytes(size = rule.responseBody.toByteArray().size.toLong())} • ${if (rule.enabled) "Active" else "Paused"}",
+                                        fontSize = 11.sp,
+                                        color = palette.onSurfaceVariant,
+                                    )
+                                }
+                                Switch(
+                                    checked = rule.enabled,
+                                    onCheckedChange = { wantEnabled ->
+                                        if (onRequestToggleRule != null) {
+                                            onRequestToggleRule(rule, wantEnabled)
+                                        } else {
+                                            onToggleExisting?.invoke(rule.id)
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Inline prefilled editor shown only when NO mocks exist yet and the switch is enabled
+        AnimatedVisibility(visible = !hasExistingMocks && enabled) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(space = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
         // Matched Path
         Column(verticalArrangement = Arrangement.spacedBy(space = 4.dp)) {
             Text(
@@ -479,6 +638,8 @@ fun DetailMockTabContent(
                             .padding(all = 12.dp),
                     )
                 }
+            }
+        }
             }
         }
     }

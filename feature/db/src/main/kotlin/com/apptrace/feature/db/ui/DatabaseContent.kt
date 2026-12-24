@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 fun DatabaseContent(
     localDbTables: List<DbTable>,
     preferenceTables: List<DbTable>,
+    initialTabIndex: Int = 0,
     interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
     dbSearch: String,
     revealedTables: Set<String>,
@@ -71,11 +72,18 @@ fun DatabaseContent(
     filterRows: (DbTable, String) -> List<Map<String, String?>>,
     isTableMasked: (DbTable, Set<String>) -> Boolean,
     onRefreshDb: () -> Unit,
+    onTabChanged: (Int) -> Unit = {},
     onEvent: (DatabaseEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val categoryPagerState = rememberPagerState(pageCount = { 2 })
+    val categoryPagerState = rememberPagerState(
+        initialPage = initialTabIndex.coerceIn(minimumValue = 0, maximumValue = 1),
+        pageCount = { 2 },
+    )
+    LaunchedEffect(key1 = categoryPagerState.currentPage) {
+        onTabChanged(categoryPagerState.currentPage)
+    }
     val tabs = listOf(
         stringResource(id = R.string.apptrace_db_tab_local, localDbTables.size),
         stringResource(id = R.string.apptrace_db_tab_preference, preferenceTables.size),

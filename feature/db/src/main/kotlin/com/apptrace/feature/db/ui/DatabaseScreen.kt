@@ -36,6 +36,7 @@ fun DatabaseTab(
     DatabaseContent(
         localDbTables = localDbTables,
         preferenceTables = preferenceTables,
+        initialTabIndex = state.activeDbTab,
         interfaceMode = state.settings.interfaceMode,
         dbSearch = state.dbSearch,
         revealedTables = state.revealedTables,
@@ -44,6 +45,7 @@ fun DatabaseTab(
         filterRows = { table, query -> viewModel.filterRows(table = table, searchQuery = query) },
         isTableMasked = { table, revealed -> viewModel.isTableMasked(table = table, revealedTables = revealed) },
         onRefreshDb = { InspectorActivityHolder.onRefreshDb?.invoke() },
+        onTabChanged = { index -> onIntent(InspectorIntent.SelectDbTab(index = index)) },
         onEvent = viewModel::onEvent,
         onIntent = onIntent,
     )

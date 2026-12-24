@@ -19,6 +19,7 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 fun NetworkDetailScreen(
     log: NetworkLog,
     mockRules: List<MockRule>,
+    initialTabIndex: Int = 0,
     interfaceMode: AppTraceInterfaceMode,
     palette: AppTracePalette,
     onIntent: (InspectorIntent) -> Unit,
@@ -51,6 +52,7 @@ fun NetworkDetailScreen(
     NetworkDetailContent(
         log = log,
         state = state,
+        initialTabIndex = initialTabIndex,
         interfaceMode = interfaceMode,
         endpointPath = endpointPath,
         endpointMocks = endpointMocks,
@@ -59,6 +61,9 @@ fun NetworkDetailScreen(
         shareText = shareText,
         curl = curl,
         palette = palette,
+        onTabChanged = { index ->
+            onIntent(InspectorIntent.SelectNetworkDetailTab(logId = log.id, tabIndex = index))
+        },
         onEvent = viewModel::onEvent,
         onIntent = onIntent,
     )

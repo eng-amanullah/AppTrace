@@ -8,5 +8,6 @@ interface TraceEventRepository {
     val events: StateFlow<List<TraceEvent>>
     var maxEvents: Int
     fun add(event: TraceEvent)
+    fun removeByIds(ids: Set<String>) = Unit
     fun clear()
 }

@@ -48,6 +48,21 @@ class InMemoryNetworkLogRepository(
         storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), snapshot) }
     }
 
+    override fun removeByIds(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        var changed = false
+        var snapshot: List<NetworkLog> = emptyList()
+        _logs.update { current ->
+            val filtered = current.filterNot { it.id in ids }
+            changed = filtered.size != current.size
+            snapshot = filtered
+            filtered
+        }
+        if (changed) {
+            storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), snapshot) }
+        }
+    }
+
     override fun clear() {
         _logs.value = emptyList()
         storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), emptyList()) }

@@ -10,12 +10,19 @@ import com.apptrace.feature.inspector.navigation.InspectorRoute
 sealed interface InspectorIntent : MviIntent {
     data class SelectHubTab(val index: Int) : InspectorIntent
     data class SelectFeedPage(val pageIndex: Int) : InspectorIntent
+    data class SelectDbTab(val index: Int) : InspectorIntent
+    data class SelectNetworkDetailTab(val logId: String, val tabIndex: Int) : InspectorIntent
+    data class SelectEventDetailTab(val eventId: String, val tabIndex: Int) : InspectorIntent
     data class SelectHttpMethod(val method: String) : InspectorIntent
     data class UpdateFeedSearch(val query: String) : InspectorIntent
     data class UpdateDbSearch(val query: String) : InspectorIntent
     data class ToggleDbReveal(val tableName: String) : InspectorIntent
     data class TogglePause(val paused: Boolean) : InspectorIntent
     data object ClearFeed : InspectorIntent
+    data class DeleteFeedItems(
+        val logIds: Set<String>,
+        val eventIds: Set<String>,
+    ) : InspectorIntent
     data class AddMockRule(val rule: MockRule) : InspectorIntent
     data class ToggleMockRule(val id: String) : InspectorIntent
     data class RemoveMockRule(val id: String) : InspectorIntent

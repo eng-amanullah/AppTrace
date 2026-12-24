@@ -32,7 +32,6 @@ import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
-import com.apptrace.domain.model.MockRule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -135,7 +134,6 @@ class MainActivity : ComponentActivity() {
             config = AppTraceConfig(redactedHeaders = emptySet()),
         )
         installLeakWatcherIfAvailable()
-        seedDemoData()
         val statusInitial = getString(CoreUiR.string.apptrace_sample_status_initial)
         val statusLoggedCrash = getString(CoreUiR.string.apptrace_sample_status_logged_crash)
         val statusLoggedAnr = getString(CoreUiR.string.apptrace_sample_status_logged_anr)
@@ -417,30 +415,6 @@ class MainActivity : ComponentActivity() {
 
     private fun seedDemoData() {
         val now = System.currentTimeMillis()
-
-        AppTrace.addMockRule(
-            MockRule(
-                id = "demo-product-mock",
-                method = "GET",
-                pathPattern = "/bundles/promotions/active",
-                statusCode = 200,
-                delayMs = 150L,
-                responseBody = """{"id":1,"title":"Mocked Long URL Response","price":199,"mocked":true}""",
-                enabled = false,
-            ),
-        )
-        AppTrace.addMockRule(
-            MockRule(
-                id = "demo-error-mock",
-                method = "POST",
-                pathPattern = "/demo/error-406",
-                statusCode = 406,
-                delayMs = 120L,
-                responseHeaders = mapOf("Content-Type" to "application/json", "X-AppTrace-Mock" to "true"),
-                responseBody = """{"status":false,"code":"406.101.002","message":"Mocked invalid password"}""",
-                enabled = false,
-            ),
-        )
 
         // Local DB: Multi-row table with mixed types (tests expansion & pagination)
         val sessionRows = (1..25).map { idx ->

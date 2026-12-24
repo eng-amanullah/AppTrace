@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.SyncSystemBarIcons
 
 /**
  * Reusable top-level Scaffold matching the AppTrace Minimal (Chucker-style) shell:
@@ -55,6 +56,11 @@ fun CommonScaffold(
     val headerBg = if (palette.isDark) palette.surface else palette.primary
     val headerFg = if (palette.isDark) palette.onSurface else palette.onPrimary
     val headerSubFg = if (palette.isDark) palette.onSurfaceVariant else palette.onPrimary.copy(alpha = 0.85f)
+
+    SyncSystemBarIcons(
+        statusBarBackground = headerBg,
+        navigationBarBackground = palette.surface,
+    )
 
     Scaffold(
         modifier = modifier,

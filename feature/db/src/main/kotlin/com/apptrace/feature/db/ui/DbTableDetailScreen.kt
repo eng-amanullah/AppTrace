@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
@@ -124,10 +125,18 @@ fun DbTableDetailScreen(
         palette = palette,
         onBackClick = onBack,
         actions = {
-            IconButton(onClick = { searchVisible = !searchVisible }) {
+            IconButton(
+                onClick = {
+                    val next = !searchVisible
+                    searchVisible = next
+                    if (!next) {
+                        searchQuery = ""
+                    }
+                },
+            ) {
                 Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = "Search",
+                    imageVector = if (searchVisible) Icons.Rounded.Close else Icons.Rounded.Search,
+                    contentDescription = if (searchVisible) "Close search" else "Search",
                     tint = headerIconTint,
                     modifier = Modifier.size(size = 20.dp),
                 )

@@ -1,13 +1,20 @@
 package com.apptrace.core.ui.theme
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import com.apptrace.domain.model.AppTraceThemeMode
 
 enum class AppTraceTone { SUCCESS, WARNING, INFO, ERROR }
@@ -137,4 +144,35 @@ fun AppTraceTheme(
     CompositionLocalProvider(value = LocalAppTracePalette provides palette) {
         MaterialTheme(colorScheme = colorScheme, content = content)
     }
+}
+
+/**
+ * Dynamically updates status bar and navigation bar icon contrast from the actual
+ * background colors drawn behind them: light background -> dark icons, dark background -> light icons.
+ */
+@Composable
+fun SyncSystemBarIcons(
+    statusBarBackground: Color,
+    navigationBarBackground: Color,
+) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        val useDarkStatusIcons = statusBarBackground.luminance() > 0.5f
+        val useDarkNavIcons = navigationBarBackground.luminance() > 0.5f
+        SideEffect {
+            val window = view.context.findHostActivity()?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = useDarkStatusIcons
+            controller.isAppearanceLightNavigationBars = useDarkNavIcons
+        }
+    }
+}
+
+private fun Context.findHostActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
 }

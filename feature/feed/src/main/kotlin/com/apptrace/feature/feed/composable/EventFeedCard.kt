@@ -1,7 +1,8 @@
 package com.apptrace.feature.feed.composable
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import com.apptrace.domain.model.TraceEventType
  * Flat Chucker-style event row matching the AppTrace Minimal design:
  * `[44.dp type] | [title / bug icon + subtitle / time | blockedMs | meta]`.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EventFeedCard(
     event: TraceEvent,
@@ -48,6 +50,8 @@ fun EventFeedCard(
     modifier: Modifier = Modifier,
     isSeen: Boolean = false,
     compact: Boolean = false,
+    isSelected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val tone = when (event.type) {
         TraceEventType.CRASH -> AppTraceTone.ERROR
@@ -59,8 +63,17 @@ fun EventFeedCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(color = if (isSeen) palette.surface else palette.surfaceContainerLow.copy(alpha = 0.55f))
-            .clickable(onClick = onClick),
+            .background(
+                color = when {
+                    isSelected -> palette.primary.copy(alpha = if (palette.isDark) 0.22f else 0.10f)
+                    isSeen -> palette.surface
+                    else -> palette.surfaceContainerLow.copy(alpha = 0.55f)
+                },
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
     ) {
         if (compact) {
             val metaLine = buildString {

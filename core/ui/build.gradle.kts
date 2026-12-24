@@ -38,7 +38,7 @@ dependencies {
     api(libs.androidx.compose.material.icons.extended)
     api(libs.androidx.core.ktx)
     implementation(libs.androidx.biometric)
-    implementation(libs.androidx.activity.compose)
+    api(libs.androidx.activity.compose)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)

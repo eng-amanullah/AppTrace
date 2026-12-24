@@ -49,6 +49,21 @@ class InMemoryTraceEventRepository(
         storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), snapshot) }
     }
 
+    override fun removeByIds(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        var changed = false
+        var snapshot: List<TraceEvent> = emptyList()
+        _events.update { current ->
+            val filtered = current.filterNot { it.id in ids }
+            changed = filtered.size != current.size
+            snapshot = filtered
+            filtered
+        }
+        if (changed) {
+            storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), snapshot) }
+        }
+    }
+
     override fun clear() {
         _events.value = emptyList()
         storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), emptyList()) }

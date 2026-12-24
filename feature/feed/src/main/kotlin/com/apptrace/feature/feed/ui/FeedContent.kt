@@ -1,5 +1,6 @@
 package com.apptrace.feature.feed.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowUp
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,8 +32,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +49,7 @@ import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
+import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -83,6 +88,13 @@ fun FeedContent(
     )
     val methodChipRowState = rememberLazyListState()
     val listStates = remember { pages.map { LazyListState() } }
+    var selectedFeedIds by remember { mutableStateOf(value = emptySet<String>()) }
+    var showDeleteConfirm by remember { mutableStateOf(value = false) }
+    val inSelectionMode = selectedFeedIds.isNotEmpty()
+    BackHandler(enabled = inSelectionMode) {
+        selectedFeedIds = emptySet()
+    }
+    val currentPageItems = state.filteredItemsFor(spec = pages[pagerState.currentPage])
 
     LaunchedEffect(key1 = pagerState.settledPage) {
         onIntent(InspectorIntent.SelectFeedPage(pageIndex = pagerState.settledPage))
@@ -139,7 +151,63 @@ fun FeedContent(
                 },
             )
 
-            if (state.activeFilter == FeedFilter.HTTP) {
+            if (inSelectionMode) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(color = palette.surfaceContainerLow)
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = "${selectedFeedIds.size} selected",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val allIds = currentPageItems.map { it.id }.toSet()
+                        val allSelected = allIds.isNotEmpty() && selectedFeedIds.containsAll(elements = allIds)
+                        if (!allSelected) {
+                            TextButton(
+                                onClick = { selectedFeedIds = allIds },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = "All",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.primary,
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = { selectedFeedIds = emptySet() },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "Clear",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(
+                            onClick = { showDeleteConfirm = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "Delete",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.error,
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
+            } else if (state.activeFilter == FeedFilter.HTTP) {
                 FeedMethodFilterRow(
                     methods = InspectorState.HTTP_METHODS,
                     activeMethod = state.activeHttpMethod,
@@ -214,13 +282,29 @@ fun FeedContent(
                                 palette = palette,
                                 isSeen = item.id in state.seenItemIds,
                                 compact = state.settings.compactFeedEnabled,
+                                isSelected = item.id in selectedFeedIds,
                                 onClick = {
-                                    onEvent(
-                                        FeedEvent.OpenNetwork(
-                                            log = item.log,
-                                            onIntent = onIntent,
-                                        ),
-                                    )
+                                    if (inSelectionMode) {
+                                        selectedFeedIds = if (item.id in selectedFeedIds) {
+                                            selectedFeedIds - item.id
+                                        } else {
+                                            selectedFeedIds + item.id
+                                        }
+                                    } else {
+                                        onEvent(
+                                            FeedEvent.OpenNetwork(
+                                                log = item.log,
+                                                onIntent = onIntent,
+                                            ),
+                                        )
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedFeedIds = if (item.id in selectedFeedIds) {
+                                        selectedFeedIds - item.id
+                                    } else {
+                                        selectedFeedIds + item.id
+                                    }
                                 },
                             )
 
@@ -229,13 +313,29 @@ fun FeedContent(
                                 palette = palette,
                                 isSeen = item.id in state.seenItemIds,
                                 compact = state.settings.compactFeedEnabled,
+                                isSelected = item.id in selectedFeedIds,
                                 onClick = {
-                                    onEvent(
-                                        FeedEvent.OpenEvent(
-                                            event = item.event,
-                                            onIntent = onIntent,
-                                        ),
-                                    )
+                                    if (inSelectionMode) {
+                                        selectedFeedIds = if (item.id in selectedFeedIds) {
+                                            selectedFeedIds - item.id
+                                        } else {
+                                            selectedFeedIds + item.id
+                                        }
+                                    } else {
+                                        onEvent(
+                                            FeedEvent.OpenEvent(
+                                                event = item.event,
+                                                onIntent = onIntent,
+                                            ),
+                                        )
+                                    }
+                                },
+                                onLongClick = {
+                                    selectedFeedIds = if (item.id in selectedFeedIds) {
+                                        selectedFeedIds - item.id
+                                    } else {
+                                        selectedFeedIds + item.id
+                                    }
                                 },
                             )
                         }
@@ -243,6 +343,33 @@ fun FeedContent(
                 }
             }
         }
+    }
+
+    if (showDeleteConfirm && selectedFeedIds.isNotEmpty()) {
+        val count = selectedFeedIds.size
+        DeleteConfirmBottomSheet(
+            title = "Delete $count ${if (count == 1) "item" else "items"}?",
+            message = "This will permanently remove the selected activity ${if (count == 1) "entry" else "entries"}.",
+            palette = palette,
+            onConfirm = {
+                val logIds = selectedFeedIds
+                    .filter { it.startsWith(prefix = "log_") }
+                    .map { it.removePrefix(prefix = "log_") }
+                    .toSet()
+                val eventIds = selectedFeedIds
+                    .filter { it.startsWith(prefix = "ev_") }
+                    .map { it.removePrefix(prefix = "ev_") }
+                    .toSet()
+                onIntent(
+                    InspectorIntent.DeleteFeedItems(
+                        logIds = logIds,
+                        eventIds = eventIds,
+                    ),
+                )
+                selectedFeedIds = emptySet()
+            },
+            onDismissRequest = { showDeleteConfirm = false },
+        )
     }
 }
 

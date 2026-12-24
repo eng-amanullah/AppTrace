@@ -32,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -135,14 +136,22 @@ private fun captureThreadsSnapshot(): List<ThreadSnapshot> = runCatching {
 fun EventDetailContent(
     event: TraceEvent,
     state: EventDetailState,
+    initialTabIndex: Int = 0,
     interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
     palette: AppTracePalette,
+    onTabChanged: (Int) -> Unit = {},
     onEvent: (EventDetailEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
-    val pagerState = rememberPagerState(pageCount = { 3 })
+    val pagerState = rememberPagerState(
+        initialPage = initialTabIndex.coerceIn(minimumValue = 0, maximumValue = 2),
+        pageCount = { 3 },
+    )
+    LaunchedEffect(key1 = pagerState.currentPage) {
+        onTabChanged(pagerState.currentPage)
+    }
     val tabs = listOf(
         stringResource(id = R.string.apptrace_detail_summary),
         stringResource(id = R.string.apptrace_detail_stack_trace),

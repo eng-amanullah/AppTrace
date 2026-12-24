@@ -2,7 +2,6 @@ package com.apptrace.feature.detail.network.ui
 
 import androidx.lifecycle.ViewModel
 import com.apptrace.core.common.extensions.containsIgnoreCase
-import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.common.extensions.normalizeKey
 import com.apptrace.core.common.utils.UrlUtils
 import com.apptrace.domain.model.MockRule
@@ -90,15 +89,11 @@ class NetworkDetailViewModel : ViewModel() {
     ): List<MockRule> {
         val endpointPath = endpointPathFor(log = log)
         return allRules.filter { rule ->
-            val methodMatch = rule.method == "*" ||
-                rule.method.equalsIgnoreCase(other = "ANY") ||
-                rule.method.equalsIgnoreCase(other = log.method)
             val pattern = rule.pathPattern.trim()
-            val pathMatch = pattern.isNotEmpty() && (
+            pattern.isNotEmpty() && (
                 endpointPath.containsIgnoreCase(other = pattern) ||
                     log.url.containsIgnoreCase(other = pattern)
                 )
-            methodMatch && pathMatch
         }
     }
 

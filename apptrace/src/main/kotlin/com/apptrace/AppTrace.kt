@@ -112,6 +112,10 @@ class AppTraceContainer(
             isPausedInitial = paused.get(),
             initialSeenItemIds = seenItemIdsProvider(),
             onSeenItemIdsChanged = { ids -> onSeenItemIdsChanged?.invoke(ids) },
+            onDeleteFeedItems = { logIds, eventIds ->
+                logRepository.removeByIds(ids = logIds)
+                eventRepository.removeByIds(ids = eventIds)
+            },
             scope = scope,
         )
     }
@@ -229,6 +233,7 @@ object AppTrace {
                 NetworkDetailScreen(
                     log = route.log,
                     mockRules = state.mockRules,
+                    initialTabIndex = state.networkDetailTabs[route.log.id] ?: 0,
                     interfaceMode = state.settings.interfaceMode,
                     palette = palette,
                     onIntent = onIntent,
@@ -237,6 +242,7 @@ object AppTrace {
             register(EventDetailRoute::class) { route, state, palette, onIntent ->
                 EventDetailScreen(
                     event = route.event,
+                    initialTabIndex = state.eventDetailTabs[route.event.id] ?: 0,
                     interfaceMode = state.settings.interfaceMode,
                     palette = palette,
                     onIntent = onIntent,
@@ -246,6 +252,7 @@ object AppTrace {
                 MockRuleEditorScreen(
                     editingRule = route.existingRule,
                     draft = route.draft,
+                    allRules = state.mockRules,
                     interfaceMode = state.settings.interfaceMode,
                     palette = palette,
                     onDismiss = { onIntent(InspectorIntent.PopRoute) },
@@ -256,6 +263,9 @@ object AppTrace {
                     onDelete = { rule ->
                         onIntent(InspectorIntent.RemoveMockRule(id = rule.id))
                         onIntent(InspectorIntent.PopRoute)
+                    },
+                    onDisableRule = { id ->
+                        onIntent(InspectorIntent.ToggleMockRule(id = id))
                     },
                 )
             }
