@@ -10,7 +10,7 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.profiler.ui.ProfilerScreen
 
 /**
- * Optional JitPack module (`apptrace-profiler`) providing live FPS, jank,
+ * Built-in Device Studio tab (`:feature:profiler`) providing live FPS, jank,
  * JVM/native heap memory, and active thread profiling.
  */
 class ProfilerPlugin : DeviceStudioPlugin {
@@ -18,7 +18,7 @@ class ProfilerPlugin : DeviceStudioPlugin {
     override val label: String = "Profiler"
     override val description: String = "Live FPS, dropped frames, JVM/native heap, and thread count."
     override val icon: ImageVector = Icons.Rounded.Speed
-    override val artifactId: String = "apptrace-profiler"
+    override val artifactId: String = "apptrace"
 
     @Composable
     override fun Content(

@@ -61,10 +61,8 @@ private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
 private const val JITPACK_VERSION = "1.0.1"
 
 /**
- * Modular developer toolkit ("AppTrace Device Studio") launched from Settings.
- * Automatically discovers whichever optional JitPack modules (`apptrace-logcat`,
- * `apptrace-leaks`, `apptrace-profiler`) are on the host app's classpath, and displays
- * dependency snippets for any module not added yet.
+ * Developer toolkit ("AppTrace Device Studio") launched from Settings.
+ * Includes Logcat, Leaks, Profiler, Lifecycle, and Compose Recomposition tabs.
  */
 @Composable
 fun DeviceStudioScreen(

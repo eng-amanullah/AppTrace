@@ -11,7 +11,7 @@ import com.apptrace.leaks.ui.LeaksScreen
 import com.apptrace.leaks.utils.LeakWatcher
 
 /**
- * Optional JitPack module (`apptrace-leaks`) providing lightweight Activity/object
+ * Built-in Device Studio tab (`:feature:leaks`) providing lightweight Activity/object
  * memory leak detection inside AppTrace Device Studio.
  */
 class LeaksPlugin : DeviceStudioPlugin {
@@ -19,7 +19,7 @@ class LeaksPlugin : DeviceStudioPlugin {
     override val label: String = "Leaks"
     override val description: String = "Detects destroyed Activities retained in memory after GC."
     override val icon: ImageVector = Icons.Rounded.BugReport
-    override val artifactId: String = "apptrace-leaks"
+    override val artifactId: String = "apptrace"
 
     @Composable
     override fun Content(

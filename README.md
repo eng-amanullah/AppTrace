@@ -164,10 +164,9 @@ AppTrace.clearAll()
 
 - `:apptrace` → debug SDK facade
 - `:apptrace-no-op` → release stub (API-compatible no-op)
-- `:apptrace-logcat`, `:apptrace-leaks`, `:apptrace-profiler` → optional Device Studio modules
 - `:core:common`, `:core:network`, `:core:ui`
 - `:domain`, `:data`
-- `:feature:inspector`, `:feature:feed`, `:feature:mock`, `:feature:db`, `:feature:settings`, `:feature:detail`
+- `:feature:inspector`, `:feature:feed`, `:feature:mock`, `:feature:db`, `:feature:settings`, `:feature:detail`, `:feature:logcat`, `:feature:leaks`, `:feature:profiler`
 - `:sample` demo app
 
 ## Build / Verify

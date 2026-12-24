@@ -34,10 +34,10 @@ include(
     ":feature:db",
     ":feature:settings",
     ":feature:detail",
+    ":feature:logcat",
+    ":feature:leaks",
+    ":feature:profiler",
     ":apptrace",
     ":apptrace-no-op",
-    ":apptrace-logcat",
-    ":apptrace-leaks",
-    ":apptrace-profiler",
     ":sample",
 )

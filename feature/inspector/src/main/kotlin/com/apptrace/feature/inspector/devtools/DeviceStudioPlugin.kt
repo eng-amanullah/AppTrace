@@ -6,8 +6,8 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 /**
- * Contract implemented by each optional AppTrace Device Studio module
- * (`apptrace-logcat`, `apptrace-leaks`, `apptrace-profiler`).
+ * Contract implemented by each Device Studio tab module
+ * (`:feature:logcat`, `:feature:leaks`, `:feature:profiler`, and built-in tabs).
  */
 interface DeviceStudioPlugin {
     val key: String
@@ -64,21 +64,21 @@ object DeviceStudioRegistry {
             key = "logcat",
             label = "Logcat",
             description = "Live host-app logs filtered by level, tag, and message.",
-            artifactId = "apptrace-logcat",
+            artifactId = "apptrace",
             pluginClassName = "com.apptrace.logcat.LogcatPlugin",
         ),
         DeviceStudioModuleSpec(
             key = "leaks",
             label = "Leaks",
             description = "Detects destroyed Activities retained in memory after GC.",
-            artifactId = "apptrace-leaks",
+            artifactId = "apptrace",
             pluginClassName = "com.apptrace.leaks.LeaksPlugin",
         ),
         DeviceStudioModuleSpec(
             key = "profiler",
             label = "Profiler",
             description = "Live FPS, dropped frames, JVM/native heap, and thread count.",
-            artifactId = "apptrace-profiler",
+            artifactId = "apptrace",
             pluginClassName = "com.apptrace.profiler.ProfilerPlugin",
         ),
     )

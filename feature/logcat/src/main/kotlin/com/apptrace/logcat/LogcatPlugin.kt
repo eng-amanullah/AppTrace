@@ -11,14 +11,14 @@ import com.apptrace.logcat.ui.LogcatScreen
 import com.apptrace.logcat.utils.LogcatBuffer
 
 /**
- * Optional JitPack module (`apptrace-logcat`) providing a live host-app Logcat viewer.
+ * Built-in Device Studio tab (`:feature:logcat`) providing a live host-app Logcat viewer.
  */
 class LogcatPlugin : DeviceStudioPlugin {
     override val key: String = "logcat"
     override val label: String = "Logcat"
     override val description: String = "Live host-app logs filtered by level, tag, and message."
     override val icon: ImageVector = Icons.Rounded.Terminal
-    override val artifactId: String = "apptrace-logcat"
+    override val artifactId: String = "apptrace"
     override val supportsSearch: Boolean = true
     override val supportsClear: Boolean = true
 
