@@ -136,6 +136,7 @@ That means **no runtime inspector behavior in release**, and no need for `if (Bu
 AppTrace.logEvent(title = "Checkout", subtitle = "Order #1042", meta = "Analytics")
 AppTrace.logCrash(throwable)
 AppTrace.logAnr(title = "Main Thread Blocked", blockedMs = 5200L)
+AppTrace.trackRecomposition(name = "ProductCard", tag = "Home")
 
 AppTrace.addMockRule(rule)
 AppTrace.toggleMockRule(rule.id)
