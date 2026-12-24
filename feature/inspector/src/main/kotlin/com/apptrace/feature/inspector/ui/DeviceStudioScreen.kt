@@ -58,7 +58,7 @@ import com.apptrace.feature.inspector.devtools.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.1"
+private const val JITPACK_VERSION = "1.0.2"
 
 /**
  * Developer toolkit ("AppTrace Device Studio") launched from Settings.

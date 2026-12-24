@@ -1,6 +1,6 @@
 # AppTrace Android
 
-[![JitPack v1.0.1](https://img.shields.io/badge/JitPack-v1.0.1-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/apptrace-android/v1.0.1)
+[![JitPack v1.0.2](https://img.shields.io/badge/JitPack-v1.0.2-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/apptrace-android/v1.0.2)
 
 AppTrace is a **debug-only Android inspector** for network traffic, events, crashes, ANRs, API mocking, and local DB snapshots — built with Kotlin + Jetpack Compose.
 
@@ -38,7 +38,7 @@ dependencyResolutionManagement {
 Add dependencies in your app module:
 
 ```kotlin
-val appTraceVersion = "1.0.1"
+val appTraceVersion = "1.0.2"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -52,7 +52,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.1"
+apptrace = "1.0.2"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }

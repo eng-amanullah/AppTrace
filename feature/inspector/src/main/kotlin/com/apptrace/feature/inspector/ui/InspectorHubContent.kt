@@ -231,7 +231,7 @@ fun InspectorHubContent(
 
                 else -> {
                     Text(
-                        text = "v1.0.1",
+                        text = "v1.0.2",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
