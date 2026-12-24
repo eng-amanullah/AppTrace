@@ -255,7 +255,12 @@ fun NetworkDetailContent(
                                     }
                                 }
                             },
-                            enabled = mockDraft != null,
+                            enabled = mockDraft?.let { rule ->
+                                rule.pathPattern.isNotBlank() &&
+                                    rule.method.isNotBlank() &&
+                                    rule.statusCode in 100..599 &&
+                                    rule.delayMs >= 0L
+                            } == true,
                             shape = RoundedCornerShape(size = 8.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = palette.primary,

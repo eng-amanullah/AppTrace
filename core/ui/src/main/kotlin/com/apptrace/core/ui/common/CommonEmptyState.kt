@@ -45,7 +45,8 @@ fun CommonEmptyState(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(all = 16.dp),
             ) {
                 Icon(
                     imageVector = icon,

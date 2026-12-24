@@ -48,6 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.components.CommonJsonModeToggle
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -518,54 +519,13 @@ fun DetailMockTabContent(
                                 }
                             },
                         )
-                        Row(
-                            modifier = Modifier.clip(shape = RoundedCornerShape(size = 8.dp)),
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(
-                                    topStart = 8.dp,
-                                    bottomStart = 8.dp,
-                                    topEnd = 0.dp,
-                                    bottomEnd = 0.dp,
-                                ),
-                                color = if (!showTreeView) palette.primary else palette.surface,
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = if (!showTreeView) palette.primary else palette.outlineVariant,
-                                ),
-                                modifier = Modifier.clickable { showTreeView = false },
-                            ) {
-                                Text(
-                                    text = "Edit",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (!showTreeView) palette.onPrimary else palette.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
-                            Surface(
-                                shape = RoundedCornerShape(
-                                    topStart = 0.dp,
-                                    bottomStart = 0.dp,
-                                    topEnd = 8.dp,
-                                    bottomEnd = 8.dp,
-                                ),
-                                color = if (showTreeView) palette.primary else palette.surface,
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = if (showTreeView) palette.primary else palette.outlineVariant,
-                                ),
-                                modifier = Modifier.clickable { showTreeView = true },
-                            ) {
-                                Text(
-                                    text = "Tree",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (showTreeView) palette.onPrimary else palette.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
+                        CommonJsonModeToggle(
+                            showTree = showTreeView,
+                            palette = palette,
+                            rawLabel = "Edit",
+                            treeLabel = "Tree",
+                            onSelectTree = { wantTree -> showTreeView = wantTree },
+                        )
                     }
                 }
             }

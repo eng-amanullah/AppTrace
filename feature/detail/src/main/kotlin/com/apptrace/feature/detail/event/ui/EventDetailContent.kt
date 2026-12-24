@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.HeaderUnderlineTabBar
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -458,16 +460,22 @@ fun EventDetailContent(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 if (displayedLines.isEmpty()) {
-                                    Text(
-                                        text = if (appFramesOnly) {
-                                            "No app-specific frames found."
+                                    CommonEmptyState(
+                                        icon = Icons.Rounded.BugReport,
+                                        title = if (appFramesOnly) {
+                                            "No app frames found"
                                         } else {
                                             "No stack trace available"
                                         },
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 12.sp,
-                                        color = palette.onSurfaceVariant,
-                                        modifier = Modifier.padding(all = 12.dp),
+                                        subtitle = if (appFramesOnly) {
+                                            "Switch to All Frames to inspect the full trace."
+                                        } else {
+                                            "No stack trace was captured for this event."
+                                        },
+                                        palette = palette,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(all = 16.dp),
                                     )
                                 } else {
                                     SelectionContainer {

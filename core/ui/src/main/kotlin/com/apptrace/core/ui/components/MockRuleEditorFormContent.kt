@@ -84,6 +84,20 @@ class MockRuleEditorFormState internal constructor(
         )
     }
 
+    val isValid: Boolean
+        get() {
+            val trimmedPattern = pattern.value.trim()
+            val trimmedMethod = method.value.trim()
+            val parsedStatus = status.value.trim().toIntOrNull()
+            val rawDelay = delay.value.trim()
+            val delayOk = rawDelay.isEmpty() || (rawDelay.toLongOrNull()?.let { it >= 0L } == true)
+            return trimmedPattern.isNotEmpty() &&
+                trimmedMethod.isNotEmpty() &&
+                parsedStatus != null &&
+                parsedStatus in 100..599 &&
+                delayOk
+        }
+
     fun toRule(existingRule: MockRule?): MockRule {
         val normalizedHeaders = headers
             .map { entry ->
@@ -112,12 +126,11 @@ fun rememberMockRuleEditorFormState(
     existingRule: MockRule?,
     draft: MockRule? = null,
 ): MockRuleEditorFormState {
-    val defaultPathPattern = stringResource(id = R.string.apptrace_mock_default_path)
     val defaultResponseBody = stringResource(id = R.string.apptrace_mock_default_body)
     return remember(key1 = existingRule?.id, key2 = draft?.id) {
         MockRuleEditorFormState(
             source = existingRule ?: draft,
-            defaultPathPattern = defaultPathPattern,
+            defaultPathPattern = "",
             defaultResponseBody = defaultResponseBody,
         )
     }
@@ -374,27 +387,17 @@ fun MockRuleEditorActions(
     onSave: (MockRule) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
+    CommonButton(
+        text = if (existingRule == null) {
+            stringResource(id = R.string.apptrace_save_rule)
+        } else {
+            stringResource(id = R.string.apptrace_update_rule)
+        },
+        palette = palette,
+        enabled = state.isValid,
+        onClick = { onSave(state.toRule(existingRule = existingRule)) },
         modifier = modifier.fillMaxWidth(),
-    ) {
-        CommonOutlinedButton(
-            text = stringResource(id = R.string.apptrace_cancel),
-            palette = palette,
-            onClick = onDismiss,
-            modifier = Modifier.weight(weight = 1f),
-        )
-        CommonButton(
-            text = if (existingRule == null) {
-                stringResource(id = R.string.apptrace_save_rule)
-            } else {
-                stringResource(id = R.string.apptrace_update_rule)
-            },
-            palette = palette,
-            onClick = { onSave(state.toRule(existingRule = existingRule)) },
-            modifier = Modifier.weight(weight = 1f),
-        )
-    }
+    )
 }
 
 private fun prettyJsonOrSelf(raw: String): String {

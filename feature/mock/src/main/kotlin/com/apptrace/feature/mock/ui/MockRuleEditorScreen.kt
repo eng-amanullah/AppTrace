@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Http
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,13 +62,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.HeaderUnderlineTabBar
+import com.apptrace.core.ui.components.CommonJsonModeToggle
+import com.apptrace.core.ui.components.CommonJsonTreeView
 import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.MockRuleEditorActions
 import com.apptrace.core.ui.components.MockRuleHeaderInput
 import com.apptrace.core.ui.components.findConflictingActiveMocks
+import com.apptrace.core.ui.components.parseCommonJsonIfValid
 import com.apptrace.core.ui.components.rememberMockRuleEditorFormState
+import com.apptrace.core.ui.components.tryFormatCommonPrettyJson
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -74,8 +81,6 @@ import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlin.math.abs
 
 private enum class MockBodyFormat(val label: String) {
@@ -84,22 +89,8 @@ private enum class MockBodyFormat(val label: String) {
     EMPTY(label = "Empty (204)"),
 }
 
-private val editorPrettyJson = Json { prettyPrint = true }
-
-private fun tryBeautifyJson(raw: String): String? {
-    val trimmed = raw.trim()
-    if (!(trimmed.startsWith(prefix = "{") || trimmed.startsWith(prefix = "["))) return null
-    return runCatching {
-        val el = editorPrettyJson.decodeFromString(
-            deserializer = JsonElement.serializer(),
-            string = trimmed,
-        )
-        editorPrettyJson.encodeToString(
-            serializer = JsonElement.serializer(),
-            value = el,
-        )
-    }.getOrNull()
-}
+private fun tryBeautifyJson(raw: String): String? =
+    tryFormatCommonPrettyJson(raw = raw)
 
 /**
  * Full-screen Mock Rule editor matching `code copy 2.html` (Rule),
@@ -144,10 +135,23 @@ fun MockRuleEditorScreen(
     var lastNonEmptyStatus by remember(key1 = editingRule?.id) {
         mutableStateOf(value = state.status.value.takeIf { it != "204" } ?: "200")
     }
+    var showTreeView by remember(key1 = editingRule?.id) {
+        mutableStateOf(value = false)
+    }
+    val collapsedNodes = remember(key1 = editingRule?.id) {
+        mutableStateMapOf<String, Boolean>()
+    }
+    val parsedJsonElement = remember(key1 = state.body.value) {
+        parseCommonJsonIfValid(raw = state.body.value)
+    }
 
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
     CommonScaffold(
-        title = "MOCK • ${state.method.value} ${state.pattern.value}",
+        title = if (state.pattern.value.isBlank()) {
+            "NEW MOCK • ${state.method.value}"
+        } else {
+            "MOCK • ${state.method.value} ${state.pattern.value}"
+        },
         palette = palette,
         onBackClick = onDismiss,
         actions = {
@@ -421,11 +425,14 @@ fun MockRuleEditorScreen(
                         item(key = "headers_list") {
                             Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
                                 if (state.headers.isEmpty()) {
-                                    Text(
-                                        text = "No mocked headers yet. Tap + Add above.",
-                                        fontSize = 12.sp,
-                                        color = palette.onSurfaceVariant,
-                                        modifier = Modifier.padding(vertical = 8.dp),
+                                    CommonEmptyState(
+                                        icon = Icons.Rounded.Http,
+                                        title = "No Mocked Headers",
+                                        subtitle = "Tap + Add above to override or append response headers.",
+                                        palette = palette,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 16.dp),
                                     )
                                 } else {
                                     state.headers.forEachIndexed { index, header ->
@@ -640,24 +647,23 @@ fun MockRuleEditorScreen(
                                         )
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
                                         ) {
-                                            if (bodyFormat == MockBodyFormat.JSON) {
-                                                TextButton(
-                                                    onClick = {
-                                                        tryBeautifyJson(raw = state.body.value)?.let {
-                                                            state.body.value = it
+                                            if (parsedJsonElement != null) {
+                                                CommonJsonModeToggle(
+                                                    showTree = showTreeView,
+                                                    palette = palette,
+                                                    rawLabel = "Raw",
+                                                    treeLabel = "Tree",
+                                                    onSelectTree = { wantTree ->
+                                                        showTreeView = wantTree
+                                                        if (!wantTree) {
+                                                            tryBeautifyJson(raw = state.body.value)?.let {
+                                                                state.body.value = it
+                                                            }
                                                         }
                                                     },
-                                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                                ) {
-                                                    Text(
-                                                        text = "Beautify",
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = palette.primary,
-                                                    )
-                                                }
+                                                )
                                             }
                                             TextButton(
                                                 onClick = {
@@ -696,36 +702,45 @@ fun MockRuleEditorScreen(
                                         ),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
-                                        BasicTextField(
-                                            value = state.body.value,
-                                            onValueChange = { incoming ->
-                                                if (bodyFormat == MockBodyFormat.EMPTY && incoming.isNotEmpty()) {
-                                                    bodyFormat = MockBodyFormat.PLAIN_TEXT
-                                                }
-                                                state.body.value = if (
-                                                    bodyFormat == MockBodyFormat.JSON &&
-                                                    abs(n = incoming.length - state.body.value.length) > 1
-                                                ) {
-                                                    tryBeautifyJson(raw = incoming) ?: incoming
-                                                } else {
-                                                    incoming
-                                                }
-                                                if (state.body.value.isNotBlank()) {
-                                                    lastNonEmptyBody = state.body.value
-                                                }
-                                            },
-                                            textStyle = TextStyle(
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
-                                                lineHeight = 18.sp,
-                                                color = palette.onSurface,
-                                            ),
-                                            cursorBrush = SolidColor(value = palette.primary),
-                                            minLines = 9,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(all = 12.dp),
-                                        )
+                                        if (showTreeView && parsedJsonElement != null) {
+                                            CommonJsonTreeView(
+                                                element = parsedJsonElement,
+                                                collapsedNodes = collapsedNodes,
+                                                palette = palette,
+                                                modifier = Modifier.padding(all = 12.dp),
+                                            )
+                                        } else {
+                                            BasicTextField(
+                                                value = state.body.value,
+                                                onValueChange = { incoming ->
+                                                    if (bodyFormat == MockBodyFormat.EMPTY && incoming.isNotEmpty()) {
+                                                        bodyFormat = MockBodyFormat.PLAIN_TEXT
+                                                    }
+                                                    state.body.value = if (
+                                                        bodyFormat == MockBodyFormat.JSON &&
+                                                        abs(n = incoming.length - state.body.value.length) > 1
+                                                    ) {
+                                                        tryBeautifyJson(raw = incoming) ?: incoming
+                                                    } else {
+                                                        incoming
+                                                    }
+                                                    if (state.body.value.isNotBlank()) {
+                                                        lastNonEmptyBody = state.body.value
+                                                    }
+                                                },
+                                                textStyle = TextStyle(
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 12.sp,
+                                                    lineHeight = 18.sp,
+                                                    color = palette.onSurface,
+                                                ),
+                                                cursorBrush = SolidColor(value = palette.primary),
+                                                minLines = 9,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(all = 12.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }

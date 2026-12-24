@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowUp
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -46,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
@@ -260,13 +262,19 @@ fun FeedContent(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(color = palette.surface)
                         .padding(all = 24.dp),
                 ) {
-                    Text(
-                        text = stringResource(id = R.string.apptrace_no_matching_actions),
-                        color = palette.onSurfaceVariant,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(all = 24.dp),
+                    CommonEmptyState(
+                        icon = Icons.Rounded.SwapVert,
+                        title = stringResource(id = R.string.apptrace_no_matching_actions),
+                        subtitle = if (state.feedSearch.isNotBlank()) {
+                            "Try clearing your search or switching tabs."
+                        } else {
+                            "Trigger an API call, event, crash, or ANR to see it here."
+                        },
+                        palette = palette,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             } else {

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -229,6 +231,32 @@ fun DbTableDetailScreen(
             }
         }
 
+        if (filteredRows.isEmpty()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(color = palette.surface)
+                    .padding(paddingValues = innerPadding)
+                    .padding(all = 24.dp),
+            ) {
+                CommonEmptyState(
+                    icon = Icons.Rounded.Storage,
+                    title = if (searchQuery.isNotBlank()) {
+                        if (isPreference) "No matching keys" else "No matching rows"
+                    } else {
+                        if (isPreference) "No keys stored" else "No rows in table"
+                    },
+                    subtitle = if (searchQuery.isNotBlank()) {
+                        "Try clearing your search filter."
+                    } else {
+                        "This ${if (isPreference) "preference store" else "table"} is currently empty."
+                    },
+                    palette = palette,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        } else {
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(bottom = 24.dp),
@@ -294,6 +322,7 @@ fun DbTableDetailScreen(
                     HorizontalDivider(thickness = 1.dp, color = dividerColor)
                 }
             }
+        }
         }
     }
 }
