@@ -17,7 +17,7 @@ If you use Chucker-style tooling today, AppTrace gives you that plus **event/cra
 - Local DB + SharedPreferences scanning and inspection
 - Session export (text + HAR)
 - Persistent notification summary + optional OS floating bubble (live error badge & `MOCK` indicator)
-- On-device **Device Studio** (optional modules: Logcat, Memory Leaks, Live Profiler)
+- On-device **Device Studio** built-in (Logcat, Leaks, Profiler, Lifecycle, Compose Recompositions)
 - Light / Dark / System theme, compact feed density, and English + বাংলা language support
 - Biometric lock with configurable grace period & automatic log retention pruning
 
@@ -57,10 +57,6 @@ apptrace = "1.0.1"
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
 apptrace-noop = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-no-op", version.ref = "apptrace" }
-# Optional Device Studio modules:
-apptrace-logcat = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-logcat", version.ref = "apptrace" }
-apptrace-leaks = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-leaks", version.ref = "apptrace" }
-apptrace-profiler = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace-profiler", version.ref = "apptrace" }
 ```
 
 `build.gradle.kts`:
@@ -97,19 +93,15 @@ Open inspector manually when needed:
 AppTrace.openInspector(context)
 ```
 
-## Optional Device Studio Modules (JitPack)
+## Device Studio (Included)
 
-Add only the tools you need in debug builds. Device Studio auto-detects whichever modules are on the classpath:
+All Device Studio tabs are bundled in `apptrace` — no extra dependencies required:
 
-```kotlin
-val appTraceVersion = "1.0.1"
-
-dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace-logcat:$appTraceVersion")
-    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace-leaks:$appTraceVersion")
-    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace-profiler:$appTraceVersion")
-}
-```
+- **Logcat** — live host-app PID logs with OS/OEM/ART noise filtered out
+- **Leaks** — destroyed Activity retention warnings
+- **Profiler** — live FPS, jank, JVM/native heap, and thread count
+- **Lifecycle** — automatic host-app Activity lifecycle transitions
+- **Compose** — recomposition count, rate, and stability (`AppTrace.trackRecomposition("MyScreen")`)
 
 ## Host Integration Behavior Matrix
 

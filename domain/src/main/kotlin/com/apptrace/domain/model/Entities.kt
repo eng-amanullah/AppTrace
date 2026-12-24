@@ -254,7 +254,7 @@ data class AppTraceSettings(
     val bubbleViewMode: BubbleViewMode = BubbleViewMode.COMPACT,
     val biometricLockEnabled: Boolean = false,
     val biometricGracePeriodSeconds: Int = 120,
-    val anrThresholdMinutes: Int = 1,
+    val anrThresholdMinutes: Int = 3,
     val logRetentionMinutes: Int = 1_440,
     val persistentNotificationEnabled: Boolean = true,
     val vibrateOnAlert: Boolean = true,

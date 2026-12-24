@@ -142,10 +142,12 @@ fun CommonScaffold(
                 if (headerBottomContent != null) {
                     headerBottomContent()
                 }
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = palette.outlineVariant,
-                )
+                if (palette.isDark) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = palette.outlineVariant,
+                    )
+                }
             }
         },
         bottomBar = bottomBar,

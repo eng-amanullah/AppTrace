@@ -11,6 +11,7 @@ logEvent
 okhttpInterceptor
 openAsBubble
 openInspector
+pruneExpiredLogs
 refreshDbTables
 refreshNotification
 registerDbTable
@@ -18,3 +19,4 @@ removeMockRule
 requestNotificationPermission
 shutdown
 toggleMockRule
+trackRecomposition

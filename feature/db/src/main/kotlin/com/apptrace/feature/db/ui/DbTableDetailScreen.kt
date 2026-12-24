@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +56,9 @@ import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
+import com.apptrace.core.ui.components.CommonJsonModeToggle
+import com.apptrace.core.ui.components.CommonJsonTreeView
+import com.apptrace.core.ui.components.parseCommonJsonIfValid
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -189,9 +193,9 @@ fun DbTableDetailScreen(
                         text = if (isPreference) {
                             "Tap any key to expand or copy value"
                         } else {
-                            "SELECT * FROM ${table.name} LIMIT $visibleCount"
+                            "Tap any row to expand or copy"
                         },
-                        fontFamily = if (isPreference) FontFamily.Default else FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
                         maxLines = 1,
@@ -532,6 +536,16 @@ private fun PreferenceDetailRow(
     onCopy: () -> Unit,
 ) {
     if (expanded) {
+        val parsedJson = remember(key1 = prefValue) {
+            parseCommonJsonIfValid(raw = prefValue)
+        }
+        var showTree by remember(key1 = prefKey, key2 = prefValue) {
+            mutableStateOf(value = true)
+        }
+        val collapsedNodes = remember(key1 = prefKey, key2 = prefValue) {
+            mutableStateMapOf<String, Boolean>()
+        }
+
         Column(
             verticalArrangement = Arrangement.spacedBy(space = 8.dp),
             modifier = Modifier
@@ -556,18 +570,31 @@ private fun PreferenceDetailRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "$valueType • ${prefValue.length} chars",
+                        text = if (parsedJson != null) {
+                            "$valueType (JSON) • ${prefValue.length} chars"
+                        } else {
+                            "$valueType • ${prefValue.length} chars"
+                        },
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = "Expanded",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
+                if (parsedJson != null) {
+                    CommonJsonModeToggle(
+                        showTree = showTree,
+                        palette = palette,
+                        onSelectTree = { showTree = it },
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                } else {
+                    Text(
+                        text = "Expanded",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.primary,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
             }
 
             Surface(
@@ -584,13 +611,21 @@ private fun PreferenceDetailRow(
                         .verticalScroll(state = rememberScrollState())
                         .padding(all = 8.dp),
                 ) {
-                    SelectionContainer {
-                        Text(
-                            text = prefValue.ifEmpty { "(empty)" },
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
-                            color = palette.onSurface,
+                    if (parsedJson != null && showTree) {
+                        CommonJsonTreeView(
+                            element = parsedJson,
+                            collapsedNodes = collapsedNodes,
+                            palette = palette,
                         )
+                    } else {
+                        SelectionContainer {
+                            Text(
+                                text = prefValue.ifEmpty { "(empty)" },
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                color = palette.onSurface,
+                            )
+                        }
                     }
                 }
             }

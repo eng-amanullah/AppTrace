@@ -16,11 +16,30 @@ interface DeviceStudioPlugin {
     val icon: ImageVector
     val artifactId: String
 
+    /** True when this tab shows a Search action in the Device Studio top bar. */
+    val supportsSearch: Boolean get() = false
+
+    /** True when this tab shows a Clear action in the Device Studio top bar. */
+    val supportsClear: Boolean get() = false
+
     @Composable
     fun Content(
         palette: AppTracePalette,
         onIntent: (InspectorIntent) -> Unit,
     )
+
+    @Composable
+    fun Content(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        clearTrigger: Int,
+        onIntent: (InspectorIntent) -> Unit,
+    ) {
+        Content(palette = palette, onIntent = onIntent)
+    }
+
+    /** Called when the user navigates back out of Device Studio (not on minimize/tab switch). */
+    fun onClose() {}
 }
 
 /**

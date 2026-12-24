@@ -53,7 +53,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             bubbleViewMode = BubbleViewMode.FULL,
             biometricLockEnabled = prefs.getBoolean(KEY_BIOMETRIC_LOCK_ENABLED, false),
             biometricGracePeriodSeconds = prefs.getInt(KEY_BIOMETRIC_GRACE_SECONDS, 120).coerceAtLeast(0),
-            anrThresholdMinutes = prefs.getInt(KEY_ANR_THRESHOLD_MINUTES, 1).coerceAtLeast(1),
+            anrThresholdMinutes = prefs.getInt(KEY_ANR_THRESHOLD_MINUTES, 3).coerceAtLeast(1),
             logRetentionMinutes = prefs.getInt(KEY_LOG_RETENTION_MINUTES, 1_440).coerceAtLeast(1),
             persistentNotificationEnabled = prefs.getBoolean(KEY_NOTIFICATION_ENABLED, true),
             vibrateOnAlert = prefs.getBoolean(KEY_VIBRATE_ON_ALERT, true),

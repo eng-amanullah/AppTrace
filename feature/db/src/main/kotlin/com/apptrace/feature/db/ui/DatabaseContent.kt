@@ -41,7 +41,8 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
-import com.apptrace.core.ui.common.HeaderUnderlineTabBar
+import com.apptrace.core.ui.common.CommonTabBar
+import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -94,8 +95,8 @@ fun DatabaseContent(
             .fillMaxSize()
             .background(color = palette.surface),
     ) {
-        HeaderUnderlineTabBar(
-            tabs = tabs,
+        CommonTabBar(
+            tabs = tabs.map { label -> CommonTabItem(label = label) },
             selectedIndex = categoryPagerState.currentPage,
             palette = palette,
             onTabSelected = { index ->

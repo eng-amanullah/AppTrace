@@ -55,6 +55,8 @@ object AppTrace {
         stackTrace: String? = null,
     ) = Unit
 
+    fun trackRecomposition(name: String, tag: String = "") = Unit
+
     fun addMockRule(rule: MockRule) = Unit
     fun toggleMockRule(id: String) = Unit
     fun removeMockRule(id: String) = Unit

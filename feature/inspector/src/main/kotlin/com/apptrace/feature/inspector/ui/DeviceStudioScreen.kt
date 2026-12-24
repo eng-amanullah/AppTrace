@@ -1,5 +1,6 @@
 package com.apptrace.feature.inspector.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,15 +18,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -42,9 +50,11 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
 import com.apptrace.feature.inspector.devtools.DeviceStudioModuleSpec
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
+import com.apptrace.feature.inspector.devtools.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
@@ -62,17 +72,49 @@ fun DeviceStudioScreen(
     onBack: () -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
-    val discoveredPlugins = remember { DeviceStudioRegistry.discoverPlugins() }
+    val discoveredPlugins = remember {
+        (DeviceStudioRegistry.discoverPlugins() + BuiltInLifecyclePlugin + BuiltInRecompositionPlugin)
+            .distinctBy { it.key }
+    }
     var selectedKey by remember(key1 = discoveredPlugins) {
         mutableStateOf<String?>(value = discoveredPlugins.firstOrNull()?.key)
     }
     val selectedPlugin = discoveredPlugins.firstOrNull { it.key == selectedKey }
+    var searchVisible by remember(key1 = selectedKey) { mutableStateOf(value = false) }
+    var clearTrigger by remember(key1 = selectedKey) { mutableIntStateOf(value = 0) }
+    val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+
+    val onLeaveStudio: () -> Unit = {
+        discoveredPlugins.forEach { it.onClose() }
+        onBack()
+    }
+    BackHandler(onBack = onLeaveStudio)
 
     CommonScaffold(
         title = "Device Studio",
         subtitle = selectedPlugin?.label,
         palette = palette,
-        onBackClick = onBack,
+        onBackClick = onLeaveStudio,
+        actions = {
+            if (selectedPlugin?.supportsSearch == true) {
+                IconButton(onClick = { searchVisible = !searchVisible }) {
+                    Icon(
+                        imageVector = if (searchVisible) Icons.Rounded.Close else Icons.Rounded.Search,
+                        contentDescription = if (searchVisible) "Close search" else "Search",
+                        tint = headerIconTint,
+                    )
+                }
+            }
+            if (selectedPlugin?.supportsClear == true) {
+                IconButton(onClick = { clearTrigger++ }) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteSweep,
+                        contentDescription = "Clear",
+                        tint = headerIconTint,
+                    )
+                }
+            }
+        },
         bottomBar = {
             if (discoveredPlugins.isNotEmpty()) {
                 Column(
@@ -105,7 +147,12 @@ fun DeviceStudioScreen(
                 .padding(paddingValues = innerPadding),
         ) {
             if (selectedPlugin != null) {
-                selectedPlugin.Content(palette = palette, onIntent = onIntent)
+                selectedPlugin.Content(
+                    palette = palette,
+                    searchVisible = searchVisible,
+                    clearTrigger = clearTrigger,
+                    onIntent = onIntent,
+                )
             } else {
                 StudioModulesPanel(
                     knownSpecs = DeviceStudioRegistry.knownModules,
@@ -126,6 +173,80 @@ fun DeviceStudioScreen(
                 )
             }
         }
+    }
+}
+
+private object BuiltInLifecyclePlugin : DeviceStudioPlugin {
+    override val key: String = "lifecycle"
+    override val label: String = "Lifecycle"
+    override val description: String = "Automatic host-app Activity lifecycle events."
+    override val icon: ImageVector = Icons.Rounded.History
+    override val artifactId: String = "apptrace"
+    override val supportsSearch: Boolean = true
+    override val supportsClear: Boolean = true
+
+    @Composable
+    override fun Content(
+        palette: AppTracePalette,
+        onIntent: (InspectorIntent) -> Unit,
+    ) {
+        LifecycleEventsScreen(palette = palette, onIntent = onIntent)
+    }
+
+    @Composable
+    override fun Content(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        clearTrigger: Int,
+        onIntent: (InspectorIntent) -> Unit,
+    ) {
+        LifecycleEventsScreen(
+            palette = palette,
+            searchVisible = searchVisible,
+            clearTrigger = clearTrigger,
+            onIntent = onIntent,
+        )
+    }
+
+    override fun onClose() {
+        ActivityLifecycleTracker.clear()
+    }
+}
+
+private object BuiltInRecompositionPlugin : DeviceStudioPlugin {
+    override val key: String = "recomposition"
+    override val label: String = "Compose"
+    override val description: String = "Tracks recomposition count, rate, and stability by composable name."
+    override val icon: ImageVector = Icons.Rounded.Speed
+    override val artifactId: String = "apptrace"
+    override val supportsSearch: Boolean = true
+    override val supportsClear: Boolean = true
+
+    @Composable
+    override fun Content(
+        palette: AppTracePalette,
+        onIntent: (InspectorIntent) -> Unit,
+    ) {
+        RecompositionScreen(palette = palette, onIntent = onIntent)
+    }
+
+    @Composable
+    override fun Content(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        clearTrigger: Int,
+        onIntent: (InspectorIntent) -> Unit,
+    ) {
+        RecompositionScreen(
+            palette = palette,
+            searchVisible = searchVisible,
+            clearTrigger = clearTrigger,
+            onIntent = onIntent,
+        )
+    }
+
+    override fun onClose() {
+        RecompositionTracker.clear()
     }
 }
 

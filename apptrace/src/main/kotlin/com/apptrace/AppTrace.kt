@@ -53,6 +53,8 @@ import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
+import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
+import com.apptrace.feature.inspector.devtools.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.ui.DeviceStudioScreen
@@ -346,6 +348,9 @@ object AppTrace {
 
         registerAutoPermissionRequester(appContext = appContext)
         registerLauncherShortcut(appContext = appContext)
+        (application ?: (appContext as? Application))?.let { app ->
+            ActivityLifecycleTracker.install(app = app)
+        }
 
         refreshDbTables()
     }
@@ -410,6 +415,7 @@ object AppTrace {
         container.notificationService?.stop()
         container.notificationService = null
         unregisterAutoPermissionRequester()
+        ActivityLifecycleTracker.uninstall()
         notificationPermissionRequested.set(false)
         application = null
         if (clearData) {
@@ -532,6 +538,12 @@ object AppTrace {
         if (!config.vibrateOnCrashOrAnr) return
         if (!container.settingsRepository.settings.value.vibrateOnAlert) return
         container.alertFeedbackService?.vibrateForAlert()
+    }
+
+    /** Records a recomposition count for [name] to inspect stability inside Device Studio. */
+    fun trackRecomposition(name: String, tag: String = "") {
+        if (!config.enabled) return
+        RecompositionTracker.record(name = name, tag = tag)
     }
 
     fun addMockRule(rule: MockRule) = container.mockRuleRepository.add(rule)

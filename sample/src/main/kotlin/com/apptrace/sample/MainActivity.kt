@@ -398,6 +398,24 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
 
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        repeat(times = 12) { idx ->
+                                            AppTrace.trackRecomposition(
+                                                name = if (idx % 3 == 0) "SampleHeader" else "ProductCard",
+                                                tag = "SampleScreen",
+                                            )
+                                            kotlinx.coroutines.delay(timeMillis = 80L)
+                                        }
+                                        status = "Tracked 12 recompositions — check Device Studio → Compose"
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(text = "Simulate Recomposition")
+                            }
+
                             Button(
                                 onClick = { AppTrace.openInspector(context = this@MainActivity) },
                                 modifier = Modifier

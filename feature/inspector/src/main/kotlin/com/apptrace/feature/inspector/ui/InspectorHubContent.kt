@@ -272,6 +272,7 @@ fun InspectorHubContent(
     ) { innerPadding ->
         HorizontalPager(
             state = hubPagerState,
+            userScrollEnabled = false,
             modifier = Modifier
                 .fillMaxSize()
                 .background(color = palette.surface)

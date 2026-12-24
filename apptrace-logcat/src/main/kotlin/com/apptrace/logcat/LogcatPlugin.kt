@@ -8,6 +8,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.logcat.ui.LogcatScreen
+import com.apptrace.logcat.utils.LogcatBuffer
 
 /**
  * Optional JitPack module (`apptrace-logcat`) providing a live host-app Logcat viewer.
@@ -18,6 +19,8 @@ class LogcatPlugin : DeviceStudioPlugin {
     override val description: String = "Live host-app logs filtered by level, tag, and message."
     override val icon: ImageVector = Icons.Rounded.Terminal
     override val artifactId: String = "apptrace-logcat"
+    override val supportsSearch: Boolean = true
+    override val supportsClear: Boolean = true
 
     @Composable
     override fun Content(
@@ -25,5 +28,24 @@ class LogcatPlugin : DeviceStudioPlugin {
         onIntent: (InspectorIntent) -> Unit,
     ) {
         LogcatScreen(palette = palette, onIntent = onIntent)
+    }
+
+    @Composable
+    override fun Content(
+        palette: AppTracePalette,
+        searchVisible: Boolean,
+        clearTrigger: Int,
+        onIntent: (InspectorIntent) -> Unit,
+    ) {
+        LogcatScreen(
+            palette = palette,
+            searchVisible = searchVisible,
+            clearTrigger = clearTrigger,
+            onIntent = onIntent,
+        )
+    }
+
+    override fun onClose() {
+        LogcatBuffer.stopAndClear()
     }
 }

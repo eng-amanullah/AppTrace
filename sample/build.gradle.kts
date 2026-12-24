@@ -32,9 +32,6 @@ android {
 
 dependencies {
     debugImplementation(project(":apptrace"))
-    debugImplementation(project(":apptrace-logcat"))
-    debugImplementation(project(":apptrace-leaks"))
-    debugImplementation(project(":apptrace-profiler"))
     releaseImplementation(project(":apptrace-no-op"))
     implementation(project(":core:ui"))
     implementation(platform(libs.androidx.compose.bom))

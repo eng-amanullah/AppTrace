@@ -8,6 +8,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.leaks.ui.LeaksScreen
+import com.apptrace.leaks.utils.LeakWatcher
 
 /**
  * Optional JitPack module (`apptrace-leaks`) providing lightweight Activity/object
@@ -26,5 +27,9 @@ class LeaksPlugin : DeviceStudioPlugin {
         onIntent: (InspectorIntent) -> Unit,
     ) {
         LeaksScreen(palette = palette, onIntent = onIntent)
+    }
+
+    override fun onClose() {
+        LeakWatcher.clear()
     }
 }

@@ -88,7 +88,7 @@ fun MockRuleGroupCard(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = palette.onSurface,
-                    maxLines = 1,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .padding(bottom = 8.dp)
