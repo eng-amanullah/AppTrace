@@ -4,6 +4,8 @@
 
 AppTrace is a **debug-only Android inspector** for network traffic, events, crashes, ANRs, API mocking, and local DB snapshots — built with Kotlin + Jetpack Compose.
 
+Looking for Flutter? See [apptrace_flutter on pub.dev](https://pub.dev/packages/apptrace_flutter) ([GitHub](https://github.com/eng-amanullah/apptrace-flutter)).
+
 If you use Chucker-style tooling today, AppTrace gives you that plus **event/crash/ANR timeline**, **mock rules**, **local DB visibility**, and an optional **floating bubble inspector**.
 
 ## What You Get
