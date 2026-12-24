@@ -232,6 +232,8 @@
     <string name="apptrace_notification_clear">Clear</string>
     <string name="apptrace_notification_short_label">AppTrace</string>
     <string name="apptrace_notification_long_label">AppTrace Inspector</string>
+    <string name="apptrace_shortcut_short_label">Open AppTrace</string>
+    <string name="apptrace_shortcut_long_label">Open AppTrace</string>
     <string name="apptrace_notification_channel_summary_name">AppTrace Inspector</string>
     <string name="apptrace_notification_channel_summary_description">Live HTTP traffic, crash, ANR, and event summary</string>
     <string name="apptrace_notification_channel_bubble_name">AppTrace Bubble</string>

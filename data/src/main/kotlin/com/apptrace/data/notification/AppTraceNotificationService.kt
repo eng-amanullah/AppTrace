@@ -367,9 +367,9 @@ class AppTraceNotificationService(
         )
 
         val shortcut = ShortcutInfoCompat.Builder(appContext, BUBBLE_SHORTCUT_ID)
-            .setShortLabel(appContext.getString(R.string.apptrace_notification_short_label))
-            .setLongLabel(appContext.getString(R.string.apptrace_notification_long_label))
-            .setIcon(icon)
+            .setShortLabel(appContext.getString(R.string.apptrace_shortcut_short_label))
+            .setLongLabel(appContext.getString(R.string.apptrace_shortcut_long_label))
+            .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_apptrace_logo))
             .setLongLived(true)
             .setIntent(bubbleIntent)
             .build()

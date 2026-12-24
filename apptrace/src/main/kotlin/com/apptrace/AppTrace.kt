@@ -15,7 +15,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import com.apptrace.core.config.AppTraceConfig
+import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.common.utils.DomainUtils
@@ -141,6 +145,8 @@ object AppTrace {
     private val notificationPermissionRequested = AtomicBoolean(false)
 
     const val NOTIFICATION_PERMISSION_REQUEST_CODE = 77102
+    private const val LAUNCHER_SHORTCUT_ID = AppTraceNotificationService.BUBBLE_SHORTCUT_ID
+    private const val LEGACY_LAUNCHER_SHORTCUT_ID = "apptrace_launcher_shortcut"
 
     /** Initializes AppTrace with optional crash handler, ANR watchdog, vibration, and live notification. */
     fun init(
@@ -339,8 +345,46 @@ object AppTrace {
         }
 
         registerAutoPermissionRequester(appContext = appContext)
+        registerLauncherShortcut(appContext = appContext)
 
         refreshDbTables()
+    }
+
+    /**
+     * Registers a dynamic launcher shortcut so long-pressing the host app icon
+     * shows an "Open AppTrace" action (like Chucker's "Launch Chucker").
+     */
+    private fun registerLauncherShortcut(appContext: Context) {
+        // Remove the duplicate legacy shortcut ID so only one entry appears on long-press.
+        runCatching {
+            ShortcutManagerCompat.removeDynamicShortcuts(
+                appContext,
+                listOf(LEGACY_LAUNCHER_SHORTCUT_ID),
+            )
+        }
+        if (!config.enabled) {
+            runCatching {
+                ShortcutManagerCompat.removeDynamicShortcuts(
+                    appContext,
+                    listOf(LAUNCHER_SHORTCUT_ID),
+                )
+            }
+            return
+        }
+        runCatching {
+            val shortcutIntent = Intent(appContext, AppTraceInspectorActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            }
+            val shortcut = ShortcutInfoCompat.Builder(appContext, LAUNCHER_SHORTCUT_ID)
+                .setShortLabel(appContext.getString(CoreUiR.string.apptrace_shortcut_short_label))
+                .setLongLabel(appContext.getString(CoreUiR.string.apptrace_shortcut_long_label))
+                .setIcon(IconCompat.createWithResource(appContext, CoreUiR.drawable.ic_apptrace_logo))
+                .setLongLived(true)
+                .setIntent(shortcutIntent)
+                .build()
+            ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut)
+        }
     }
 
     /** Deletes cached logs and events older than the user's configured retention window. */

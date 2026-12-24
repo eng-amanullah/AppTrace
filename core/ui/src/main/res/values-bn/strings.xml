@@ -232,6 +232,8 @@
     <string name="apptrace_notification_clear">মুছুন</string>
     <string name="apptrace_notification_short_label">AppTrace</string>
     <string name="apptrace_notification_long_label">AppTrace Inspector</string>
+    <string name="apptrace_shortcut_short_label">AppTrace খুলুন</string>
+    <string name="apptrace_shortcut_long_label">AppTrace খুলুন</string>
     <string name="apptrace_notification_channel_summary_name">AppTrace Inspector</string>
     <string name="apptrace_notification_channel_summary_description">লাইভ HTTP, ক্র্যাশ, ANR ও ইভেন্ট সারাংশ</string>
     <string name="apptrace_notification_channel_bubble_name">AppTrace Bubble</string>
