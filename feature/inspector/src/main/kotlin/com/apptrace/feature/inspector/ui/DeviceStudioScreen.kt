@@ -48,7 +48,7 @@ import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.0"
+private const val JITPACK_VERSION = "1.0.1"
 
 /**
  * Modular developer toolkit ("AppTrace Device Studio") launched from Settings.

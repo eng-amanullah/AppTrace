@@ -1,6 +1,6 @@
 # AppTrace Android
 
-[![JitPack v1.0.0](https://img.shields.io/badge/JitPack-v1.0.0-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/apptrace-android/v1.0.0)
+[![JitPack v1.0.1](https://img.shields.io/badge/JitPack-v1.0.1-0A7BBB?logo=jitpack)](https://jitpack.io/#eng-amanullah/apptrace-android/v1.0.1)
 
 AppTrace is a **debug-only Android inspector** for network traffic, events, crashes, ANRs, API mocking, and local DB snapshots — built with Kotlin + Jetpack Compose.
 
@@ -38,7 +38,7 @@ dependencyResolutionManagement {
 Add dependencies in your app module:
 
 ```kotlin
-val appTraceVersion = "1.0.0"
+val appTraceVersion = "1.0.1"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -52,7 +52,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.0"
+apptrace = "1.0.1"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -74,32 +74,18 @@ dependencies {
 
 ## Quick Start
 
+AppTrace **auto-initializes** in debug builds — no `Application.onCreate()` setup needed.
+
 ```kotlin
 import com.apptrace.AppTrace
 import okhttp3.OkHttpClient
 
-// 1) Initialize (Application or first Activity)
-AppTrace.init(context = this)
-
-// Optional manual override when needed:
-// AppTrace.init(context = this, config = AppTraceConfig(appDomains = setOf("api.example.com", "cdn.example.com")))
-
-// Optional privacy/UX tuning:
-// AppTrace.init(
-//   context = this,
-//   config = AppTraceConfig(
-//     persistCapturedData = true,                   // default true (auto-pruned by retention setting)
-//     persistMockRules = true,                      // default true
-//     autoRequestNotificationPermission = true,     // default true
-//   ),
-// )
-
-// 2) Attach interceptor to your OkHttp client
+// 1) Attach interceptor to your OkHttp client
 val client = OkHttpClient.Builder()
     .addInterceptor(AppTrace.okhttpInterceptor())
     .build()
 
-// 3) Wrap your root Compose content
+// 2) Optional: wrap your root Compose content for auto bubble sync
 AppTrace.Overlay(context = this) {
     YourApp()
 }
@@ -116,7 +102,7 @@ AppTrace.openInspector(context)
 Add only the tools you need in debug builds. Device Studio auto-detects whichever modules are on the classpath:
 
 ```kotlin
-val appTraceVersion = "1.0.0"
+val appTraceVersion = "1.0.1"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace-logcat:$appTraceVersion")

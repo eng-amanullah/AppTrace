@@ -2,4 +2,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <application>
+        <provider
+            android:name="com.apptrace.AppTraceInitProvider"
+            android:authorities="${applicationId}.apptrace-init"
+            android:exported="false" />
+    </application>
 </manifest>
