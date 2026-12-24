@@ -86,6 +86,20 @@ fun MocksContent(
     val expandedOverrides = remember { mutableStateMapOf<String, Boolean>() }
     var selectedRuleIds by remember { mutableStateOf(value = emptySet<String>()) }
     var showDeleteConfirm by remember { mutableStateOf(value = false) }
+    val validRuleIds = remember(key1 = mockRules) {
+        mockRules.map { it.id }.toSet()
+    }
+    LaunchedEffect(key1 = validRuleIds) {
+        if (selectedRuleIds.isNotEmpty()) {
+            val pruned = selectedRuleIds.intersect(other = validRuleIds)
+            if (pruned.size != selectedRuleIds.size) {
+                selectedRuleIds = pruned
+                if (pruned.isEmpty()) {
+                    showDeleteConfirm = false
+                }
+            }
+        }
+    }
     val inSelectionMode = selectedRuleIds.isNotEmpty()
     BackHandler(enabled = inSelectionMode) {
         selectedRuleIds = emptySet()
@@ -138,28 +152,17 @@ fun MocksContent(
                             .map { it.id }
                             .toSet()
                         val allSelected = activeGroupIds.isNotEmpty() && selectedRuleIds.containsAll(elements = activeGroupIds)
-                        if (!allSelected) {
-                            TextButton(
-                                onClick = { selectedRuleIds = activeGroupIds },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    text = "All",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.primary,
-                                )
-                            }
-                        }
                         TextButton(
-                            onClick = { selectedRuleIds = emptySet() },
+                            onClick = {
+                                selectedRuleIds = if (allSelected) emptySet() else activeGroupIds
+                            },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Text(
-                                text = "Clear",
+                                text = if (allSelected) "Clear" else "All",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = palette.onSurfaceVariant,
+                                color = if (allSelected) palette.onSurfaceVariant else palette.primary,
                             )
                         }
                         TextButton(

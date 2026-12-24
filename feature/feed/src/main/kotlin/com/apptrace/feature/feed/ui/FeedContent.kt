@@ -90,6 +90,20 @@ fun FeedContent(
     val listStates = remember { pages.map { LazyListState() } }
     var selectedFeedIds by remember { mutableStateOf(value = emptySet<String>()) }
     var showDeleteConfirm by remember { mutableStateOf(value = false) }
+    val validFeedIds = remember(key1 = state.logs, key2 = state.events) {
+        state.unifiedItems.map { it.id }.toSet()
+    }
+    LaunchedEffect(key1 = validFeedIds) {
+        if (selectedFeedIds.isNotEmpty()) {
+            val pruned = selectedFeedIds.intersect(other = validFeedIds)
+            if (pruned.size != selectedFeedIds.size) {
+                selectedFeedIds = pruned
+                if (pruned.isEmpty()) {
+                    showDeleteConfirm = false
+                }
+            }
+        }
+    }
     val inSelectionMode = selectedFeedIds.isNotEmpty()
     BackHandler(enabled = inSelectionMode) {
         selectedFeedIds = emptySet()
@@ -169,28 +183,17 @@ fun FeedContent(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val allIds = currentPageItems.map { it.id }.toSet()
                         val allSelected = allIds.isNotEmpty() && selectedFeedIds.containsAll(elements = allIds)
-                        if (!allSelected) {
-                            TextButton(
-                                onClick = { selectedFeedIds = allIds },
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            ) {
-                                Text(
-                                    text = "All",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.primary,
-                                )
-                            }
-                        }
                         TextButton(
-                            onClick = { selectedFeedIds = emptySet() },
+                            onClick = {
+                                selectedFeedIds = if (allSelected) emptySet() else allIds
+                            },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Text(
-                                text = "Clear",
+                                text = if (allSelected) "Clear" else "All",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = palette.onSurfaceVariant,
+                                color = if (allSelected) palette.onSurfaceVariant else palette.primary,
                             )
                         }
                         TextButton(
