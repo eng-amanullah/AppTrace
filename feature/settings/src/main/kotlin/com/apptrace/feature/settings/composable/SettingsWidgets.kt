@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -134,16 +135,18 @@ internal fun SettingsSwitchRow(
                 color = palette.onSurfaceVariant,
             )
             if (actionLinkLabel != null && onActionLinkClick != null) {
-                TextButton(
-                    onClick = onActionLinkClick,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = actionLinkLabel,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                    )
+                DisableSelection {
+                    TextButton(
+                        onClick = onActionLinkClick,
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = actionLinkLabel,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.primary,
+                        )
+                    }
                 }
             }
         }
@@ -162,27 +165,29 @@ internal fun <T> SegmentedSelector(
     onSelect: (T) -> Unit,
 ) {
     val shape = RoundedCornerShape(size = 8.dp)
-    Surface(
-        shape = shape,
-        color = palette.surface,
-        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-    ) {
-        Row(modifier = Modifier.clip(shape = shape)) {
-            options.forEach { (value, label) ->
-                val active = value == selected
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .background(color = if (active) palette.primary else palette.surface)
-                        .clickable { onSelect(value) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = label,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (active) palette.onPrimary else palette.onSurfaceVariant,
-                    )
+    DisableSelection {
+        Surface(
+            shape = shape,
+            color = palette.surface,
+            border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+        ) {
+            Row(modifier = Modifier.clip(shape = shape)) {
+                options.forEach { (value, label) ->
+                    val active = value == selected
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .background(color = if (active) palette.primary else palette.surface)
+                            .clickable { onSelect(value) }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (active) palette.onPrimary else palette.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -199,28 +204,30 @@ internal fun ChoiceChipButton(
     useMonospace: Boolean = false,
 ) {
     val shape = RoundedCornerShape(size = 8.dp)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(shape = shape)
-            .background(color = if (active) palette.primary else palette.surface)
-            .border(
-                width = 1.dp,
-                color = if (active) palette.primary else palette.outlineVariant,
-                shape = shape,
+    DisableSelection {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = modifier
+                .clip(shape = shape)
+                .background(color = if (active) palette.primary else palette.surface)
+                .border(
+                    width = 1.dp,
+                    color = if (active) palette.primary else palette.outlineVariant,
+                    shape = shape,
+                )
+                .clickable { onClick() }
+                .padding(vertical = 6.dp, horizontal = 4.dp),
+        ) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                fontFamily = if (useMonospace) FontFamily.Monospace else FontFamily.Default,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                color = if (active) palette.onPrimary else palette.onSurfaceVariant,
             )
-            .clickable { onClick() }
-            .padding(vertical = 6.dp, horizontal = 4.dp),
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontFamily = if (useMonospace) FontFamily.Monospace else FontFamily.Default,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            color = if (active) palette.onPrimary else palette.onSurfaceVariant,
-        )
+        }
     }
 }
 

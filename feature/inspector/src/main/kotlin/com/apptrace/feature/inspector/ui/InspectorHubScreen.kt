@@ -7,7 +7,6 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import com.apptrace.core.ui.common.AppTraceMessageBus
 import com.apptrace.core.ui.common.AppTraceMessageHost
@@ -169,33 +168,31 @@ fun InspectorHubScreen(
         AppTraceTheme(themeMode = state.settings.themeMode) {
             val palette = LocalAppTracePalette.current
 
-            SelectionContainer(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
-                Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
-                    val currentRoute = effectiveState.currentRoute
-                    if (currentRoute != null) {
-                        routes.Render(
-                            route = currentRoute,
-                            state = effectiveState,
-                            palette = palette,
-                            onIntent = dispatch,
-                        )
-                    } else {
-                        InspectorHubContent(
-                            state = effectiveState,
-                            hubState = hubState,
-                            title = title,
-                            showSettingsTab = showSettingsTab,
-                            palette = palette,
-                            feedTab = feedTab,
-                            mocksTab = mocksTab,
-                            dbTab = dbTab,
-                            settingsTab = settingsTab,
-                            onEvent = viewModel::onEvent,
-                            onIntent = dispatch,
-                        )
-                    }
-                    AppTraceMessageHost(palette = palette)
+            Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
+                val currentRoute = effectiveState.currentRoute
+                if (currentRoute != null) {
+                    routes.Render(
+                        route = currentRoute,
+                        state = effectiveState,
+                        palette = palette,
+                        onIntent = dispatch,
+                    )
+                } else {
+                    InspectorHubContent(
+                        state = effectiveState,
+                        hubState = hubState,
+                        title = title,
+                        showSettingsTab = showSettingsTab,
+                        palette = palette,
+                        feedTab = feedTab,
+                        mocksTab = mocksTab,
+                        dbTab = dbTab,
+                        settingsTab = settingsTab,
+                        onEvent = viewModel::onEvent,
+                        onIntent = dispatch,
+                    )
                 }
+                AppTraceMessageHost(palette = palette)
             }
         }
     }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,11 +67,12 @@ fun CommonScaffold(
         modifier = modifier,
         containerColor = palette.surface,
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(color = headerBg),
-            ) {
+            DisableSelection {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(color = headerBg),
+                ) {
                 TopAppBar(
                     windowInsets = WindowInsets.statusBars,
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -148,9 +150,10 @@ fun CommonScaffold(
                         color = palette.outlineVariant,
                     )
                 }
+                }
             }
         },
-        bottomBar = bottomBar,
+        bottomBar = { DisableSelection { bottomBar() } },
         content = content,
     )
 }
