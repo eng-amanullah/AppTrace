@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
+import com.apptrace.core.ui.common.CommonSummaryBar
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -80,21 +81,11 @@ fun LeaksContent(
             .fillMaxSize()
             .background(color = palette.surface),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(color = palette.surfaceContainerLow)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Text(
-                text = "Watching $watchingCount · ${leaks.size} leaks",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (leaks.isNotEmpty()) palette.error else palette.onSurfaceVariant,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        CommonSummaryBar(
+            title = "Watching $watchingCount · ${leaks.size} leaks",
+            titleColor = if (leaks.isNotEmpty()) palette.error else palette.onSurfaceVariant,
+            palette = palette,
+            trailing = {
                 TextButton(
                     onClick = onCheckNow,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -119,8 +110,8 @@ fun LeaksContent(
                         )
                     }
                 }
-            }
-        }
+            },
+        )
         HorizontalDivider(
             thickness = 1.dp,
             color = palette.outlineVariant.copy(alpha = 0.6f),

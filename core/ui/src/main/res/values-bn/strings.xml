@@ -321,4 +321,6 @@
     <string name="apptrace_payload_no_matching_headers">[কোনো মিল থাকা হেডার নেই]</string>
     <string name="apptrace_payload_no_response_headers">সার্ভার থেকে কোনো রেসপন্স হেডার আসেনি।</string>
     <string name="apptrace_payload_no_request_headers">এই কলে কোনো রিকোয়েস্ট হেডার পাঠানো হয়নি।</string>
+    <string name="apptrace_db_details">বিস্তারিত</string>
+    <string name="apptrace_db_pref_search_hint">কী বা মান খুঁজুন…</string>
 </resources>

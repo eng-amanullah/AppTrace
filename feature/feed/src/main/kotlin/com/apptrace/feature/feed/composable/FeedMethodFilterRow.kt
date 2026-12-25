@@ -3,7 +3,9 @@ package com.apptrace.feature.feed.composable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -11,6 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,47 +47,58 @@ fun FeedMethodFilterRow(
     val scope = rememberCoroutineScope()
 
     DisableSelection {
-    LazyRow(
-        state = listState,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-        modifier = modifier,
-    ) {
-        itemsIndexed(items = methods) { idx, method ->
-            val count = methodCount(method)
-            val active = activeMethod == method
-            val color = palette.methodColor(method = method)
-            val label = if (method == "ALL") {
-                "${stringResource(id = R.string.apptrace_filter_all)} ($count)"
-            } else {
-                "$method ($count)"
-            }
-            Surface(
-                shape = CircleShape,
-                color = if (active) color.copy(alpha = if (palette.isDark) 0.24f else 0.14f) else palette.surface,
-                border = BorderStroke(
-                    width = if (active) 1.3.dp else 1.dp,
-                    color = if (active) color else palette.outlineVariant,
-                ),
-                modifier = Modifier
-                    .clip(shape = CircleShape)
-                    .clickable {
-                        onSelectMethod(method)
-                        scope.launch {
-                            listState.animateScrollToCenter(index = idx)
-                        }
-                    },
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+        ) {
+            LazyRow(
+                state = listState,
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                modifier = modifier,
             ) {
-                Text(
-                    text = label,
-                    color = if (active) color else palette.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
+                itemsIndexed(items = methods) { idx, method ->
+                    val count = methodCount(method)
+                    val active = activeMethod == method
+                    val color = palette.methodColor(method = method)
+                    val label = if (method == "ALL") {
+                        "${stringResource(id = R.string.apptrace_filter_all)} ($count)"
+                    } else {
+                        "$method ($count)"
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = if (active) color.copy(alpha = if (palette.isDark) 0.24f else 0.14f) else palette.surface,
+                        border = BorderStroke(
+                            width = if (active) 1.3.dp else 1.dp,
+                            color = if (active) color else palette.outlineVariant,
+                        ),
+                        modifier = Modifier
+                            .clip(shape = CircleShape)
+                            .clickable {
+                                onSelectMethod(method)
+                                scope.launch {
+                                    listState.animateScrollToCenter(index = idx)
+                                }
+                            },
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (active) color else palette.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
             }
+
+            HorizontalDivider(
+                modifier = Modifier
+                    .padding(vertical = 8.dp),
+                color = palette.outlineVariant.copy(alpha = 0.5f)
+            )
         }
-    }
     }
 }
 

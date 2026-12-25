@@ -321,4 +321,6 @@
     <string name="apptrace_payload_no_matching_headers">[No matching headers]</string>
     <string name="apptrace_payload_no_response_headers">No response headers were returned from the server.</string>
     <string name="apptrace_payload_no_request_headers">No request headers were sent with this call.</string>
+    <string name="apptrace_db_details">Details</string>
+    <string name="apptrace_db_pref_search_hint">Search key or value…</string>
 </resources>

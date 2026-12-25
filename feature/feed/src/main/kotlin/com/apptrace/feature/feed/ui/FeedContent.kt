@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
+import com.apptrace.core.ui.common.CommonSelectionBar
 import com.apptrace.core.ui.common.CommonFeedListShimmer
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
@@ -151,64 +152,34 @@ fun FeedContent(
                 .background(color = palette.background),
             verticalArrangement = Arrangement.spacedBy(space = 10.dp),
         ) {
-            CommonTabBar(
-                tabs = chips.map { (_, label, count) ->
-                    CommonTabItem(label = label, count = count)
-                },
-                selectedIndex = state.activeFilter.ordinal,
-                palette = palette,
-                onTabSelected = { ordinal ->
-                    val filter = chips[ordinal].first
-                    val idx = InspectorState.pageIndexFor(filter = filter)
-                    onIntent(InspectorIntent.SelectFeedPage(pageIndex = idx))
-                    scope.launch { pagerState.scrollToPage(page = idx) }
-                },
-            )
+            if (!inSelectionMode) {
+                CommonTabBar(
+                    tabs = chips.map { (_, label, count) ->
+                        CommonTabItem(label = label, count = count)
+                    },
+                    selectedIndex = state.activeFilter.ordinal,
+                    palette = palette,
+                    onTabSelected = { ordinal ->
+                        val filter = chips[ordinal].first
+                        val idx = InspectorState.pageIndexFor(filter = filter)
+                        onIntent(InspectorIntent.SelectFeedPage(pageIndex = idx))
+                        scope.launch { pagerState.scrollToPage(page = idx) }
+                    },
+                )
+            }
 
             if (inSelectionMode) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = palette.surfaceContainerLow)
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                ) {
-                    Text(
-                        text = "${selectedFeedIds.size} selected",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val allIds = currentPageItems.map { it.id }.toSet()
-                        val allSelected = allIds.isNotEmpty() && selectedFeedIds.containsAll(elements = allIds)
-                        TextButton(
-                            onClick = {
-                                selectedFeedIds = if (allSelected) emptySet() else allIds
-                            },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = if (allSelected) "Clear" else "All",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (allSelected) palette.onSurfaceVariant else palette.primary,
-                            )
-                        }
-                        TextButton(
-                            onClick = { showDeleteConfirm = true },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = "Delete",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.error,
-                            )
-                        }
-                    }
-                }
+                val allIds = currentPageItems.map { it.id }.toSet()
+                val allSelected = allIds.isNotEmpty() && selectedFeedIds.containsAll(elements = allIds)
+                CommonSelectionBar(
+                    selectedCount = selectedFeedIds.size,
+                    allSelected = allSelected,
+                    palette = palette,
+                    onToggleSelectAll = {
+                        selectedFeedIds = if (allSelected) emptySet() else allIds
+                    },
+                    onDeleteClick = { showDeleteConfirm = true },
+                )
                 HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
             } else if (state.activeFilter == FeedFilter.HTTP) {
                 FeedMethodFilterRow(
@@ -240,7 +211,7 @@ fun FeedContent(
             val pagedItems = remember(key1 = items, key2 = visibleCount) { items.take(n = visibleCount) }
             val firstItemId = pagedItems.firstOrNull()?.id
             var userScrolledAway by remember(key1 = pageIndex) { mutableStateOf(value = false) }
-            LaunchedEffect(key1 = listState.isScrollInProgress, key2 = listState.firstVisibleItemIndex) {
+            LaunchedEffect(key1 = listState.isScrollInProgress, key2 = remember { derivedStateOf { listState.firstVisibleItemIndex } }) {
                 if (listState.firstVisibleItemIndex == 0) {
                     userScrolledAway = false
                 } else if (listState.isScrollInProgress) {

@@ -42,7 +42,7 @@ dependencyResolutionManagement {
 Add dependencies in your app module:
 
 ```kotlin
-val appTraceVersion = "1.0.3"
+val appTraceVersion = "1.0.4"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -56,7 +56,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.3"
+apptrace = "1.0.4"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -134,7 +134,7 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.3"
+    id("com.apptrace.compose-tracker") version "1.0.4"
 }
 ```
 

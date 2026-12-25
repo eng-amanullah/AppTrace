@@ -51,6 +51,7 @@ import com.apptrace.domain.repository.TraceEventRepository
 import com.apptrace.domain.usecase.createInspectorUseCases
 import com.apptrace.feature.db.ui.DatabaseTab
 import com.apptrace.feature.db.ui.DbTableDetailScreen
+import com.apptrace.feature.db.ui.PreferenceValueDetailScreen
 import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
@@ -62,6 +63,7 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.ui.DeviceStudioScreen
 import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
+import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
 import com.apptrace.feature.inspector.navigation.EventDetailRoute
 import com.apptrace.feature.inspector.navigation.MockEditorRoute
@@ -283,6 +285,17 @@ object AppTrace {
                 DbTableDetailScreen(
                     table = route.table,
                     isPreference = route.isPreference,
+                    palette = palette,
+                    onBack = { onIntent(InspectorIntent.PopRoute) },
+                    onIntent = onIntent,
+                )
+            }
+            register(PreferenceValueDetailRoute::class) { route, _, palette, onIntent ->
+                PreferenceValueDetailScreen(
+                    storeName = route.storeName,
+                    prefKey = route.prefKey,
+                    prefValue = route.prefValue,
+                    valueType = route.valueType,
                     palette = palette,
                     onBack = { onIntent(InspectorIntent.PopRoute) },
                     onIntent = onIntent,

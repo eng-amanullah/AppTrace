@@ -25,6 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.HorizontalDivider
@@ -69,6 +72,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -308,6 +312,18 @@ fun DbTableDetailScreen(
                                 ),
                             )
                         },
+                        onOpenDetails = {
+                            onIntent(
+                                InspectorIntent.PushRoute(
+                                    route = PreferenceValueDetailRoute(
+                                        storeName = table.name,
+                                        prefKey = prefKey,
+                                        prefValue = prefValue,
+                                        valueType = valueType,
+                                    ),
+                                ),
+                            )
+                        },
                     )
                     HorizontalDivider(thickness = 1.dp, color = dividerColor)
                 }
@@ -392,12 +408,13 @@ private fun DbRowAccordionItem(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = "Expanded",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary,
-                    modifier = Modifier.padding(start = 8.dp),
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = stringResource(id = R.string.apptrace_studio_collapse),
+                    tint = palette.primary,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(size = 20.dp),
                 )
             }
 
@@ -547,6 +564,7 @@ private fun PreferenceDetailRow(
     palette: AppTracePalette,
     onToggleExpand: () -> Unit,
     onCopy: () -> Unit,
+    onOpenDetails: () -> Unit,
 ) {
     if (expanded) {
         val jsonState = rememberAsyncJsonState(raw = prefValue)
@@ -591,12 +609,13 @@ private fun PreferenceDetailRow(
                         color = palette.onSurfaceVariant,
                     )
                 }
-                Text(
-                    text = "Expanded",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.primary,
-                    modifier = Modifier.padding(start = 8.dp),
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = stringResource(id = R.string.apptrace_studio_collapse),
+                    tint = palette.primary,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .size(size = 20.dp),
                 )
             }
 
@@ -639,9 +658,30 @@ private fun PreferenceDetailRow(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(space = 8.dp, alignment = Alignment.End),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                if (parsedJson != null || prefValue.length > 200) {
+                    TextButton(
+                        onClick = onOpenDetails,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.OpenInFull,
+                            contentDescription = null,
+                            tint = palette.primary,
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .size(size = 16.dp),
+                        )
+                        Text(
+                            text = stringResource(id = R.string.apptrace_db_details),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.primary,
+                        )
+                    }
+                }
                 TextButton(
                     onClick = onCopy,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
@@ -708,6 +748,14 @@ private fun PreferenceDetailRow(
                     modifier = Modifier.widthIn(max = 160.dp),
                 )
             }
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = stringResource(id = R.string.apptrace_studio_expand),
+                tint = palette.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 6.dp)
+                    .size(size = 18.dp),
+            )
         }
     }
 }

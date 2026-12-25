@@ -42,6 +42,7 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
+import com.apptrace.core.ui.common.CommonSummaryBar
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -180,35 +181,22 @@ fun DatabaseContent(
                             .background(color = palette.surface),
                     ) {
                     item(key = "db_summary_$pageIndex") {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(color = palette.surfaceContainerLow)
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
+                        CommonSummaryBar(
+                            title = if (isPrefs) "SharedPreferences / DataStore" else "Local Database",
+                            subtitle = "${tables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
+                            titleColor = palette.onSurface,
+                            useMonospaceTitle = true,
+                            verticalPadding = 12.dp,
+                            palette = palette,
+                            trailing = {
                                 Text(
-                                    text = if (isPrefs) "SharedPreferences / DataStore" else "Local Database",
-                                    fontFamily = FontFamily.Monospace,
+                                    text = if (isPrefs) "Prefs" else "SQLite",
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = palette.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.primary,
                                 )
-                                Text(
-                                    text = "${tables.size} ${if (isPrefs) "stores" else "tables"} · $totalRows rows",
-                                    fontSize = 12.sp,
-                                    color = palette.onSurfaceVariant,
-                                )
-                            }
-                            Text(
-                                text = if (isPrefs) "Prefs" else "SQLite",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.primary,
-                            )
-                        }
+                            },
+                        )
                         HorizontalDivider(
                             thickness = 1.dp,
                             color = palette.outlineVariant.copy(alpha = 0.6f),

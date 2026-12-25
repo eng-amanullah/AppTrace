@@ -224,6 +224,80 @@ fun CommonScrollJumpControls(
 }
 
 /**
+ * Overload of [CommonScrollJumpControls] for `verticalScroll` containers backed by [ScrollState].
+ */
+@Composable
+fun CommonScrollJumpControls(
+    scrollState: ScrollState,
+    palette: AppTracePalette,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    val canScrollUp by remember(key1 = scrollState) {
+        derivedStateOf { scrollState.value > 0 }
+    }
+    val canScrollDown by remember(key1 = scrollState) {
+        derivedStateOf { scrollState.value < scrollState.maxValue }
+    }
+    if (scrollState.maxValue <= 0) return
+
+    Surface(
+        shape = RoundedCornerShape(size = 20.dp),
+        color = palette.primary,
+        shadowElevation = 4.dp,
+        border = BorderStroke(
+            width = 1.dp,
+            color = palette.onPrimary.copy(alpha = 0.16f),
+        ),
+        modifier = modifier,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(width = 36.dp, height = 34.dp)
+                    .clickable(enabled = canScrollUp) {
+                        scope.launch {
+                            scrollState.scrollTo(value = 0)
+                        }
+                    },
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardDoubleArrowUp,
+                    contentDescription = stringResource(id = R.string.apptrace_studio_logcat_jump_top),
+                    tint = palette.onPrimary.copy(alpha = if (canScrollUp) 1f else 0.32f),
+                    modifier = Modifier.size(size = 18.dp),
+                )
+            }
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = palette.onPrimary.copy(alpha = 0.22f),
+                modifier = Modifier.width(width = 22.dp),
+            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(width = 36.dp, height = 34.dp)
+                    .clickable(enabled = canScrollDown) {
+                        scope.launch {
+                            scrollState.scrollTo(value = scrollState.maxValue)
+                        }
+                    },
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardDoubleArrowDown,
+                    contentDescription = stringResource(id = R.string.apptrace_studio_logcat_jump_bottom),
+                    tint = palette.onPrimary.copy(alpha = if (canScrollDown) 1f else 0.32f),
+                    modifier = Modifier.size(size = 18.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
  * Wraps any scrollable `LazyColumn` / `LazyList` content with a right-edge scrollbar
  * and a dual Jump-to-Top / Jump-to-Bottom pill control when the list is scrollable.
  */

@@ -66,12 +66,11 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.common.CommonEmptyState
+import com.apptrace.core.ui.common.CommonFormatPillRow
 import com.apptrace.core.ui.common.CommonPagedBodyEditor
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
-import com.apptrace.core.ui.components.CommonJsonShimmer
-import com.apptrace.core.ui.components.CommonJsonTreeView
 import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.MockRuleEditorActions
 import com.apptrace.core.ui.components.MockRuleHeaderInput
@@ -89,8 +88,10 @@ import kotlin.math.abs
 
 private enum class MockBodyFormat(val label: String) {
     JSON(label = "JSON"),
-    PLAIN_TEXT(label = "Plain Text"),
-    EMPTY(label = "Empty (204)"),
+    TEXT(label = "Text"),
+    XML(label = "XML"),
+    HTML(label = "HTML"),
+    EMPTY(label = "Empty"),
 }
 
 private fun tryBeautifyJson(raw: String): String? =
@@ -129,7 +130,10 @@ fun MockRuleEditorScreen(
             value = when {
                 initial.isBlank() -> MockBodyFormat.EMPTY
                 initial.startsWith('{') || initial.startsWith('[') -> MockBodyFormat.JSON
-                else -> MockBodyFormat.PLAIN_TEXT
+                initial.startsWith("<!DOCTYPE html", ignoreCase = true) ||
+                    initial.startsWith("<html", ignoreCase = true) -> MockBodyFormat.HTML
+                initial.startsWith('<') -> MockBodyFormat.XML
+                else -> MockBodyFormat.TEXT
             },
         )
     }
@@ -574,7 +578,9 @@ fun MockRuleEditorScreen(
                                         Text(
                                             text = when (bodyFormat) {
                                                 MockBodyFormat.JSON -> "application/json"
-                                                MockBodyFormat.PLAIN_TEXT -> "text/plain"
+                                                MockBodyFormat.TEXT -> "text/plain"
+                                                MockBodyFormat.XML -> "application/xml"
+                                                MockBodyFormat.HTML -> "text/html"
                                                 MockBodyFormat.EMPTY -> "No Content"
                                             },
                                             fontSize = 12.sp,
@@ -599,66 +605,45 @@ fun MockRuleEditorScreen(
                                 }
 
                                 // Format Selector Pills
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    MockBodyFormat.entries.forEach { fmt ->
-                                        val selected = bodyFormat == fmt
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = if (selected) palette.primary else palette.surfaceContainer,
-                                            modifier = Modifier
-                                                .clip(shape = CircleShape)
-                                                .clickable {
-                                                    val previousFormat = bodyFormat
-                                                    if (fmt == MockBodyFormat.EMPTY) {
-                                                        if (previousFormat != MockBodyFormat.EMPTY) {
-                                                            if (state.body.value.isNotBlank()) {
-                                                                lastNonEmptyBody = state.body.value
-                                                            }
-                                                            if (state.status.value.isNotBlank() && state.status.value != "204") {
-                                                                lastNonEmptyStatus =
-                                                                    state.status.value
-                                                            }
-                                                        }
-                                                        state.body.value = ""
-                                                        state.status.value = "204"
-                                                    } else {
-                                                        val restoredBody =
-                                                            if (previousFormat == MockBodyFormat.EMPTY && state.body.value.isBlank()) {
-                                                                if (state.status.value == "204") {
-                                                                    state.status.value =
-                                                                        lastNonEmptyStatus
-                                                                }
-                                                                lastNonEmptyBody
-                                                            } else {
-                                                                state.body.value
-                                                            }
-                                                        state.body.value =
-                                                            if (fmt == MockBodyFormat.JSON) {
-                                                                tryBeautifyJson(raw = restoredBody)
-                                                                    ?: restoredBody.ifBlank { "{}" }
-                                                            } else {
-                                                                restoredBody
-                                                            }
+                                CommonFormatPillRow(
+                                    items = MockBodyFormat.entries,
+                                    selected = bodyFormat,
+                                    labelOf = { it.label },
+                                    palette = palette,
+                                    onSelect = { fmt ->
+                                        val previousFormat = bodyFormat
+                                        if (fmt == MockBodyFormat.EMPTY) {
+                                            if (previousFormat != MockBodyFormat.EMPTY) {
+                                                if (state.body.value.isNotBlank()) {
+                                                    lastNonEmptyBody = state.body.value
+                                                }
+                                                if (state.status.value.isNotBlank() && state.status.value != "204") {
+                                                    lastNonEmptyStatus = state.status.value
+                                                }
+                                            }
+                                            state.body.value = ""
+                                            state.status.value = "204"
+                                        } else {
+                                            val restoredBody =
+                                                if (previousFormat == MockBodyFormat.EMPTY && state.body.value.isBlank()) {
+                                                    if (state.status.value == "204") {
+                                                        state.status.value = lastNonEmptyStatus
                                                     }
-                                                    bodyFormat = fmt
-                                                },
-                                        ) {
-                                            Text(
-                                                text = fmt.label,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = if (selected) palette.onPrimary else palette.onSurfaceVariant,
-                                                modifier = Modifier.padding(
-                                                    horizontal = 12.dp,
-                                                    vertical = 6.dp
-                                                ),
-                                            )
+                                                    lastNonEmptyBody
+                                                } else {
+                                                    state.body.value
+                                                }
+                                            state.body.value =
+                                                if (fmt == MockBodyFormat.JSON) {
+                                                    tryBeautifyJson(raw = restoredBody)
+                                                        ?: restoredBody.ifBlank { "{}" }
+                                                } else {
+                                                    restoredBody
+                                                }
                                         }
-                                    }
-                                }
+                                        bodyFormat = fmt
+                                    },
+                                )
 
                                 // Editable Payload Header + Editor
                                 Column(
@@ -752,7 +737,7 @@ fun MockRuleEditorScreen(
                                         value = state.body.value,
                                         onValueChange = { incoming ->
                                             if (bodyFormat == MockBodyFormat.EMPTY && incoming.isNotEmpty()) {
-                                                bodyFormat = MockBodyFormat.PLAIN_TEXT
+                                                bodyFormat = MockBodyFormat.TEXT
                                             }
                                             state.body.value = incoming
                                             if (incoming.isNotBlank()) {

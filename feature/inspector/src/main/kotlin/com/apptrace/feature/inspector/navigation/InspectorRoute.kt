@@ -26,6 +26,13 @@ data class DbTableDetailRoute(
     val isPreference: Boolean = false,
 ) : InspectorRoute
 
+data class PreferenceValueDetailRoute(
+    val storeName: String,
+    val prefKey: String,
+    val prefValue: String,
+    val valueType: String,
+) : InspectorRoute
+
 data object DeviceStudioRoute : InspectorRoute
 
 data object SecurityPermissionsRoute : InspectorRoute

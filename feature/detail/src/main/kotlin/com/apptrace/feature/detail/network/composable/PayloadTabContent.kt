@@ -31,6 +31,8 @@ import androidx.compose.material.icons.rounded.DataObject
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowUp
 import androidx.compose.material3.HorizontalDivider
@@ -62,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.containsIgnoreCase
@@ -71,6 +74,7 @@ import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.common.CommonScrollJumpControls
 import com.apptrace.core.ui.common.verticalLazyScrollbar
+import com.apptrace.core.ui.common.verticalScrollScrollbar
 import com.apptrace.core.ui.common.verticalScrollScrollbar
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -151,12 +155,14 @@ fun PayloadTabScreen(
                 }
             }
         }
+        val hasBody = !body.isNullOrBlank() || isHydratingBody
         MinimalHeadersSection(
             label = label,
             headers = headers,
             searchQuery = searchQuery,
-            collapsible = isResponse,
-            defaultExpanded = !isResponse,
+            collapsible = true,
+            defaultExpanded = !hasBody,
+            maxExpandedHeight = if (hasBody) 240.dp else 420.dp,
             palette = palette,
             onCopySingle = { k, v ->
                 onIntent(InspectorIntent.CopyText(label = k, text = v))
@@ -250,8 +256,8 @@ fun LazyListScope.payloadTabContent(
             label = label,
             headers = headers,
             searchQuery = searchQuery,
-            collapsible = isResponse,
-            defaultExpanded = !isResponse,
+            collapsible = true,
+            defaultExpanded = body.isNullOrBlank(),
             palette = palette,
             onCopySingle = { k, v ->
                 onIntent(InspectorIntent.CopyText(label = k, text = v))
@@ -287,8 +293,9 @@ private fun MinimalHeadersSection(
     defaultExpanded: Boolean,
     palette: AppTracePalette,
     onCopySingle: (String, String) -> Unit,
+    maxExpandedHeight: Dp? = null,
 ) {
-    var expanded by remember(key1 = label) {
+    var expanded by remember(key1 = label, key2 = defaultExpanded) {
         mutableStateOf(value = defaultExpanded)
     }
     val expandedKeys = remember(key1 = label) {
@@ -325,17 +332,34 @@ private fun MinimalHeadersSection(
                 fontWeight = FontWeight.SemiBold,
                 color = if (collapsible && !isEmptyHeaders) palette.onSurface else palette.onSurfaceVariant,
             )
-            Text(
-                text = when {
-                    isEmptyHeaders && collapsible -> stringResource(id = R.string.apptrace_payload_headers_none_returned)
-                    isEmptyHeaders -> stringResource(id = R.string.apptrace_payload_headers_none_attached)
-                    collapsible && expanded -> stringResource(id = R.string.apptrace_payload_headers_tap_collapse)
-                    collapsible -> stringResource(id = R.string.apptrace_payload_headers_tap_expand)
-                    else -> stringResource(id = R.string.apptrace_payload_headers_long_press_copy)
-                },
-                fontSize = 12.sp,
-                color = if (collapsible && !isEmptyHeaders) palette.primary else palette.onSurfaceVariant,
-            )
+            if (collapsible && !isEmptyHeaders) {
+                Icon(
+                    imageVector = if (expanded) {
+                        Icons.Rounded.KeyboardArrowUp
+                    } else {
+                        Icons.Rounded.KeyboardArrowDown
+                    },
+                    contentDescription = stringResource(
+                        id = if (expanded) {
+                            R.string.apptrace_payload_headers_tap_collapse
+                        } else {
+                            R.string.apptrace_payload_headers_tap_expand
+                        },
+                    ),
+                    tint = palette.primary,
+                    modifier = Modifier.size(size = 20.dp),
+                )
+            } else {
+                Text(
+                    text = when {
+                        isEmptyHeaders && collapsible -> stringResource(id = R.string.apptrace_payload_headers_none_returned)
+                        isEmptyHeaders -> stringResource(id = R.string.apptrace_payload_headers_none_attached)
+                        else -> stringResource(id = R.string.apptrace_payload_headers_long_press_copy)
+                    },
+                    fontSize = 12.sp,
+                    color = palette.onSurfaceVariant,
+                )
+            }
         }
 
         HorizontalDivider(
@@ -379,7 +403,21 @@ private fun MinimalHeadersSection(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 } else {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                    val headerScrollState = rememberScrollState()
+                    val listModifier = if (maxExpandedHeight != null) {
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = maxExpandedHeight)
+                            .verticalScrollScrollbar(
+                                state = headerScrollState,
+                                color = palette.primary,
+                            )
+                            .verticalScroll(state = headerScrollState)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = listModifier) {
                     filtered.forEachIndexed { idx, (k, v) ->
                         if (idx > 0) {
                             HorizontalDivider(
@@ -425,10 +463,7 @@ private fun MinimalHeadersSection(
                                             text = if (isRowExpanded) "Collapse" else "Show full",
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = palette.primary,
-                                            modifier = Modifier.clickable {
-                                                expandedKeys[k] = !isRowExpanded
-                                            },
+                                            color = palette.primary
                                         )
                                     }
                                 }
@@ -470,6 +505,16 @@ private fun MinimalHeadersSection(
                                 )
                             }
                             }
+                        }
+                    }
+                        if (maxExpandedHeight != null) {
+                            CommonScrollJumpControls(
+                                scrollState = headerScrollState,
+                                palette = palette,
+                                modifier = Modifier
+                                    .align(alignment = Alignment.CenterEnd)
+                                    .padding(end = 10.dp),
+                            )
                         }
                     }
                 }

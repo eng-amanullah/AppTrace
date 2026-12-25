@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -58,6 +60,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.ui.common.CommonFormatPillRow
 import com.apptrace.core.ui.common.CommonPagedBodyEditor
 import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.components.rememberAsyncJsonState
@@ -117,6 +120,25 @@ fun DetailMockTabContent(
             ?: log.responseBody?.takeIf { it.isNotBlank() }
             ?: "{}"
         mutableStateOf(value = raw)
+    }
+    var bodyFormat by remember(key1 = ruleId) {
+        val initial = bodyText.trimStart()
+        mutableStateOf(
+            value = when {
+                initial.isBlank() -> DetailMockBodyFormat.EMPTY
+                initial.startsWith('{') || initial.startsWith('[') -> DetailMockBodyFormat.JSON
+                initial.startsWith("<!DOCTYPE html", ignoreCase = true) ||
+                    initial.startsWith("<html", ignoreCase = true) -> DetailMockBodyFormat.HTML
+                initial.startsWith('<') -> DetailMockBodyFormat.XML
+                else -> DetailMockBodyFormat.TEXT
+            },
+        )
+    }
+    var lastNonEmptyBody by remember(key1 = ruleId) {
+        mutableStateOf(value = bodyText)
+    }
+    var lastNonEmptyStatus by remember(key1 = ruleId) {
+        mutableStateOf(value = statusText.takeIf { it != "204" } ?: "200")
     }
     // Prefill with the lazily hydrated response body once it finishes loading from disk.
     LaunchedEffect(key1 = ruleId, key2 = log.responseBody?.length) {
@@ -586,23 +608,29 @@ fun DetailMockTabContent(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "Mock JSON Body",
+                            text = when (bodyFormat) {
+                                DetailMockBodyFormat.JSON -> "application/json"
+                                DetailMockBodyFormat.TEXT -> "text/plain"
+                                DetailMockBodyFormat.XML -> "application/xml"
+                                DetailMockBodyFormat.HTML -> "text/html"
+                                DetailMockBodyFormat.EMPTY -> "No Content"
+                            },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = palette.onSurfaceVariant,
+                            color = palette.onSurface,
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val formattedBody = remember(key1 = bodyText) {
-                                if (!isLargeMockBody && bodyText.isNotBlank()) {
+                                if (bodyFormat == DetailMockBodyFormat.JSON && !isLargeMockBody && bodyText.isNotBlank()) {
                                     formatPrettyJsonOrRaw(raw = bodyText).takeIf { it != bodyText }
                                 } else {
                                     null
                                 }
                             }
-                            if (parsedBodyJson != null && !isLargeMockBody) {
+                            if (bodyFormat == DetailMockBodyFormat.JSON && parsedBodyJson != null && !isLargeMockBody) {
                                 val canFormat = formattedBody != null
                                 Text(
                                     text = "Format",
@@ -626,9 +654,53 @@ fun DetailMockTabContent(
                         }
                     }
 
+                    CommonFormatPillRow(
+                        items = DetailMockBodyFormat.entries,
+                        selected = bodyFormat,
+                        labelOf = { it.label },
+                        palette = palette,
+                        onSelect = { fmt ->
+                            val previousFormat = bodyFormat
+                            if (fmt == DetailMockBodyFormat.EMPTY) {
+                                if (previousFormat != DetailMockBodyFormat.EMPTY) {
+                                    if (bodyText.isNotBlank()) {
+                                        lastNonEmptyBody = bodyText
+                                    }
+                                    if (statusText.isNotBlank() && statusText != "204") {
+                                        lastNonEmptyStatus = statusText
+                                    }
+                                }
+                                bodyText = ""
+                                statusText = "204"
+                            } else {
+                                val restoredBody =
+                                    if (previousFormat == DetailMockBodyFormat.EMPTY && bodyText.isBlank()) {
+                                        if (statusText == "204") {
+                                            statusText = lastNonEmptyStatus
+                                        }
+                                        lastNonEmptyBody
+                                    } else {
+                                        bodyText
+                                    }
+                                bodyText = if (fmt == DetailMockBodyFormat.JSON && restoredBody.length <= 50_000) {
+                                    formatPrettyJsonOrRaw(raw = restoredBody)
+                                        .ifBlank { "{}" }
+                                } else {
+                                    restoredBody
+                                }
+                            }
+                            bodyFormat = fmt
+                        },
+                    )
+
                     CommonPagedBodyEditor(
                         value = bodyText,
-                        onValueChange = { incoming -> bodyText = incoming },
+                        onValueChange = { incoming ->
+                            if (bodyFormat == DetailMockBodyFormat.EMPTY && incoming.isNotEmpty()) {
+                                bodyFormat = DetailMockBodyFormat.TEXT
+                            }
+                            bodyText = incoming
+                        },
                         palette = palette,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -639,6 +711,14 @@ fun DetailMockTabContent(
             }
         }
     }
+}
+
+private enum class DetailMockBodyFormat(val label: String) {
+    JSON(label = "JSON"),
+    TEXT(label = "Text"),
+    XML(label = "XML"),
+    HTML(label = "HTML"),
+    EMPTY(label = "Empty"),
 }
 
 private fun formatPrettyJsonOrRaw(raw: String): String {

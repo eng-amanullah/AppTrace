@@ -56,6 +56,8 @@ import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
+import com.apptrace.core.ui.common.CommonSelectionBar
+import com.apptrace.core.ui.common.CommonSummaryBar
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.findConflictingActiveMocks
@@ -135,95 +137,54 @@ fun MocksContent(
         ) {
         item(key = "mock_summary_bar") {
             if (inSelectionMode) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = palette.surfaceContainerLow)
-                        .padding(horizontal = 16.dp)
-                        .height(height = 42.dp),
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.apptrace_mock_selected_count, selectedRuleIds.size),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val activeGroupIds = groupedRules
-                            .filter { group -> group.any { it.id in selectedRuleIds } }
-                            .flatten()
-                            .map { it.id }
-                            .toSet()
-                        val allSelected = activeGroupIds.isNotEmpty() && selectedRuleIds.containsAll(elements = activeGroupIds)
+                val activeGroupIds = groupedRules
+                    .filter { group -> group.any { it.id in selectedRuleIds } }
+                    .flatten()
+                    .map { it.id }
+                    .toSet()
+                val allSelected = activeGroupIds.isNotEmpty() && selectedRuleIds.containsAll(elements = activeGroupIds)
+                CommonSelectionBar(
+                    selectedCount = selectedRuleIds.size,
+                    allSelected = allSelected,
+                    palette = palette,
+                    onToggleSelectAll = {
+                        selectedRuleIds = if (allSelected) emptySet() else activeGroupIds
+                    },
+                    onDeleteClick = { showDeleteConfirm = true },
+                )
+            } else {
+                CommonSummaryBar(
+                    title = stringResource(
+                        id = R.string.apptrace_mock_active_summary,
+                        activeCount,
+                        mockRules.size,
+                    ),
+                    palette = palette,
+                    verticalPadding = 0.dp,
+                    trailing = {
                         TextButton(
                             onClick = {
-                                selectedRuleIds = if (allSelected) emptySet() else activeGroupIds
+                                onIntent(InspectorIntent.PushRoute(MockEditorRoute()))
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier
+                                    .padding(end = 4.dp)
+                                    .size(size = 16.dp),
+                            )
                             Text(
-                                text = if (allSelected) "Clear" else "All",
+                                text = stringResource(id = R.string.apptrace_new_rule),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (allSelected) palette.onSurfaceVariant else palette.primary,
+                                color = palette.primary,
                             )
                         }
-                        TextButton(
-                            onClick = { showDeleteConfirm = true },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = stringResource(id = R.string.apptrace_studio_delete),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.error,
-                            )
-                        }
-                    }
-                }
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = palette.surfaceContainerLow)
-                        .padding(horizontal = 16.dp),
-                ) {
-                    Text(
-                        text = stringResource(
-                            id = R.string.apptrace_mock_active_summary,
-                            activeCount,
-                            mockRules.size,
-                        ),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = palette.onSurfaceVariant,
-                    )
-                    TextButton(
-                        onClick = {
-                            onIntent(InspectorIntent.PushRoute(MockEditorRoute()))
-                        },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = null,
-                            tint = palette.primary,
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .size(size = 16.dp),
-                        )
-                        Text(
-                            text = stringResource(id = R.string.apptrace_new_rule),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.primary,
-                        )
-                    }
-                }
+                    },
+                )
             }
             HorizontalDivider(
                 thickness = 1.dp,
