@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,12 +54,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.CommonSearchField
-import com.apptrace.core.ui.components.CommonJsonModeToggle
+import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.components.CommonJsonTreeView
-import com.apptrace.core.ui.components.parseCommonJsonIfValid
+import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -102,6 +105,11 @@ fun DbTableDetailScreen(
 ) {
     var searchVisible by remember { mutableStateOf(value = false) }
     var searchQuery by remember { mutableStateOf(value = "") }
+    LaunchedEffect(key1 = searchVisible) {
+        if (!searchVisible && searchQuery.isNotEmpty()) {
+            searchQuery = ""
+        }
+    }
     var expandedIndex by remember(key1 = table.name) { mutableIntStateOf(value = 0) }
     var visibleCount by remember(key1 = table.name) {
         mutableIntStateOf(value = AppTraceConstants.DEFAULT_PAGE_SIZE)
@@ -191,9 +199,9 @@ fun DbTableDetailScreen(
                 ) {
                     Text(
                         text = if (isPreference) {
-                            "Tap any key to expand or copy value"
+                            stringResource(id = R.string.apptrace_db_tap_key_hint)
                         } else {
-                            "Tap any row to expand or copy"
+                            stringResource(id = R.string.apptrace_db_tap_row_hint)
                         },
                         fontFamily = FontFamily.Default,
                         fontSize = 12.sp,
@@ -261,13 +269,17 @@ fun DbTableDetailScreen(
                 )
             }
         } else {
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(bottom = 24.dp),
+        CommonScrollJumpBox(
+            listState = listState,
+            palette = palette,
             modifier = Modifier
-                .fillMaxSize()
                 .background(color = palette.surface)
                 .padding(paddingValues = innerPadding),
+        ) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(all = 0.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
             if (isPreference) {
                 itemsIndexed(
@@ -326,6 +338,7 @@ fun DbTableDetailScreen(
                     HorizontalDivider(thickness = 1.dp, color = dividerColor)
                 }
             }
+        }
         }
         }
     }
@@ -536,9 +549,8 @@ private fun PreferenceDetailRow(
     onCopy: () -> Unit,
 ) {
     if (expanded) {
-        val parsedJson = remember(key1 = prefValue) {
-            parseCommonJsonIfValid(raw = prefValue)
-        }
+        val jsonState = rememberAsyncJsonState(raw = prefValue)
+        val parsedJson = jsonState.parsed
         var showTree by remember(key1 = prefKey, key2 = prefValue) {
             mutableStateOf(value = true)
         }
@@ -571,30 +583,21 @@ private fun PreferenceDetailRow(
                     )
                     Text(
                         text = if (parsedJson != null) {
-                            "$valueType (JSON) • ${prefValue.length} chars"
+                            stringResource(id = R.string.apptrace_db_pref_json_meta, valueType, prefValue.length)
                         } else {
-                            "$valueType • ${prefValue.length} chars"
+                            stringResource(id = R.string.apptrace_db_pref_meta, valueType, prefValue.length)
                         },
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
                     )
                 }
-                if (parsedJson != null) {
-                    CommonJsonModeToggle(
-                        showTree = showTree,
-                        palette = palette,
-                        onSelectTree = { showTree = it },
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                } else {
-                    Text(
-                        text = "Expanded",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
+                Text(
+                    text = "Expanded",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.primary,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
             }
 
             Surface(
@@ -611,16 +614,20 @@ private fun PreferenceDetailRow(
                         .verticalScroll(state = rememberScrollState())
                         .padding(all = 8.dp),
                 ) {
-                    if (parsedJson != null && showTree) {
-                        CommonJsonTreeView(
-                            element = parsedJson,
-                            collapsedNodes = collapsedNodes,
-                            palette = palette,
-                        )
+                    if (jsonState.isLoading) {
+                        CommonJsonShimmer(palette = palette, lineCount = 5)
+                    } else if (parsedJson != null) {
+                        SelectionContainer {
+                            CommonJsonTreeView(
+                                element = parsedJson,
+                                collapsedNodes = collapsedNodes,
+                                palette = palette,
+                            )
+                        }
                     } else {
                         SelectionContainer {
                             Text(
-                                text = prefValue.ifEmpty { "(empty)" },
+                                text = prefValue.ifEmpty { stringResource(id = R.string.apptrace_db_empty_value) },
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 12.sp,
                                 color = palette.onSurface,

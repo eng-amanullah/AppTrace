@@ -41,6 +41,7 @@ fun CommonSearchField(
 
     if (autoFocus) {
         LaunchedEffect(key1 = Unit) {
+            kotlinx.coroutines.yield()
             focusRequester.requestFocus()
             keyboardController?.show()
         }

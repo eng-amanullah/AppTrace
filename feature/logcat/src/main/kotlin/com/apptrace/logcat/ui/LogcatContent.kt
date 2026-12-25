@@ -39,12 +39,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonScrollJumpControls
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonTabBar
@@ -95,10 +98,10 @@ fun LogcatScreen(
 
     if (showClearConfirm) {
         DeleteConfirmBottomSheet(
-            title = "Clear Logcat?",
-            message = "This will remove all ${entries.size} captured Logcat entries from the viewer.",
+            title = stringResource(id = R.string.apptrace_studio_logcat_clear_title),
+            message = stringResource(id = R.string.apptrace_studio_logcat_clear_message, entries.size),
             palette = palette,
-            confirmLabel = "Clear",
+            confirmLabel = stringResource(id = R.string.apptrace_studio_clear),
             onConfirm = {
                 showClearConfirm = false
                 LogcatBuffer.clear()
@@ -141,7 +144,7 @@ fun LogcatContent(
             selectedIndex = pagerState.currentPage,
             palette = palette,
             onTabSelected = { index ->
-                coroutineScope.launch { pagerState.animateScrollToPage(page = index) }
+                coroutineScope.launch { pagerState.scrollToPage(page = index) }
             },
         )
 
@@ -149,7 +152,7 @@ fun LogcatContent(
             CommonSearchField(
                 value = searchQuery,
                 onValueChange = { query -> searchQuery = query },
-                placeholder = "Filter by tag or message...",
+                placeholder = stringResource(id = R.string.apptrace_studio_logcat_search_hint),
                 palette = palette,
                 autoFocus = true,
                 modifier = Modifier
@@ -180,6 +183,7 @@ fun LogcatContent(
 
         HorizontalPager(
             state = pagerState,
+            beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(weight = 1f),
@@ -229,13 +233,13 @@ fun LogcatContent(
                         .padding(all = 24.dp),
                 ) {
                     val emptySubtitle = if (packageName.isNotBlank()) {
-                        "Logs from $packageName will appear here live."
+                        stringResource(id = R.string.apptrace_studio_logcat_empty_pkg, packageName)
                     } else {
-                        "Logs printed by this app (Log.d / i / w / e) will appear here live."
+                        stringResource(id = R.string.apptrace_studio_logcat_empty_default)
                     }
                     CommonEmptyState(
                         icon = Icons.Rounded.Terminal,
-                        title = "No Logcat Entries",
+                        title = stringResource(id = R.string.apptrace_studio_logcat_empty_title),
                         subtitle = emptySubtitle,
                         palette = palette,
                         modifier = Modifier.fillMaxWidth(),
@@ -252,7 +256,7 @@ fun LogcatContent(
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
-                        contentPadding = PaddingValues(bottom = 72.dp),
+                        contentPadding = PaddingValues(all = 0.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         itemsIndexed(
@@ -278,36 +282,13 @@ fun LogcatContent(
                         }
                     }
 
-                    if (canJump) {
-                        SmallFloatingActionButton(
-                            onClick = {
-                                coroutineScope.launch {
-                                    val target = if (scrolledDown) {
-                                        0
-                                    } else {
-                                        pagedEntries.lastIndex.coerceAtLeast(minimumValue = 0)
-                                    }
-                                    listState.animateScrollToItem(index = target)
-                                }
-                            },
-                            containerColor = palette.primary,
-                            contentColor = palette.onPrimary,
-                            shape = CircleShape,
-                            modifier = Modifier
-                                .align(alignment = Alignment.BottomEnd)
-                                .padding(all = 16.dp),
-                        ) {
-                            Icon(
-                                imageVector = if (scrolledDown) {
-                                    Icons.Rounded.KeyboardDoubleArrowUp
-                                } else {
-                                    Icons.Rounded.KeyboardDoubleArrowDown
-                                },
-                                contentDescription = if (scrolledDown) "Jump to latest" else "Jump to bottom",
-                                modifier = Modifier.size(size = 20.dp),
-                            )
-                        }
-                    }
+                    CommonScrollJumpControls(
+                        listState = listState,
+                        palette = palette,
+                        modifier = Modifier
+                            .align(alignment = Alignment.CenterEnd)
+                            .padding(end = 12.dp),
+                    )
                 }
             }
         }

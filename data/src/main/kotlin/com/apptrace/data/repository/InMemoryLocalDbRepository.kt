@@ -2,35 +2,63 @@ package com.apptrace.data.repository
 
 import com.apptrace.domain.model.DbTable
 import com.apptrace.domain.repository.LocalDbRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
  * Thread-safe implementation of [LocalDbRepository].
  * Call [attachPersistence] to retain registered DB snapshots across crashes and restarts.
+ * Disk I/O runs asynchronously on [Dispatchers.IO] so startup and UI stay responsive.
  */
 class InMemoryLocalDbRepository(
     private var storageFile: File? = null,
 ) : LocalDbRepository {
+    private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
+    private var persistJob: Job? = null
     private val _tables = MutableStateFlow<List<DbTable>>(emptyList())
     override val tables: StateFlow<List<DbTable>> = _tables.asStateFlow()
+    private val _isLoaded = MutableStateFlow(storageFile == null)
+    override val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
         storageFile?.let { file ->
-            val saved = AppTraceJsonStore.readList(file, DbTable.serializer())
-            if (saved.isNotEmpty()) _tables.value = saved
+            ioScope.launch {
+                try {
+                    val saved = AppTraceJsonStore.readList(file, DbTable.serializer())
+                    if (saved.isNotEmpty()) {
+                        _tables.update { current ->
+                            (current + saved).distinctBy { it.name }
+                        }
+                    }
+                } finally {
+                    _isLoaded.value = true
+                }
+            }
         }
     }
 
     fun attachPersistence(file: File) {
         storageFile = file
-        val saved = AppTraceJsonStore.readList(file, DbTable.serializer())
-        if (saved.isNotEmpty()) {
-            _tables.update { current ->
-                (current + saved).distinctBy { it.name }
+        _isLoaded.value = false
+        ioScope.launch {
+            try {
+                val saved = AppTraceJsonStore.readList(file, DbTable.serializer())
+                if (saved.isNotEmpty()) {
+                    _tables.update { current ->
+                        (current + saved).distinctBy { it.name }
+                    }
+                }
+            } finally {
+                _isLoaded.value = true
             }
         }
     }
@@ -79,6 +107,11 @@ class InMemoryLocalDbRepository(
     }
 
     private fun persist(snapshot: List<DbTable>) {
-        storageFile?.let { AppTraceJsonStore.writeList(it, DbTable.serializer(), snapshot) }
+        val file = storageFile ?: return
+        persistJob?.cancel()
+        persistJob = ioScope.launch {
+            delay(timeMillis = 200L)
+            AppTraceJsonStore.writeList(file, DbTable.serializer(), snapshot)
+        }
     }
 }

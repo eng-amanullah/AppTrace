@@ -44,9 +44,13 @@ fun String.normalizeKey(): String =
 
 /** Counts non-overlapping case-insensitive literal occurrences of [query]. */
 fun String.countMatchesIgnoreCase(query: String): Int {
-    if (query.isBlank()) return 0
-    return Regex(
-        pattern = Regex.escape(literal = query),
-        options = setOf(element = RegexOption.IGNORE_CASE),
-    ).findAll(input = this).count()
+    if (query.isBlank() || isEmpty()) return 0
+    val step = query.length
+    var count = 0
+    var idx = indexOf(string = query, startIndex = 0, ignoreCase = true)
+    while (idx >= 0) {
+        count++
+        idx = indexOf(string = query, startIndex = idx + step, ignoreCase = true)
+    }
+    return count
 }

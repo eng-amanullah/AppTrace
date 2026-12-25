@@ -1,6 +1,5 @@
 package com.apptrace.feature.mock.contract
 
-import com.apptrace.domain.model.MockRule
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 /**

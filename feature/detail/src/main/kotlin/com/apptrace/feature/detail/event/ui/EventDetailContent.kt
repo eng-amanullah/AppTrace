@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -55,11 +57,12 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScaffold
-import com.apptrace.core.ui.common.HeaderUnderlineTabBar
+import com.apptrace.core.ui.common.CommonScrollJumpBox
+import com.apptrace.core.ui.common.CommonTabBar
+import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
-import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -139,7 +142,6 @@ fun EventDetailContent(
     event: TraceEvent,
     state: EventDetailState,
     initialTabIndex: Int = 0,
-    interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
     palette: AppTracePalette,
     onTabChanged: (Int) -> Unit = {},
     onEvent: (EventDetailEvent) -> Unit,
@@ -157,7 +159,7 @@ fun EventDetailContent(
     val tabs = listOf(
         stringResource(id = R.string.apptrace_detail_summary),
         stringResource(id = R.string.apptrace_detail_stack_trace),
-        "Threads",
+        stringResource(id = R.string.apptrace_detail_threads),
     )
     val typeLabel = when (event.type) {
         TraceEventType.ANR -> "ANR (Application Not Responding)"
@@ -247,18 +249,19 @@ fun EventDetailContent(
             }
         },
         headerBottomContent = {
-            HeaderUnderlineTabBar(
-                tabs = tabs,
+            CommonTabBar(
+                tabs = tabs.map { label -> CommonTabItem(label = label) },
                 selectedIndex = pagerState.currentPage,
                 palette = palette,
                 onTabSelected = { index ->
-                    scope.launch { pagerState.animateScrollToPage(page = index) }
+                    scope.launch { pagerState.scrollToPage(page = index) }
                 },
             )
         },
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
+            beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
             modifier = Modifier
                 .fillMaxSize()
                 .background(color = palette.surface)
@@ -266,11 +269,15 @@ fun EventDetailContent(
         ) { page ->
             when (page) {
                 // SUMMARY TAB
-                0 -> LazyColumn(
-                    contentPadding = PaddingValues(all = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(space = 16.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
+                0 -> {
+                    val summaryListState = rememberLazyListState()
+                    CommonScrollJumpBox(listState = summaryListState, palette = palette) {
+                        LazyColumn(
+                            state = summaryListState,
+                            contentPadding = PaddingValues(all = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(space = 16.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
                     item(key = "event_summary_grid") {
                         Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
                             SummaryGridRow(
@@ -356,11 +363,11 @@ fun EventDetailContent(
                                     } else {
                                         typeColor
                                     },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(state = rememberScrollState()),
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
+                        }
+                    }
                         }
                     }
                 }
@@ -368,11 +375,14 @@ fun EventDetailContent(
                 // STACK TRACE TAB (HTML 23)
                 1 -> {
                     val displayedLines = if (appFramesOnly) appStackLines else allStackLines
-                    LazyColumn(
-                        contentPadding = PaddingValues(all = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(space = 12.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
+                    val stackListState = rememberLazyListState()
+                    CommonScrollJumpBox(listState = stackListState, palette = palette) {
+                        LazyColumn(
+                            state = stackListState,
+                            contentPadding = PaddingValues(all = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
                         item(key = "stack_toolbar") {
                             Column(verticalArrangement = Arrangement.spacedBy(space = 10.dp)) {
                                 Row(
@@ -483,7 +493,6 @@ fun EventDetailContent(
                                             verticalArrangement = Arrangement.spacedBy(space = 2.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .horizontalScroll(state = rememberScrollState())
                                                 .padding(all = 12.dp),
                                         ) {
                                             displayedLines.forEach { line ->
@@ -550,6 +559,7 @@ fun EventDetailContent(
                             }
                         }
                     }
+                    }
                 }
 
                 // THREADS TAB (HTML 24)
@@ -564,10 +574,13 @@ fun EventDetailContent(
                     }
                     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
 
-                    LazyColumn(
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
+                    val threadsListState = rememberLazyListState()
+                    CommonScrollJumpBox(listState = threadsListState, palette = palette) {
+                        LazyColumn(
+                            state = threadsListState,
+                            contentPadding = PaddingValues(all = 0.dp),
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
                         item(key = "threads_header") {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(space = 8.dp),
@@ -634,15 +647,19 @@ fun EventDetailContent(
                                             palette.surface
                                         },
                                     )
-                                    .clickable {
-                                        expandedThreadId = if (isExpanded) -1L else thread.id
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            expandedThreadId = if (isExpanded) -1L else thread.id
+                                        }
+                                        .padding(
+                                            horizontal = 16.dp,
+                                            vertical = 12.dp
+                                        ),
                                 ) {
                                     Column(
                                         verticalArrangement = Arrangement.spacedBy(space = 2.dp),
@@ -682,13 +699,18 @@ fun EventDetailContent(
                                         shape = RoundedCornerShape(size = 8.dp),
                                         color = palette.surface,
                                         border = BorderStroke(width = 1.dp, color = dividerColor),
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(
+                                                start = 16.dp,
+                                                end = 16.dp,
+                                                bottom = 12.dp
+                                            ),
                                     ) {
                                         Column(
                                             verticalArrangement = Arrangement.spacedBy(space = 2.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .horizontalScroll(state = rememberScrollState())
                                                 .padding(all = 8.dp),
                                         ) {
                                             thread.frames.forEach { frame ->
@@ -710,6 +732,7 @@ fun EventDetailContent(
                             }
                             HorizontalDivider(thickness = 1.dp, color = dividerColor)
                         }
+                    }
                     }
                 }
             }

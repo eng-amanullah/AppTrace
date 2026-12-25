@@ -129,7 +129,7 @@ fun CommonScaffold(
                                             text = subtitle,
                                             fontSize = 12.sp,
                                             color = headerSubFg,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }

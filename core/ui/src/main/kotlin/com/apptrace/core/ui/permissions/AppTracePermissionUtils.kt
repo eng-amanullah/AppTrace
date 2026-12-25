@@ -106,6 +106,7 @@ object AppTracePermissionUtils {
         subtitle: String,
         fallbackError: String,
         onSuccess: () -> Unit,
+        onCancel: () -> Unit = {},
         onError: (String) -> Unit = {},
     ) {
         val activity = context.findFragmentActivity()
@@ -130,6 +131,7 @@ object AppTracePermissionUtils {
                         errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
                         errorCode == BiometricPrompt.ERROR_CANCELED
                     ) {
+                        onCancel()
                         return
                     }
                     onError(errString.toString())

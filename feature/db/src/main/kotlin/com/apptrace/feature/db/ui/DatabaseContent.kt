@@ -41,12 +41,12 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
-import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
@@ -54,6 +54,7 @@ import com.apptrace.feature.db.contract.DatabaseEvent
 import com.apptrace.feature.db.contract.DatabaseState
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
+import com.apptrace.core.ui.common.CommonCardListShimmer
 import kotlinx.coroutines.launch
 
 /**
@@ -65,9 +66,9 @@ fun DatabaseContent(
     localDbTables: List<DbTable>,
     preferenceTables: List<DbTable>,
     initialTabIndex: Int = 0,
-    interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
     dbSearch: String,
     revealedTables: Set<String>,
+    isLoading: Boolean = false,
     uiState: DatabaseState,
     palette: AppTracePalette,
     filterRows: (DbTable, String) -> List<Map<String, String?>>,
@@ -100,12 +101,13 @@ fun DatabaseContent(
             selectedIndex = categoryPagerState.currentPage,
             palette = palette,
             onTabSelected = { index ->
-                scope.launch { categoryPagerState.animateScrollToPage(page = index) }
+                scope.launch { categoryPagerState.scrollToPage(page = index) }
             },
         )
 
         HorizontalPager(
             state = categoryPagerState,
+            beyondViewportPageCount = (categoryPagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(weight = 1f),
@@ -113,7 +115,9 @@ fun DatabaseContent(
             val isPrefs = pageIndex == 1
             val tables = if (isPrefs) preferenceTables else localDbTables
 
-            if (tables.isEmpty()) {
+            if (tables.isEmpty() && isLoading) {
+                CommonCardListShimmer(palette = palette)
+            } else if (tables.isEmpty()) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
@@ -167,13 +171,14 @@ fun DatabaseContent(
                         visibleCount += AppTraceConstants.DEFAULT_PAGE_SIZE
                     }
                 }
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(color = palette.surface),
-                ) {
+                CommonScrollJumpBox(listState = listState, palette = palette) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(all = 0.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(color = palette.surface),
+                    ) {
                     item(key = "db_summary_$pageIndex") {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -268,6 +273,7 @@ fun DatabaseContent(
                             color = palette.outlineVariant.copy(alpha = 0.6f),
                         )
                     }
+                }
                 }
             }
         }

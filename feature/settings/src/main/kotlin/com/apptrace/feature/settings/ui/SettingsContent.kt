@@ -19,9 +19,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -39,7 +42,6 @@ import com.apptrace.core.ui.extensions.labelResId
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
-import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceSettings
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleSize
@@ -217,6 +219,12 @@ fun SettingsContent(
                     },
                 )
 
+                val context = LocalContext.current
+                val isInBubble = remember(key1 = context) {
+                    generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+                        .any { it.javaClass.simpleName == "AppTraceBubbleActivity" }
+                }
+                if (!isInBubble) {
                 SettingsSwitchRow(
                     title = stringResource(id = R.string.apptrace_settings_bubble),
                     subtitle = "Display over other apps (SYSTEM_ALERT_WINDOW)",
@@ -278,6 +286,7 @@ fun SettingsContent(
                             color = palette.onSurfaceVariant,
                         )
                     }
+                }
                 }
             }
             HorizontalDivider(thickness = 1.dp, color = dividerColor)
@@ -846,7 +855,6 @@ private fun SettingsContentDarkPreview() {
                 floatingBubbleEnabled = true,
                 biometricLockEnabled = true,
                 biometricGracePeriodSeconds = 300,
-                interfaceMode = AppTraceInterfaceMode.APPTRACE,
             ),
             uiState = SettingsState(notifGranted = true, overlayGranted = true),
             palette = LocalAppTracePalette.current,

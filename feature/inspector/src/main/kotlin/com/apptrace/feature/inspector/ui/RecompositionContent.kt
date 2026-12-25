@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +39,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
@@ -78,10 +82,10 @@ fun RecompositionScreen(
 
     if (showClearConfirm) {
         DeleteConfirmBottomSheet(
-            title = "Clear recompositions?",
-            message = "This will reset recomposition counts for all ${entries.size} tracked composables.",
+            title = stringResource(id = R.string.apptrace_studio_recomp_clear_title),
+            message = stringResource(id = R.string.apptrace_studio_recomp_clear_message, entries.size),
             palette = palette,
-            confirmLabel = "Clear",
+            confirmLabel = stringResource(id = R.string.apptrace_studio_clear),
             onConfirm = {
                 showClearConfirm = false
                 RecompositionTracker.clear()
@@ -123,7 +127,7 @@ fun RecompositionContent(
             selectedIndex = pagerState.currentPage,
             palette = palette,
             onTabSelected = { index ->
-                scope.launch { pagerState.animateScrollToPage(page = index) }
+                scope.launch { pagerState.scrollToPage(page = index) }
             },
         )
 
@@ -131,7 +135,7 @@ fun RecompositionContent(
             CommonSearchField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = "Filter by composable name...",
+                placeholder = stringResource(id = R.string.apptrace_studio_recomp_search_hint),
                 palette = palette,
                 autoFocus = true,
                 modifier = Modifier
@@ -150,13 +154,13 @@ fun RecompositionContent(
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 Text(
-                    text = "${entries.size} composables tracked",
+                    text = stringResource(id = R.string.apptrace_studio_recomp_tracked_count, entries.size),
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     color = palette.onSurfaceVariant,
                 )
                 Text(
-                    text = "$unstableCount unstable",
+                    text = stringResource(id = R.string.apptrace_studio_recomp_unstable_count, unstableCount),
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -168,6 +172,7 @@ fun RecompositionContent(
 
         HorizontalPager(
             state = pagerState,
+            beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(weight = 1f),
@@ -193,36 +198,40 @@ fun RecompositionContent(
                 ) {
                     CommonEmptyState(
                         icon = Icons.Rounded.Speed,
-                        title = "No Recompositions Tracked",
-                        subtitle = "Call AppTrace.trackRecomposition(\"ScreenName\") inside a composable to measure recompositions and stability.",
+                        title = stringResource(id = R.string.apptrace_studio_recomp_empty_title),
+                        subtitle = stringResource(id = R.string.apptrace_studio_recomp_empty_subtitle),
                         palette = palette,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             } else {
                 val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(
-                        items = filtered,
-                        key = { it.name },
-                    ) { entry ->
-                        RecompositionRow(
-                            entry = entry,
-                            palette = palette,
-                            onCopy = {
-                                val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
-                                onIntent(
-                                    InspectorIntent.CopyText(
-                                        label = entry.name,
-                                        text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
-                                    ),
-                                )
-                            },
-                        )
-                        HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                val listState = rememberLazyListState()
+                CommonScrollJumpBox(listState = listState, palette = palette) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(all = 0.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(
+                            items = filtered,
+                            key = { it.name },
+                        ) { entry ->
+                            RecompositionRow(
+                                entry = entry,
+                                palette = palette,
+                                onCopy = {
+                                    val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
+                                    onIntent(
+                                        InspectorIntent.CopyText(
+                                            label = entry.name,
+                                            text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
+                                        ),
+                                    )
+                                },
+                            )
+                            HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                        }
                     }
                 }
             }

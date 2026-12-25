@@ -10,16 +10,20 @@ If you use Chucker-style tooling today, AppTrace gives you that plus **event/cra
 
 ## What You Get
 
-- Live HTTP capture from OkHttp interceptor
-- Request/response headers + body previews + cURL copy/share
+- Live HTTP capture from OkHttp interceptor with `Cache-Control: max-age` support and inline `CACHED` badge
+- Lazy disk-backed network body storage (split metadata vs. payload) for fast startup & smooth scrolling on multi-MB JSON
+- Tree-only JSON viewer with automatic background pagination, live search scrolling, full-width ripples, and native long-press text selection & copy everywhere
+- Request/response headers + body previews + direct topbar Copy cURL & Share actions
 - Crash and ANR timeline with event stream
-- API mocking (match by method/path, delay, status/body override)
+- API mocking (match by method/path, delay, status/body override, chunked large-body editor, prefill from response)
 - Local DB + SharedPreferences scanning and inspection
 - Session export (text + HAR)
-- Persistent notification summary + optional OS floating bubble (live error badge & `MOCK` indicator)
-- On-device **Device Studio** built-in (Logcat, Leaks, Profiler, Lifecycle, Compose Recompositions)
+- Persistent notification summary + redesigned OS floating bubble (live API & Crash/ANR/Leak badges, compact two-line endpoint peek flyout, isolated navigation, cold-start auto-init loader)
+- On-device **Device Studio** built-in (Logcat, Leaks, Profiler, Compose Recompositions)
+- Unified dual Jump-to-Top / Jump-to-Bottom scrollbar pill across long lists & JSON views
+- Delayed shimmers (`150 ms`) and in-app multi-line Snackbar/Banner messages (no truncated system Toasts)
 - Light / Dark / System theme, compact feed density, and English + বাংলা language support
-- Biometric lock with configurable grace period & automatic log retention pruning
+- Biometric lock (verifies before enabling, no lock-screen flash, retry screen on cancel, configurable grace period) & automatic log retention pruning
 
 ## Install (JitPack)
 
@@ -38,7 +42,7 @@ dependencyResolutionManagement {
 Add dependencies in your app module:
 
 ```kotlin
-val appTraceVersion = "1.0.2"
+val appTraceVersion = "1.0.3"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -52,7 +56,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.2"
+apptrace = "1.0.3"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -100,8 +104,41 @@ All Device Studio tabs are bundled in `apptrace` — no extra dependencies requi
 - **Logcat** — live host-app PID logs with OS/OEM/ART noise filtered out
 - **Leaks** — destroyed Activity retention warnings
 - **Profiler** — live FPS, jank, JVM/native heap, and thread count
-- **Lifecycle** — automatic host-app Activity lifecycle transitions
 - **Compose** — recomposition count, rate, and stability (`AppTrace.trackRecomposition("MyScreen")`)
+
+### Automatic Compose Recomposition Tracking (Optional — 0 lines in composables)
+
+To track **every** `@Composable` function automatically in debug builds (without adding `AppTrace.trackRecomposition(...)` inside each composable):
+
+1. In `settings.gradle.kts`:
+
+```kotlin
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url = uri("https://jitpack.io") }
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.apptrace.compose-tracker") {
+                useModule("com.github.eng-amanullah.apptrace-android:compose-gradle-plugin:${requested.version}")
+            }
+        }
+    }
+}
+```
+
+2. In your app module's `build.gradle.kts`:
+
+```kotlin
+plugins {
+    id("com.apptrace.compose-tracker") version "1.0.3"
+}
+```
+
+> Runs on **debug builds only** (zero code injected into release APKs). Skips `@Preview`, synthetic helpers, `com.apptrace.*`, `androidx.*`, `kotlin.*`, and `java.*`.
 
 ## Host Integration Behavior Matrix
 

@@ -33,6 +33,8 @@ data class NetworkLog(
     val error: String? = null,
     val isMocked: Boolean = false,
     val mockRuleId: String? = null,
+    val isCached: Boolean = false,
+    val cachedFromMillis: Long? = null,
 ) {
     val host: String
         get() = runCatching { URI(url).host.orEmpty() }.getOrDefault("")
@@ -92,9 +94,9 @@ data class NetworkLog(
 /** Category of non-HTTP event recorded in AppTrace. */
 @Serializable
 enum class TraceEventType(val badgeLabel: String) {
-    CRASH("CRASH"),
-    ANR("ANR"),
-    EVENT("EVENT"),
+    CRASH(badgeLabel = "CRASH"),
+    ANR(badgeLabel = "ANR"),
+    EVENT(badgeLabel = "EVENT"),
 }
 
 /** Immutable representation of a crash, ANR, or custom analytics event. */
@@ -111,6 +113,7 @@ data class TraceEvent(
     val blockedMs: Long? = null,
 ) {
     val secondaryLabel: String
+        @Suppress("DefaultLocale")
         get() = when (type) {
             TraceEventType.CRASH -> "FATAL"
             TraceEventType.ANR -> if (blockedMs != null) String.format("%.1fs", blockedMs / 1000.0) else "BLOCK"
@@ -215,14 +218,6 @@ enum class AppTraceThemeMode {
 }
 
 @Serializable
-enum class AppTraceInterfaceMode {
-    /** AppTrace Modern: the current primary interface. */
-    APPTRACE,
-    /** Legacy persisted value; no longer renders a separate UI. */
-    CHUCKER_CLASSIC,
-}
-
-@Serializable
 enum class FloatingMode {
     IN_APP_OVERLAY,
     SYSTEM_BUBBLE,
@@ -246,7 +241,6 @@ enum class BubbleViewMode {
 data class AppTraceSettings(
     val language: AppTraceLanguage = AppTraceLanguage.ENGLISH,
     val themeMode: AppTraceThemeMode = AppTraceThemeMode.SYSTEM,
-    val interfaceMode: AppTraceInterfaceMode = AppTraceInterfaceMode.APPTRACE,
     val compactFeedEnabled: Boolean = false,
     val floatingBubbleEnabled: Boolean = false,
     val floatingMode: FloatingMode = FloatingMode.SYSTEM_BUBBLE,

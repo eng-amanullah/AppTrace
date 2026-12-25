@@ -1,40 +1,70 @@
 package com.apptrace.data.repository
 
 import com.apptrace.domain.model.TraceEvent
+import com.apptrace.domain.model.TraceEventType
 import com.apptrace.domain.repository.TraceEventRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
  * Thread-safe newest-first ring buffer implementation of [TraceEventRepository].
- * Call [attachPersistence] to flush crashes, ANRs, and events to disk immediately
- * so they survive app crashes and restarts.
+ * Call [attachPersistence] to flush crashes, ANRs, and events to disk so they
+ * survive app crashes and restarts. Non-crash disk I/O runs on [Dispatchers.IO].
  */
 class InMemoryTraceEventRepository(
     override var maxEvents: Int = 500,
     private var storageFile: File? = null,
 ) : TraceEventRepository {
+    private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
+    private var persistJob: Job? = null
     private val _events = MutableStateFlow<List<TraceEvent>>(emptyList())
     override val events: StateFlow<List<TraceEvent>> = _events.asStateFlow()
+    private val _isLoaded = MutableStateFlow(storageFile == null)
+    override val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
         storageFile?.let { file ->
-            val saved = AppTraceJsonStore.readList(file, TraceEvent.serializer())
-            if (saved.isNotEmpty()) _events.value = saved.take(maxEvents.coerceAtLeast(1))
+            ioScope.launch {
+                try {
+                    val saved = AppTraceJsonStore.readList(file, TraceEvent.serializer())
+                    if (saved.isNotEmpty()) {
+                        _events.update { current ->
+                            (current + saved).distinctBy { it.id }
+                                .sortedByDescending { it.timestampMillis }
+                                .take(maxEvents.coerceAtLeast(1))
+                        }
+                    }
+                } finally {
+                    _isLoaded.value = true
+                }
+            }
         }
     }
 
     fun attachPersistence(file: File) {
         storageFile = file
-        val saved = AppTraceJsonStore.readList(file, TraceEvent.serializer())
-        if (saved.isNotEmpty()) {
-            _events.update { current ->
-                (current + saved).distinctBy { it.id }
-                    .sortedByDescending { it.timestampMillis }
-                    .take(maxEvents.coerceAtLeast(1))
+        _isLoaded.value = false
+        ioScope.launch {
+            try {
+                val saved = AppTraceJsonStore.readList(file, TraceEvent.serializer())
+                if (saved.isNotEmpty()) {
+                    _events.update { current ->
+                        (current + saved).distinctBy { it.id }
+                            .sortedByDescending { it.timestampMillis }
+                            .take(maxEvents.coerceAtLeast(1))
+                    }
+                }
+            } finally {
+                _isLoaded.value = true
             }
         }
     }
@@ -45,8 +75,13 @@ class InMemoryTraceEventRepository(
             snapshot = (listOf(event) + current).take(maxEvents.coerceAtLeast(1))
             snapshot
         }
-        // Write synchronously so uncaught crash events are persisted before process death.
-        storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), snapshot) }
+        val file = storageFile ?: return
+        if (event.type == TraceEventType.CRASH) {
+            // Write synchronously so uncaught crash events are persisted before process death.
+            AppTraceJsonStore.writeList(file, TraceEvent.serializer(), snapshot)
+        } else {
+            persistAsync(snapshot)
+        }
     }
 
     override fun removeByIds(ids: Set<String>) {
@@ -60,13 +95,13 @@ class InMemoryTraceEventRepository(
             filtered
         }
         if (changed) {
-            storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), snapshot) }
+            persistAsync(snapshot)
         }
     }
 
     override fun clear() {
         _events.value = emptyList()
-        storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), emptyList()) }
+        persistAsync(emptyList())
     }
 
     /** Removes events older than [cutoffMillis] from memory and disk cache. */
@@ -80,7 +115,16 @@ class InMemoryTraceEventRepository(
             filtered
         }
         if (changed) {
-            storageFile?.let { AppTraceJsonStore.writeList(it, TraceEvent.serializer(), snapshot) }
+            persistAsync(snapshot)
+        }
+    }
+
+    private fun persistAsync(snapshot: List<TraceEvent>) {
+        val file = storageFile ?: return
+        persistJob?.cancel()
+        persistJob = ioScope.launch {
+            delay(timeMillis = 200L)
+            AppTraceJsonStore.writeList(file, TraceEvent.serializer(), snapshot)
         }
     }
 }

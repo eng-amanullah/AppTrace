@@ -1,5 +1,6 @@
 package com.apptrace.feature.detail.network.composable
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,13 +8,19 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,10 +37,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,13 +58,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
-import com.apptrace.core.ui.components.CommonJsonModeToggle
+import com.apptrace.core.ui.common.CommonPagedBodyEditor
+import com.apptrace.core.ui.components.CommonJsonShimmer
+import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -63,7 +78,7 @@ import kotlin.math.abs
 
 /**
  * Compact inline endpoint Mock editor tab matching `code copy 4.html` 1:1.
- * Save & Delete actions are rendered in the pinned bottom bar of [NetworkDetailContent].
+ * Save & Delete actions are rendered in the pinned bottom bar of [Network Detail Content].
  */
 @Composable
 fun DetailMockTabContent(
@@ -78,7 +93,7 @@ fun DetailMockTabContent(
     onRequestToggleRule: ((MockRule, Boolean) -> Unit)? = null,
     onEditRule: ((MockRule) -> Unit)? = null,
     onAddAnotherMock: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
+    @SuppressLint("ModifierParameter") modifier: Modifier = Modifier,
 ) {
     val hasExistingMocks = endpointMocks.isNotEmpty()
     val anyExistingEnabled = endpointMocks.any { it.enabled }
@@ -86,7 +101,7 @@ fun DetailMockTabContent(
         existingRule?.id ?: UUID.randomUUID().toString()
     }
     var enabled by remember(key1 = ruleId, key2 = existingRule?.enabled, key3 = hasExistingMocks) {
-        mutableStateOf(value = if (hasExistingMocks) anyExistingEnabled else false)
+        mutableStateOf(value = hasExistingMocks && anyExistingEnabled)
     }
     LaunchedEffect(key1 = enabled, key2 = hasExistingMocks) {
         onEnabledChanged(!hasExistingMocks && enabled)
@@ -101,23 +116,47 @@ fun DetailMockTabContent(
         val raw = existingRule?.responseBody
             ?: log.responseBody?.takeIf { it.isNotBlank() }
             ?: "{}"
-        mutableStateOf(value = formatPrettyJsonOrRaw(raw = raw))
+        mutableStateOf(value = raw)
     }
-    val parsedBodyJson = remember(key1 = bodyText) {
-        parseJsonIfValid(raw = bodyText)
+    // Prefill with the lazily hydrated response body once it finishes loading from disk.
+    LaunchedEffect(key1 = ruleId, key2 = log.responseBody?.length) {
+        if (existingRule != null) return@LaunchedEffect
+        val hydrated = log.responseBody?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        if (bodyText.isBlank() || bodyText == "{}") {
+            bodyText = if (hydrated.length <= 50_000) {
+                withContext(context = Dispatchers.Default) {
+                    formatPrettyJsonOrRaw(raw = hydrated)
+                }
+            } else {
+                hydrated
+            }
+        }
     }
+    val isLargeMockBody = bodyText.length > 50_000
+    val mockJsonState = rememberAsyncJsonState(raw = bodyText)
+    val parsedBodyJson = mockJsonState.parsed
+    val scope = rememberCoroutineScope()
     var showTreeView by remember(key1 = ruleId) {
         mutableStateOf(value = false)
     }
     val collapsedNodes = remember(key1 = ruleId) {
         mutableStateMapOf<String, Boolean>()
     }
-    val allContainerPaths = remember(key1 = parsedBodyJson) {
-        val list = mutableListOf<String>()
-        if (parsedBodyJson != null) {
-            collectContainerPaths(element = parsedBodyJson, path = "$", out = list)
+    val allContainerPaths by produceState(
+        initialValue = emptyList<String>(),
+        key1 = parsedBodyJson,
+        key2 = showTreeView,
+    ) {
+        val root = parsedBodyJson
+        if (!showTreeView || root == null) {
+            value = emptyList()
+            return@produceState
         }
-        list
+        value = withContext(context = Dispatchers.Default) {
+            val list = mutableListOf<String>()
+            collectContainerPaths(element = root, path = "$", out = list)
+            list
+        }
     }
     val anyCollapsed = collapsedNodes.values.any { it }
     val headerRows = remember(key1 = ruleId) {
@@ -317,7 +356,11 @@ fun DetailMockTabContent(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = "Delay ${rule.delayMs} ms • ${AppTraceFormat.bytes(size = rule.responseBody.toByteArray().size.toLong())} • ${if (rule.enabled) "Active" else "Paused"}",
+                                        text = "Delay ${rule.delayMs} ms • ${
+                                            AppTraceFormat.bytes(
+                                                size = rule.responseBody.length.toLong()
+                                            )
+                                        } • ${if (rule.enabled) "Active" else "Paused"}",
                                         fontSize = 11.sp,
                                         color = palette.onSurfaceVariant,
                                     )
@@ -340,272 +383,266 @@ fun DetailMockTabContent(
         }
 
         // Inline prefilled editor shown only when NO mocks exist yet and the switch is enabled
-        AnimatedVisibility(visible = !hasExistingMocks && enabled) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(space = 14.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-        // Matched Path
-        Column(verticalArrangement = Arrangement.spacedBy(space = 4.dp)) {
-            Text(
-                text = "Matched Path",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.onSurfaceVariant,
-            )
-            Text(
-                text = "${log.method} $endpointPath",
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-                color = palette.onSurface,
-            )
-        }
-
-        // Compact Status Code & Delay row
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
-            modifier = Modifier.fillMaxWidth(),
+        AnimatedVisibility(
+            visible = !hasExistingMocks && enabled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(weight = 1f),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                modifier = Modifier.weight(weight = 1f),
+                verticalArrangement = Arrangement.spacedBy(space = 14.dp),
+                modifier = Modifier.fillMaxSize(),
             ) {
-                Text(
-                    text = "HTTP Status",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.onSurfaceVariant,
-                )
-                CompactMockInput(
-                    value = statusText,
-                    onValueChange = { statusText = it.filter { ch -> ch.isDigit() }.take(n = 3) },
-                    placeholder = "200",
-                    palette = palette,
-                    keyboardType = KeyboardType.Number,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                modifier = Modifier.weight(weight = 1f),
-            ) {
-                Text(
-                    text = "Delay (ms)",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.onSurfaceVariant,
-                )
-                CompactMockInput(
-                    value = delayText,
-                    onValueChange = { delayText = it.filter { ch -> ch.isDigit() }.take(n = 6) },
-                    placeholder = "0",
-                    palette = palette,
-                    keyboardType = KeyboardType.Number,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
-        // Compact Editable Response Headers
-        Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "Mock Response Headers",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.onSurfaceVariant,
-                )
+                val sectionLabels = listOf("Match", "Headers", "Body")
+                var activeSection by remember(key1 = log.id) { mutableIntStateOf(value = 0) }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clickable { headerRows.add("" to "") }
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        tint = palette.primary,
-                        modifier = Modifier.size(size = 16.dp),
-                    )
-                    Text(
-                        text = "Add header",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.primary,
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(space = 6.dp)) {
-                headerRows.forEachIndexed { index, pair ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        CompactMockInput(
-                            value = pair.first,
-                            onValueChange = { headerRows[index] = it to pair.second },
-                            placeholder = "Header-Name",
-                            palette = palette,
-                            modifier = Modifier.weight(weight = 1f),
-                        )
-                        CompactMockInput(
-                            value = pair.second,
-                            onValueChange = { headerRows[index] = pair.first to it },
-                            placeholder = "Value",
-                            palette = palette,
-                            modifier = Modifier.weight(weight = 1f),
-                        )
-                        IconButton(
-                            onClick = { headerRows.removeAt(index = index) },
-                            modifier = Modifier.size(size = 28.dp),
+                    sectionLabels.forEachIndexed { idx, label ->
+                        val selected = activeSection == idx
+                        Surface(
+                            shape = RoundedCornerShape(size = 8.dp),
+                            color = if (selected) palette.primary else palette.surfaceContainerLow,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = if (selected) palette.primary else palette.outlineVariant,
+                            ),
+                            modifier = Modifier
+                                .clip(shape = RoundedCornerShape(size = 8.dp))
+                                .clickable { activeSection = idx },
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Remove header",
-                                tint = palette.onSurfaceVariant,
-                                modifier = Modifier.size(size = 16.dp),
+                            Text(
+                                text = label,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (selected) palette.onPrimary else palette.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                             )
                         }
                     }
                 }
-            }
-        }
 
-        // Editable Mock JSON Body (pretty JSON + auto-pretty on paste + Tree/Edit toggle)
-        Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "Mock JSON Body",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = palette.onSurfaceVariant,
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (parsedBodyJson != null) {
-                        Text(
-                            text = if (showTreeView) {
-                                if (anyCollapsed) "Expand all" else "Collapse all"
-                            } else {
-                                "Format"
-                            },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = palette.primary,
-                            modifier = Modifier.clickable {
-                                if (showTreeView) {
-                                    if (anyCollapsed) {
-                                        collapsedNodes.clear()
-                                    } else {
-                                        allContainerPaths.forEach { path ->
-                                            if (path != "$") collapsedNodes[path] = true
-                                        }
-                                    }
-                                } else {
-                                    bodyText = formatPrettyJsonOrRaw(raw = bodyText)
-                                }
-                            },
-                        )
-                        CommonJsonModeToggle(
-                            showTree = showTreeView,
-                            palette = palette,
-                            rawLabel = "Edit",
-                            treeLabel = "Tree",
-                            onSelectTree = { wantTree -> showTreeView = wantTree },
-                        )
-                    }
+                if (activeSection == 0) {
+                // Matched Path
+                Column(verticalArrangement = Arrangement.spacedBy(space = 4.dp)) {
+                    Text(
+                        text = "Matched Path",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = palette.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "${log.method} $endpointPath",
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = palette.onSurface,
+                    )
                 }
-            }
 
-            if (showTreeView && parsedBodyJson != null) {
-                Surface(
-                    shape = RoundedCornerShape(size = 8.dp),
-                    color = palette.surfaceContainerLow,
-                    border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                // Compact Status Code & Delay row
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(all = 12.dp),
+                        modifier = Modifier.weight(weight = 1f),
                     ) {
-                        val rootSummary = when (parsedBodyJson) {
-                            is JsonObject -> "{ ${parsedBodyJson.size} keys }"
-                            is JsonArray -> "[ ${parsedBodyJson.size} objects ]"
-                            else -> ""
-                        }
-                        if (rootSummary.isNotEmpty()) {
-                            Text(
-                                text = rootSummary,
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                color = palette.onSurfaceVariant,
-                            )
-                        }
-                        JsonTreeNode(
-                            keyName = null,
-                            element = parsedBodyJson,
-                            path = "$",
-                            depth = 0,
-                            isLast = true,
-                            collapsedNodes = collapsedNodes,
-                            searchQuery = "",
+                        Text(
+                            text = "HTTP Status",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.onSurfaceVariant,
+                        )
+                        CompactMockInput(
+                            value = statusText,
+                            onValueChange = {
+                                statusText = it.filter { ch -> ch.isDigit() }.take(n = 3)
+                            },
+                            placeholder = "200",
                             palette = palette,
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                        modifier = Modifier.weight(weight = 1f),
+                    ) {
+                        Text(
+                            text = "Delay (ms)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.onSurfaceVariant,
+                        )
+                        CompactMockInput(
+                            value = delayText,
+                            onValueChange = {
+                                delayText = it.filter { ch -> ch.isDigit() }.take(n = 6)
+                            },
+                            placeholder = "0",
+                            palette = palette,
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(size = 8.dp),
-                    color = palette.surfaceContainerLow,
-                    border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    BasicTextField(
-                        value = bodyText,
-                        onValueChange = { incoming ->
-                            // Auto-prettify pasted JSON payloads immediately.
-                            bodyText = if (abs(n = incoming.length - bodyText.length) > 1) {
-                                formatPrettyJsonOrRaw(raw = incoming)
-                            } else {
-                                incoming
-                            }
-                        },
-                        textStyle = TextStyle(
-                            fontFamily = FontFamily.Monospace,
+                }
+
+                if (activeSection == 1) {
+                // Compact Editable Response Headers
+                Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "Mock Response Headers",
                             fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            color = palette.onSurface,
-                        ),
-                        cursorBrush = SolidColor(value = palette.primary),
-                        minLines = 5,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(space = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clickable { headerRows.add("" to "") }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = palette.primary,
+                                modifier = Modifier.size(size = 16.dp),
+                            )
+                            Text(
+                                text = "Add header",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.primary,
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(space = 6.dp)) {
+                        headerRows.forEachIndexed { index, pair ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(intrinsicSize = IntrinsicSize.Min),
+                            ) {
+                                CompactMockInput(
+                                    value = pair.first,
+                                    onValueChange = { headerRows[index] = it to pair.second },
+                                    placeholder = "Header-Name",
+                                    palette = palette,
+                                    singleLine = false,
+                                    modifier = Modifier
+                                        .weight(weight = 1f)
+                                        .fillMaxHeight(),
+                                )
+                                CompactMockInput(
+                                    value = pair.second,
+                                    onValueChange = { headerRows[index] = pair.first to it },
+                                    placeholder = "Value",
+                                    palette = palette,
+                                    singleLine = false,
+                                    modifier = Modifier
+                                        .weight(weight = 1f)
+                                        .fillMaxHeight(),
+                                )
+                                IconButton(
+                                    onClick = { headerRows.removeAt(index = index) },
+                                    modifier = Modifier.size(size = 28.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = "Remove header",
+                                        tint = palette.onSurfaceVariant,
+                                        modifier = Modifier.size(size = 16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                }
+
+                if (activeSection == 2) {
+                // Editable Mock JSON Body (always editable + Format button + full-height scrollable card)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(weight = 1f),
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "Mock JSON Body",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val formattedBody = remember(key1 = bodyText) {
+                                if (!isLargeMockBody && bodyText.isNotBlank()) {
+                                    formatPrettyJsonOrRaw(raw = bodyText).takeIf { it != bodyText }
+                                } else {
+                                    null
+                                }
+                            }
+                            if (parsedBodyJson != null && !isLargeMockBody) {
+                                val canFormat = formattedBody != null
+                                Text(
+                                    text = "Format",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (canFormat) {
+                                        palette.primary
+                                    } else {
+                                        palette.onSurfaceVariant.copy(alpha = 0.4f)
+                                    },
+                                    modifier = Modifier
+                                        .clip(shape = RoundedCornerShape(size = 6.dp))
+                                        .clickable(enabled = canFormat) {
+                                            if (formattedBody != null) {
+                                                bodyText = formattedBody
+                                            }
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    CommonPagedBodyEditor(
+                        value = bodyText,
+                        onValueChange = { incoming -> bodyText = incoming },
+                        palette = palette,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(all = 12.dp),
+                            .weight(weight = 1f),
                     )
                 }
-            }
-        }
+                }
             }
         }
     }
 }
 
 private fun formatPrettyJsonOrRaw(raw: String): String {
+    if (raw.length > 50_000) return raw
     val parsed = parseJsonIfValid(raw = raw) ?: return raw
     return prettyJsonFormatter.encodeToString(
         serializer = JsonElement.serializer(),
@@ -621,18 +658,19 @@ private fun CompactMockInput(
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
     keyboardType: KeyboardType = KeyboardType.Text,
+    singleLine: Boolean = true,
 ) {
     Surface(
         shape = RoundedCornerShape(size = 8.dp),
         color = palette.surface,
         border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-        modifier = modifier.height(height = 36.dp),
+        modifier = if (singleLine) modifier.height(height = 36.dp) else modifier.heightIn(min = 36.dp),
     ) {
         Box(
             contentAlignment = Alignment.CenterStart,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 10.dp, vertical = if (singleLine) 0.dp else 8.dp),
         ) {
             if (value.isEmpty()) {
                 Text(
@@ -646,10 +684,11 @@ private fun CompactMockInput(
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                singleLine = true,
+                singleLine = singleLine,
                 textStyle = TextStyle(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = palette.onSurface,
                 ),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -718,7 +757,12 @@ private fun DetailMockExistingRuleDarkPreview() {
     }
 }
 
-@Preview(name = "Mock — Empty Body & No Headers (Light)", showBackground = true, widthDp = 390, heightDp = 520)
+@Preview(
+    name = "Mock — Empty Body & No Headers (Light)",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 520
+)
 @Composable
 private fun DetailMockEmptyLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
@@ -748,7 +792,12 @@ private fun DetailMockEmptyLightPreview() {
     }
 }
 
-@Preview(name = "Mock — Large JSON Response (Dark)", showBackground = true, widthDp = 390, heightDp = 620)
+@Preview(
+    name = "Mock — Large JSON Response (Dark)",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 620
+)
 @Composable
 private fun DetailMockLargeJsonDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {

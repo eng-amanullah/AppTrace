@@ -17,6 +17,7 @@ internal fun AnnotatedString.Builder.appendHighlighted(
     query: String,
     palette: AppTracePalette,
     bold: Boolean = false,
+    isActiveMatch: Boolean = false,
 ) {
     val start = length
 
@@ -30,32 +31,47 @@ internal fun AnnotatedString.Builder.appendHighlighted(
         start = start,
         end = length,
     )
-    if (query.isNotBlank()) {
-        val highlightBg = palette.warning.copy(alpha = 0.35f)
-
-        Regex(
-            pattern = Regex.escape(literal = query),
-            options = setOf(element = RegexOption.IGNORE_CASE)
-        ).findAll(input = text).forEach { match ->
+    val cleanQuery = query.trim()
+    if (cleanQuery.isNotEmpty()) {
+        val highlightBg = if (isActiveMatch) palette.primary else palette.warning.copy(alpha = 0.35f)
+        val highlightFg = if (isActiveMatch) palette.onPrimary else Color.Black
+        val queryLen = cleanQuery.length
+        var idx = text.indexOf(string = cleanQuery, startIndex = 0, ignoreCase = true)
+        var added = 0
+        while (idx >= 0 && added < 200) {
             addStyle(
-                style = SpanStyle(background = highlightBg, color = Color.Black),
-                start = start + match.range.first,
-                end = start + match.range.last + 1,
+                style = SpanStyle(
+                    background = highlightBg,
+                    color = highlightFg,
+                    fontWeight = if (isActiveMatch) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+                start = start + idx,
+                end = start + idx + queryLen,
             )
+            added++
+            idx = text.indexOf(string = cleanQuery, startIndex = idx + queryLen, ignoreCase = true)
         }
     }
 }
 
-internal fun collectContainerPaths(element: JsonElement, path: String, out: MutableList<String>) {
+internal fun collectContainerPaths(
+    element: JsonElement,
+    path: String,
+    out: MutableList<String>,
+    maxPaths: Int = 500,
+) {
+    if (out.size >= maxPaths) return
     when (element) {
         is JsonObject -> {
             if (element.isNotEmpty()) {
                 out.add(path)
-                element.forEach { (k, v) ->
+                for ((k, v) in element) {
+                    if (out.size >= maxPaths) return
                     collectContainerPaths(
                         element = v,
                         path = "$path.$k",
-                        out = out
+                        out = out,
+                        maxPaths = maxPaths,
                     )
                 }
             }
@@ -64,11 +80,13 @@ internal fun collectContainerPaths(element: JsonElement, path: String, out: Muta
         is JsonArray -> {
             if (element.isNotEmpty()) {
                 out.add(path)
-                element.forEachIndexed { i, v ->
+                for (i in element.indices) {
+                    if (out.size >= maxPaths) return
                     collectContainerPaths(
-                        element = v,
+                        element = element[i],
                         path = "$path[$i]",
-                        out = out
+                        out = out,
+                        maxPaths = maxPaths,
                     )
                 }
             }
@@ -92,26 +110,70 @@ internal fun parseJsonIfValid(raw: String?): JsonElement? {
 
 internal val prettyJsonFormatter = Json { prettyPrint = true }
 
+internal fun findAllMatchOffsets(
+    text: String,
+    query: String,
+    maxMatches: Int = 2_000,
+): IntArray {
+    val cleanQuery = query.trim()
+    if (cleanQuery.isEmpty() || text.isEmpty()) return IntArray(0)
+    val step = cleanQuery.length
+    val out = ArrayList<Int>(64)
+    var idx = text.indexOf(string = cleanQuery, startIndex = 0, ignoreCase = true)
+    while (idx >= 0 && out.size < maxMatches) {
+        out.add(idx)
+        idx = text.indexOf(string = cleanQuery, startIndex = idx + step, ignoreCase = true)
+    }
+    if (out.isEmpty()) {
+        val compactQuery = cleanQuery.replace(Regex(pattern = "\\s*:\\s*"), replacement = ":")
+        if (compactQuery != cleanQuery) {
+            val compactStep = compactQuery.length
+            idx = text.indexOf(string = compactQuery, startIndex = 0, ignoreCase = true)
+            while (idx >= 0 && out.size < maxMatches) {
+                out.add(idx)
+                idx = text.indexOf(string = compactQuery, startIndex = idx + compactStep, ignoreCase = true)
+            }
+        }
+    }
+    return out.toIntArray()
+}
+
 internal fun highlightSearch(
     text: String,
     query: String,
-    palette: AppTracePalette
+    palette: AppTracePalette,
+    activeMatchIndex: Int = -1,
+    activeCharOffset: Int = -1,
 ): AnnotatedString {
-    if (query.isBlank()) return AnnotatedString(text = text)
+    val cleanQuery = query.trim()
+    if (cleanQuery.isEmpty()) return AnnotatedString(text = text)
 
     val highlightBg = palette.warning.copy(alpha = 0.35f)
+    val activeBg = palette.primary
+    val activeFg = palette.onPrimary
+    val queryLen = cleanQuery.length
 
     return buildAnnotatedString {
         append(text = text)
-        Regex(
-            pattern = Regex.escape(literal = query),
-            options = setOf(element = RegexOption.IGNORE_CASE)
-        ).findAll(input = text).forEach { match ->
+        var idx = text.indexOf(string = cleanQuery, startIndex = 0, ignoreCase = true)
+        var matchIndex = 0
+        while (idx >= 0 && matchIndex < 500) {
+            val isActive = if (activeCharOffset >= 0) {
+                idx == activeCharOffset
+            } else {
+                matchIndex == activeMatchIndex
+            }
             addStyle(
-                style = SpanStyle(background = highlightBg, color = Color.Black),
-                start = match.range.first,
-                end = match.range.last + 1
+                style = SpanStyle(
+                    background = if (isActive) activeBg else highlightBg,
+                    color = if (isActive) activeFg else Color.Black,
+                    fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Normal,
+                ),
+                start = idx,
+                end = idx + queryLen,
             )
+            matchIndex++
+            idx = text.indexOf(string = cleanQuery, startIndex = idx + queryLen, ignoreCase = true)
         }
     }
 }

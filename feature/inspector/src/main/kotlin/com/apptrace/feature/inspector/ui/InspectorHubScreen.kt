@@ -4,13 +4,22 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import com.apptrace.core.ui.common.AppTraceMessageBus
+import com.apptrace.core.ui.common.AppTraceMessageHost
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -20,7 +29,10 @@ import com.apptrace.feature.inspector.mvi.InspectorEffect
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.mvi.InspectorUserMessage
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.navigation.EventDetailRoute
+import com.apptrace.feature.inspector.navigation.InspectorRoute
 import com.apptrace.feature.inspector.navigation.InspectorRouteRegistry
+import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
 import com.apptrace.feature.inspector.utils.HubTabContent
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 import com.apptrace.feature.inspector.utils.shareExportFile
@@ -33,8 +45,9 @@ import com.apptrace.feature.inspector.utils.shareExportFile
 @Composable
 fun InspectorHubScreen(
     store: InspectorStore,
-    title: String = "AppTrace",
+    title: String = stringResource(id = R.string.apptrace_app_name),
     showSettingsTab: Boolean = true,
+    isolateNavigation: Boolean = false,
     feedTab: HubTabContent? = InspectorActivityHolder.feedTab,
     mocksTab: HubTabContent? = InspectorActivityHolder.mocksTab,
     dbTab: HubTabContent? = InspectorActivityHolder.dbTab,
@@ -46,16 +59,56 @@ fun InspectorHubScreen(
     val hubState by viewModel.state.collectAsState()
     val context = LocalContext.current
 
-    BackHandler(enabled = state.currentRoute != null) {
-        store.dispatch(InspectorIntent.PopRoute)
+    // Isolated navigation state for the OS Bubble so it always starts on Activity
+    // and never mirrors or mutates the full-screen AppTrace activity's tab or back stack.
+    var localHubTab by remember { mutableIntStateOf(value = 0) }
+    var localFeedPage by remember { mutableIntStateOf(value = 0) }
+    var localDbTab by remember { mutableIntStateOf(value = 0) }
+    var localRouteStack by remember { mutableStateOf<List<InspectorRoute>>(value = emptyList()) }
+
+    val effectiveState = if (isolateNavigation) {
+        state.copy(
+            activeHubTab = localHubTab,
+            activeFeedPageIndex = localFeedPage,
+            activeDbTab = localDbTab,
+            routeStack = localRouteStack,
+        )
+    } else {
+        state
+    }
+
+    val dispatch: (InspectorIntent) -> Unit = { intent ->
+        if (isolateNavigation) {
+            when (intent) {
+                is InspectorIntent.SelectHubTab -> localHubTab = intent.index
+                is InspectorIntent.SelectFeedPage -> localFeedPage = intent.pageIndex
+                is InspectorIntent.SelectDbTab -> localDbTab = intent.index
+                is InspectorIntent.PushRoute -> localRouteStack = localRouteStack + intent.route
+                InspectorIntent.PopRoute -> if (localRouteStack.isNotEmpty()) {
+                    localRouteStack = localRouteStack.dropLast(n = 1)
+                }
+                is InspectorIntent.OpenNetworkDetail -> {
+                    localRouteStack = localRouteStack + NetworkDetailRoute(log = intent.log)
+                }
+                is InspectorIntent.OpenEventDetail -> {
+                    localRouteStack = localRouteStack + EventDetailRoute(event = intent.event)
+                }
+                else -> store.dispatch(intent = intent)
+            }
+        } else {
+            store.dispatch(intent = intent)
+        }
+    }
+
+    BackHandler(enabled = effectiveState.currentRoute != null) {
+        dispatch(InspectorIntent.PopRoute)
     }
 
     LaunchedEffect(key1 = store) {
         store.effects.collect { effect ->
             when (effect) {
-                is InspectorEffect.ShowMessage -> Toast.makeText(
-                    context,
-                    when (val message = effect.message) {
+                is InspectorEffect.ShowMessage -> AppTraceMessageBus.show(
+                    text = when (val message = effect.message) {
                         InspectorUserMessage.FeedCleared -> {
                             context.getString(R.string.apptrace_message_feed_cleared)
                         }
@@ -71,21 +124,32 @@ fun InspectorHubScreen(
                             )
                         }
                     },
-                    Toast.LENGTH_SHORT,
-                ).show()
+                    isLong = false,
+                )
 
                 is InspectorEffect.CopyToClipboard -> {
-                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                    cm?.setPrimaryClip(ClipData.newPlainText(effect.label, effect.text))
+                    val copied = com.apptrace.core.ui.utils.safeCopyToClipboard(
+                        context = context,
+                        label = effect.label,
+                        text = effect.text,
+                    )
+                    if (copied) {
+                        AppTraceMessageBus.show(
+                            text = context.getString(
+                                R.string.apptrace_message_copied_format,
+                                effect.label,
+                            ),
+                            isLong = false,
+                        )
+                    }
                 }
 
                 is InspectorEffect.SharePlainText -> {
-                    val intent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_SUBJECT, effect.subject)
-                        putExtra(Intent.EXTRA_TEXT, effect.text)
-                    }
-                    context.startActivity(Intent.createChooser(intent, effect.subject))
+                    com.apptrace.core.ui.utils.safeSharePlainText(
+                        context = context,
+                        subject = effect.subject,
+                        text = effect.text,
+                    )
                 }
 
                 is InspectorEffect.ShareFileContent -> {
@@ -105,25 +169,34 @@ fun InspectorHubScreen(
         AppTraceTheme(themeMode = state.settings.themeMode) {
             val palette = LocalAppTracePalette.current
 
-            val currentRoute = state.currentRoute
-            if (currentRoute != null) {
-                routes.Render(route = currentRoute, state = state, palette = palette, onIntent = store::dispatch)
-                return@AppTraceTheme
+            SelectionContainer(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
+                Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
+                    val currentRoute = effectiveState.currentRoute
+                    if (currentRoute != null) {
+                        routes.Render(
+                            route = currentRoute,
+                            state = effectiveState,
+                            palette = palette,
+                            onIntent = dispatch,
+                        )
+                    } else {
+                        InspectorHubContent(
+                            state = effectiveState,
+                            hubState = hubState,
+                            title = title,
+                            showSettingsTab = showSettingsTab,
+                            palette = palette,
+                            feedTab = feedTab,
+                            mocksTab = mocksTab,
+                            dbTab = dbTab,
+                            settingsTab = settingsTab,
+                            onEvent = viewModel::onEvent,
+                            onIntent = dispatch,
+                        )
+                    }
+                    AppTraceMessageHost(palette = palette)
+                }
             }
-
-            InspectorHubContent(
-                state = state,
-                hubState = hubState,
-                title = title,
-                showSettingsTab = showSettingsTab,
-                palette = palette,
-                feedTab = feedTab,
-                mocksTab = mocksTab,
-                dbTab = dbTab,
-                settingsTab = settingsTab,
-                onEvent = viewModel::onEvent,
-                onIntent = store::dispatch,
-            )
         }
     }
 }

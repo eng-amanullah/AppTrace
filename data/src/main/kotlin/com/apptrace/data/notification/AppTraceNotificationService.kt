@@ -17,6 +17,11 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.TypefaceSpan
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -58,6 +63,7 @@ class AppTraceNotificationService(
     private val settingsRepository: SettingsRepository,
     private val openInspectorIntentFactory: (Context) -> Intent,
     private val mockRuleRepository: MockRuleRepository? = null,
+    private val bubbleInspectorIntentFactory: ((Context) -> Intent)? = null,
 ) : NotificationService {
 
     private val appContext = context.applicationContext
@@ -65,6 +71,7 @@ class AppTraceNotificationService(
     private var job: Job? = null
     private var receiverRegistered = false
     private var lastBubbleEnabled = false
+    private var isBubbleExpanded = false
     private val _isBubbleShowing = MutableStateFlow(false)
     override val isBubbleShowing: StateFlow<Boolean> = _isBubbleShowing.asStateFlow()
 
@@ -77,7 +84,20 @@ class AppTraceNotificationService(
                     cancelSummaryOnly()
                 }
                 ACTION_BUBBLE_DISMISSED -> {
+                    isBubbleExpanded = false
                     _isBubbleShowing.value = false
+                }
+                ACTION_BUBBLE_EXPANDED -> {
+                    isBubbleExpanded = true
+                    if (settingsRepository.settings.value.floatingBubbleEnabled) {
+                        showBubble(autoExpand = false)
+                    }
+                }
+                ACTION_BUBBLE_COLLAPSED -> {
+                    isBubbleExpanded = false
+                    if (settingsRepository.settings.value.floatingBubbleEnabled) {
+                        showBubble(autoExpand = false)
+                    }
                 }
             }
         }
@@ -89,6 +109,8 @@ class AppTraceNotificationService(
             val filter = IntentFilter().apply {
                 addAction(ACTION_CLEAR)
                 addAction(ACTION_BUBBLE_DISMISSED)
+                addAction(ACTION_BUBBLE_EXPANDED)
+                addAction(ACTION_BUBBLE_COLLAPSED)
             }
             ContextCompat.registerReceiver(
                 appContext,
@@ -278,10 +300,11 @@ class AppTraceNotificationService(
             .setContentText(lines.firstOrNull() ?: appContext.getString(R.string.apptrace_notification_tap_open))
             .setSubText(totalCaptured.toString())
             .setStyle(inbox)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .setOngoing(true)
+            .setLocalOnly(true)
+            .setAutoCancel(true)
             .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(openPending)
             .addAction(android.R.drawable.ic_menu_view, appContext.getString(R.string.apptrace_notification_open), openPending)
             .addAction(android.R.drawable.ic_menu_delete, appContext.getString(R.string.apptrace_notification_clear), clearPending)
@@ -289,6 +312,8 @@ class AppTraceNotificationService(
 
         runCatching {
             NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID, notification)
+        }.onFailure { err ->
+            Log.e(TAG, "Failed to post summary notification", err)
         }
     }
 
@@ -346,8 +371,8 @@ class AppTraceNotificationService(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         }
 
-        val bubbleIntent = openInspectorIntentFactory(appContext).apply {
-            // Avoid conflicting launch flags inside embedded Bubble windows (documentLaunchMode="always").
+        val bubbleIntent = (bubbleInspectorIntentFactory ?: openInspectorIntentFactory)(appContext).apply {
+            // Dedicated AppTraceBubbleActivity uses documentLaunchMode="always"; keep flags clean.
             setFlags(0)
             action = Intent.ACTION_VIEW
             putExtra(EXTRA_FROM_BUBBLE, true)
@@ -359,31 +384,55 @@ class AppTraceNotificationService(
             flags,
         )
 
+        val leakCount = runCatching {
+            val clazz = Class.forName("com.apptrace.leaks.utils.LeakWatcher")
+            val instance = clazz.getField("INSTANCE").get(null)
+            @Suppress("UNCHECKED_CAST")
+            (clazz.getMethod("getLeaks").invoke(instance) as? kotlinx.coroutines.flow.StateFlow<List<*>>)
+                ?.value?.size ?: 0
+        }.getOrDefault(0)
         val icon = IconCompat.createWithBitmap(
             createBubbleBadgeBitmap(
-                errorCount = alertCount + logs.count { it.isClientError || it.isServerOrNetworkError },
-                activeMockCount = mockRuleRepository?.rules?.value?.count { it.enabled } ?: 0,
+                apiCount = logs.size,
+                issueCount = events.count {
+                    it.type == TraceEventType.CRASH || it.type == TraceEventType.ANR
+                } + leakCount,
+                isExpanded = isBubbleExpanded,
             ),
         )
 
+        // Launcher shortcut uses the same live-badged bitmap so OEMs that pull the bubble
+        // icon from the shortcut always display our exact design & live counts.
+        val shortcutIntent = openInspectorIntentFactory(appContext).apply {
+            action = Intent.ACTION_VIEW
+        }
         val shortcut = ShortcutInfoCompat.Builder(appContext, BUBBLE_SHORTCUT_ID)
             .setShortLabel(appContext.getString(R.string.apptrace_shortcut_short_label))
             .setLongLabel(appContext.getString(R.string.apptrace_shortcut_long_label))
-            .setIcon(IconCompat.createWithResource(appContext, R.drawable.ic_apptrace_logo))
+            .setIcon(icon)
             .setLongLived(true)
-            .setIntent(bubbleIntent)
+            .setIntent(shortcutIntent)
             .build()
-        runCatching { ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut) }
+        runCatching {
+            ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut)
+            ShortcutManagerCompat.updateShortcuts(appContext, listOf(shortcut))
+        }
 
+        val (peekTitle, peekSubtitle) = buildBubblePeekLines(
+            logs = logs,
+            events = events,
+            fallbackTitle = summary,
+        )
+        // Map line 1 -> senderName (top slot) and line 2 -> message (bottom slot)
+        // so SystemUI's BubbleFlyoutView renders zero blank header space above the endpoint.
         val bot = Person.Builder()
-            .setName(appContext.getString(R.string.apptrace_notification_short_label))
+            .setName(peekTitle)
             .setIcon(icon)
             .setImportant(true)
             .build()
 
         val messagingStyle = NotificationCompat.MessagingStyle(bot)
-            .setConversationTitle(appContext.getString(R.string.apptrace_notification_long_label))
-            .addMessage(summary, System.currentTimeMillis(), bot)
+            .addMessage(peekSubtitle, System.currentTimeMillis(), bot)
 
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         val canAutoBubble = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -448,14 +497,18 @@ class AppTraceNotificationService(
         }
     }
 
-    private fun createBubbleBadgeBitmap(errorCount: Int, activeMockCount: Int): Bitmap {
-        val size = 168
+    private fun createBubbleBadgeBitmap(
+        apiCount: Int,
+        issueCount: Int,
+        isExpanded: Boolean,
+    ): Bitmap {
+        val size = 192
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
         val center = size / 2f
-        val circleRadius = 70f
+        val circleRadius = 86f
 
-        // Primary circle (#004CCD) with white border (2dp equivalent)
+        // Primary circle (#004CCD) with crisp white border
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = "#004CCD".toColorInt()
             style = Paint.Style.FILL
@@ -467,12 +520,12 @@ class AppTraceNotificationService(
             style = Paint.Style.STROKE
             strokeWidth = 6f
         }
-        canvas.drawCircle(center, center, circleRadius, borderPaint)
+        canvas.drawCircle(center, center, circleRadius - 3f, borderPaint)
 
-        // Centered AppTrace logo (w-8 h-8 proportion inside w-14 h-14 bubble)
+        // Centered AppTrace logo inside safe zone
         val logoDrawable = ContextCompat.getDrawable(appContext, R.drawable.ic_apptrace_logo)
         if (logoDrawable != null) {
-            val logoHalf = 42
+            val logoHalf = 48
             logoDrawable.setBounds(
                 (center - logoHalf).toInt(),
                 (center - logoHalf).toInt(),
@@ -480,87 +533,200 @@ class AppTraceNotificationService(
                 (center + logoHalf).toInt(),
             )
             logoDrawable.draw(canvas)
-        } else {
-            val fallbackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textAlign = Paint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                textSize = 48f
-            }
-            val y = center - (fallbackPaint.descent() + fallbackPaint.ascent()) / 2f
-            canvas.drawText("AT", center, y, fallbackPaint)
         }
 
-        // Top-right live error count badge (HTTP errors + crashes + ANRs)
-        if (errorCount > 0) {
-            val label = if (errorCount > 99) "99+" else errorCount.toString()
-            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textAlign = Paint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                textSize = 24f
-            }
-            val badgeH = 44f
-            val badgeW = maxOf(badgeH, textPaint.measureText(label) + 22f)
-            val right = size - 6f
-            val top = 6f
-            val badgeRect = RectF(right - badgeW, top, right, top + badgeH)
-            val badgeBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = "#BA1A1A".toColorInt()
-                style = Paint.Style.FILL
-            }
-            canvas.drawRoundRect(badgeRect, badgeH / 2f, badgeH / 2f, badgeBg)
-            val badgeStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                style = Paint.Style.STROKE
-                strokeWidth = 4f
-            }
-            canvas.drawRoundRect(badgeRect, badgeH / 2f, badgeH / 2f, badgeStroke)
-            val textY = badgeRect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f
-            canvas.drawText(label, badgeRect.centerX(), textY, textPaint)
+        // Top-right API Call Count Badge (#004CCD pill, inset inside OS circle mask)
+        if (apiCount > 0) {
+            drawCornerCountPill(
+                canvas = canvas,
+                count = apiCount,
+                isApi = true,
+                bgColor = "#004CCD".toColorInt(),
+                anchorX = size - 16f,
+                anchorY = 18f,
+                alignRight = true,
+                alignBottom = false,
+            )
         }
 
-        // Bottom-left active MOCK indicator pill
-        if (activeMockCount > 0) {
-            val mockText = "MOCK"
-            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textAlign = Paint.Align.CENTER
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                textSize = 16f
-            }
-            val pillH = 28f
-            val pillW = textPaint.measureText(mockText) + 20f
-            val left = 6f
-            val bottom = size - 10f
-            val pillRect = RectF(left, bottom - pillH, left + pillW, bottom)
-            val pillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = "#047857".toColorInt()
-                style = Paint.Style.FILL
-            }
-            canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillBg)
-            val pillStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                style = Paint.Style.STROKE
-                strokeWidth = 3f
-            }
-            canvas.drawRoundRect(pillRect, pillH / 2f, pillH / 2f, pillStroke)
-            val textY = pillRect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f
-            canvas.drawText(mockText, pillRect.centerX(), textY, textPaint)
+        // Crash / ANR / Leak Count Badge (#BA1A1A pill):
+        // bottom-right when collapsed, bottom-left when expanded (clear of OS host badge).
+        if (issueCount > 0) {
+            drawCornerCountPill(
+                canvas = canvas,
+                count = issueCount,
+                isApi = false,
+                bgColor = "#BA1A1A".toColorInt(),
+                anchorX = if (isExpanded) 16f else size - 16f,
+                anchorY = size - 18f,
+                alignRight = !isExpanded,
+                alignBottom = true,
+            )
         }
 
         return bitmap
     }
 
+    private fun drawCornerCountPill(
+        canvas: Canvas,
+        count: Int,
+        isApi: Boolean,
+        bgColor: Int,
+        anchorX: Float,
+        anchorY: Float,
+        alignRight: Boolean,
+        alignBottom: Boolean,
+    ) {
+        val label = if (count > 99) "99+" else "$count"
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.LEFT
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textSize = 24f
+        }
+        val iconW = 20f
+        val gap = 4f
+        val textW = textPaint.measureText(label)
+        val padH = 11f
+        val pillH = 44f
+        val pillW = maxOf(pillH, padH + iconW + gap + textW + padH)
+        val rectLeft = if (alignRight) anchorX - pillW else anchorX
+        val rectTop = if (alignBottom) anchorY - pillH else anchorY
+        val rect = RectF(rectLeft, rectTop, rectLeft + pillW, rectTop + pillH)
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = bgColor
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(rect, pillH / 2f, pillH / 2f, bgPaint)
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 5f
+        }
+        canvas.drawRoundRect(rect, pillH / 2f, pillH / 2f, strokePaint)
+
+        // Draw crisp vector glyph (no font dependency)
+        val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 3f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        val ix = rect.left + padH + iconW / 2f
+        val iy = rect.centerY()
+        if (isApi) {
+            // Up/down arrows (swap_vert)
+            canvas.drawLine(ix - 4f, iy + 6f, ix - 4f, iy - 6f, iconPaint)
+            canvas.drawLine(ix - 7f, iy - 3f, ix - 4f, iy - 6f, iconPaint)
+            canvas.drawLine(ix - 1f, iy - 3f, ix - 4f, iy - 6f, iconPaint)
+            canvas.drawLine(ix + 4f, iy - 6f, ix + 4f, iy + 6f, iconPaint)
+            canvas.drawLine(ix + 1f, iy + 3f, ix + 4f, iy + 6f, iconPaint)
+            canvas.drawLine(ix + 7f, iy + 3f, ix + 4f, iy + 6f, iconPaint)
+        } else {
+            // Simple exclamation mark inside bug pill
+            canvas.drawLine(ix, iy - 7f, ix, iy + 2f, iconPaint)
+            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                style = Paint.Style.FILL
+            }
+            canvas.drawCircle(ix, iy + 6.5f, 2f, dotPaint)
+        }
+
+        val textX = rect.left + padH + iconW + gap
+        val textY = rect.centerY() - (textPaint.descent() + textPaint.ascent()) / 2f
+        canvas.drawText(label, textX, textY, textPaint)
+    }
+
+    private fun buildBubblePeekLines(
+        logs: List<NetworkLog>,
+        events: List<TraceEvent>,
+        fallbackTitle: String,
+    ): Pair<CharSequence, CharSequence> {
+        val latestLog = logs.maxByOrNull { it.requestTimeMillis }
+        val latestEvent = events.maxByOrNull { it.timestampMillis }
+        val useEvent = latestEvent != null &&
+            (latestLog == null || latestEvent.timestampMillis >= latestLog.requestTimeMillis)
+
+        val line1: String
+        val line1Color: Int
+        val line2: String
+
+        when {
+            useEvent -> {
+                val isIssue = latestEvent.type == TraceEventType.CRASH ||
+                    latestEvent.type == TraceEventType.ANR
+                val shortTitle = latestEvent.title.replace("\n", " ").trim().take(28)
+                line1 = "● ${latestEvent.type.badgeLabel} $shortTitle"
+                line1Color = (if (isIssue) "#BA1A1A" else "#0369A1").toColorInt()
+                line2 = "Tap to inspect"
+            }
+            latestLog != null -> {
+                val status = latestLog.statusCode?.toString() ?: if (latestLog.error != null) {
+                    appContext.getString(R.string.apptrace_status_err)
+                } else {
+                    appContext.getString(R.string.apptrace_notification_status_pending)
+                }
+                val isError = (latestLog.statusCode ?: 0) >= 400 || latestLog.error != null
+                val path = latestLog.path.ifBlank { "/" }.replace("\n", " ").trim()
+                val shortPath = if (path.length > 24) "${path.take(23)}…" else path
+                line1 = "● $status ${latestLog.method} $shortPath"
+                line1Color = (if (isError) "#BA1A1A" else "#004CCD").toColorInt()
+                line2 = if (latestLog.durationMs != null) {
+                    "${latestLog.durationMs} ms • Tap to inspect"
+                } else {
+                    "Tap to inspect"
+                }
+            }
+            else -> return fallbackTitle to "Tap to inspect"
+        }
+
+        val styledTitle = SpannableStringBuilder(line1).apply {
+            setSpan(
+                ForegroundColorSpan(line1Color),
+                0,
+                line1.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            setSpan(
+                TypefaceSpan("monospace"),
+                0,
+                line1.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        val styledSubtitle = SpannableStringBuilder(line2).apply {
+            setSpan(
+                ForegroundColorSpan("#424656".toColorInt()),
+                0,
+                line2.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            setSpan(
+                RelativeSizeSpan(0.9f),
+                0,
+                line2.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+        }
+        return styledTitle to styledSubtitle
+    }
+
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            // Remove legacy low-importance channel so upgraded installs show the notification in the tray.
+            runCatching { manager?.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
             val summaryChannel = NotificationChannel(
                 CHANNEL_ID,
                 appContext.getString(R.string.apptrace_notification_channel_summary_name),
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 description = appContext.getString(R.string.apptrace_notification_channel_summary_description)
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
             }
             val bubbleChannel = NotificationChannel(
                 BUBBLE_CHANNEL_ID,
@@ -603,10 +769,13 @@ class AppTraceNotificationService(
         const val BUBBLE_REQUEST_CODE = 1003
         const val BUBBLE_DELETE_REQUEST_CODE = 1004
         const val BUBBLE_SHORTCUT_ID = "apptrace_bubble_shortcut"
-        const val CHANNEL_ID = "apptrace_inspector"
+        const val CHANNEL_ID = "apptrace_inspector_v2"
+        private const val LEGACY_CHANNEL_ID = "apptrace_inspector"
         const val BUBBLE_CHANNEL_ID = "apptrace_bubbles"
         const val ACTION_CLEAR = "com.apptrace.ACTION_CLEAR_FEED"
         const val ACTION_BUBBLE_DISMISSED = "com.apptrace.ACTION_BUBBLE_DISMISSED"
+        const val ACTION_BUBBLE_EXPANDED = "com.apptrace.ACTION_BUBBLE_EXPANDED"
+        const val ACTION_BUBBLE_COLLAPSED = "com.apptrace.ACTION_BUBBLE_COLLAPSED"
         const val EXTRA_FROM_BUBBLE = "apptrace_from_bubble"
     }
 }

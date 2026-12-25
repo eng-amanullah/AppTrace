@@ -2,13 +2,13 @@ package com.apptrace.feature.inspector.utils
 
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
+import com.apptrace.core.ui.common.AppTraceMessageBus
 import androidx.core.content.FileProvider
 import com.apptrace.core.common.utils.sanitizeExportFileName
 import com.apptrace.core.ui.R
 import java.io.File
 
-private const val EXPORT_MAX_BYTES: Int = 2 * 1024 * 1024
+private const val EXPORT_MAX_BYTES: Int = 25 * 1024 * 1024
 private const val EXPORT_TTL_MILLIS: Long = 24 * 60 * 60 * 1000L
 
 internal fun shareExportFile(
@@ -47,14 +47,13 @@ internal fun shareExportFile(
         }
         context.startActivity(Intent.createChooser(intent, subject))
     }.onFailure { err ->
-        Toast.makeText(
-            context,
-            context.getString(
+        AppTraceMessageBus.show(
+            text = context.getString(
                 R.string.apptrace_message_export_failed,
                 err.message.orEmpty(),
             ),
-            Toast.LENGTH_SHORT,
-        ).show()
+            isLong = false,
+        )
     }
 }
 

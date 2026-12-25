@@ -3,7 +3,7 @@ package com.apptrace.feature.settings.ui
 import android.Manifest
 import android.annotation.SuppressLint
 import android.os.Build
-import android.widget.Toast
+import com.apptrace.core.ui.common.AppTraceMessageBus
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -97,16 +97,26 @@ fun SettingsTab(
         onToggleBiometricLock = { enable ->
             if (enable) {
                 if (!AppTracePermissionUtils.canAuthenticateBiometric(context = context)) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.apptrace_lock_not_available),
-                        Toast.LENGTH_SHORT,
-                    ).show()
+                    AppTraceMessageBus.show(
+                        text = context.getString(R.string.apptrace_lock_not_available),
+                        isLong = false,
+                    )
                 } else {
-                    onIntent(
-                        InspectorIntent.UpdateSettings(
-                            transform = { cur -> cur.copy(biometricLockEnabled = true) },
-                        ),
+                    AppTracePermissionUtils.authenticateBiometric(
+                        context = context,
+                        title = context.getString(R.string.apptrace_lock_title),
+                        subtitle = "Verify identity to enable biometric lock",
+                        fallbackError = context.getString(R.string.apptrace_lock_error),
+                        onSuccess = {
+                            onIntent(
+                                InspectorIntent.UpdateSettings(
+                                    transform = { cur -> cur.copy(biometricLockEnabled = true) },
+                                ),
+                            )
+                        },
+                        onError = { message ->
+                            AppTraceMessageBus.show(text = message, isLong = false)
+                        },
                     )
                 }
             } else {
@@ -123,7 +133,7 @@ fun SettingsTab(
                         )
                     },
                     onError = { message ->
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        AppTraceMessageBus.show(text = message, isLong = false)
                     },
                 )
             }

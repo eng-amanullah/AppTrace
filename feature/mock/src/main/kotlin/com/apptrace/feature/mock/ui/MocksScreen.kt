@@ -29,6 +29,7 @@ fun MocksTab(
         mockRules = state.mockRules,
         groupedRules = groupedRules,
         activeCount = activeCount,
+        isLoading = state.isMocksLoading,
         palette = palette,
         onEvent = viewModel::onEvent,
         onIntent = onIntent,

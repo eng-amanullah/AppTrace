@@ -2,41 +2,48 @@ package com.apptrace.data.repository
 
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.repository.NetworkLogRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
  * Thread-safe newest-first ring buffer implementation of [NetworkLogRepository].
  * Call [attachPersistence] to survive app crashes and restarts automatically.
+ *
+ * Metadata is persisted in `network_logs.json` (tiny, loads instantly alongside
+ * `trace_events.json`) while large request/response bodies are stored separately
+ * under `network_bodies/` and hydrated lazily via [loadBodies].
  */
 class InMemoryNetworkLogRepository(
     override var maxLogs: Int = 500,
     private var storageFile: File? = null,
 ) : NetworkLogRepository {
+    private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
+    private var persistJob: Job? = null
     private val _logs = MutableStateFlow<List<NetworkLog>>(emptyList())
     override val logs: StateFlow<List<NetworkLog>> = _logs.asStateFlow()
+    private val _isLoaded = MutableStateFlow(storageFile == null)
+    override val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
         storageFile?.let { file ->
-            val saved = AppTraceJsonStore.readList(file, NetworkLog.serializer())
-            if (saved.isNotEmpty()) _logs.value = saved.take(maxLogs.coerceAtLeast(1))
+            loadIndexFromDisk(file = file)
         }
     }
 
     fun attachPersistence(file: File) {
         storageFile = file
-        val saved = AppTraceJsonStore.readList(file, NetworkLog.serializer())
-        if (saved.isNotEmpty()) {
-            _logs.update { current ->
-                val merged = (current + saved).distinctBy { it.id }
-                    .sortedByDescending { it.requestTimeMillis }
-                    .take(maxLogs.coerceAtLeast(1))
-                merged
-            }
-        }
+        _isLoaded.value = false
+        loadIndexFromDisk(file = file)
     }
 
     override fun add(log: NetworkLog) {
@@ -45,7 +52,12 @@ class InMemoryNetworkLogRepository(
             snapshot = (listOf(log) + current).take(maxLogs.coerceAtLeast(1))
             snapshot
         }
-        storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), snapshot) }
+        val file = storageFile ?: return
+        val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
+        ioScope.launch {
+            NetworkBodyStore.writeBodies(dir = bodyDir, log = log)
+        }
+        persistIndexAsync(snapshot = snapshot)
     }
 
     override fun removeByIds(ids: Set<String>) {
@@ -59,27 +71,103 @@ class InMemoryNetworkLogRepository(
             filtered
         }
         if (changed) {
-            storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), snapshot) }
+            storageFile?.let { file ->
+                val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
+                ioScope.launch {
+                    NetworkBodyStore.deleteBodies(dir = bodyDir, ids = ids)
+                }
+            }
+            persistIndexAsync(snapshot = snapshot)
         }
     }
 
     override fun clear() {
         _logs.value = emptyList()
-        storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), emptyList()) }
+        storageFile?.let { file ->
+            val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
+            ioScope.launch {
+                NetworkBodyStore.clearAll(dir = bodyDir)
+            }
+        }
+        persistIndexAsync(snapshot = emptyList())
+    }
+
+    override suspend fun loadBodies(log: NetworkLog): NetworkLog {
+        val file = storageFile ?: return log
+        if (log.requestBody != null && log.responseBody != null) return log
+        val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
+        return withContext(context = Dispatchers.IO) {
+            val req = log.requestBody ?: NetworkBodyStore.readBody(dir = bodyDir, id = log.id, isRequest = true)
+            val res = log.responseBody ?: NetworkBodyStore.readBody(dir = bodyDir, id = log.id, isRequest = false)
+            if (req === log.requestBody && res === log.responseBody) {
+                log
+            } else {
+                log.copy(requestBody = req, responseBody = res)
+            }
+        }
     }
 
     /** Removes logs older than [cutoffMillis] from memory and disk cache. */
     fun pruneOlderThan(cutoffMillis: Long) {
-        var changed = false
+        var removedIds: List<String> = emptyList()
         var snapshot: List<NetworkLog> = emptyList()
         _logs.update { current ->
-            val filtered = current.filter { it.requestTimeMillis >= cutoffMillis }
-            changed = filtered.size != current.size
-            snapshot = filtered
-            filtered
+            val (kept, removed) = current.partition { it.requestTimeMillis >= cutoffMillis }
+            removedIds = removed.map { it.id }
+            snapshot = kept
+            kept
         }
-        if (changed) {
-            storageFile?.let { AppTraceJsonStore.writeList(it, NetworkLog.serializer(), snapshot) }
+        if (removedIds.isNotEmpty()) {
+            storageFile?.let { file ->
+                val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
+                ioScope.launch {
+                    NetworkBodyStore.deleteBodies(dir = bodyDir, ids = removedIds)
+                }
+            }
+            persistIndexAsync(snapshot = snapshot)
+        }
+    }
+
+    private fun loadIndexFromDisk(file: File) {
+        ioScope.launch {
+            try {
+                val saved = AppTraceJsonStore.readList(file, NetworkLog.serializer())
+                if (saved.isEmpty()) return@launch
+
+                val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
+                var migratedLegacyBodies = false
+                val metadataOnly = saved.map { log ->
+                    if (log.requestBody != null || log.responseBody != null) {
+                        migratedLegacyBodies = true
+                        NetworkBodyStore.writeBodies(dir = bodyDir, log = log)
+                        NetworkBodyStore.stripBodies(log = log)
+                    } else {
+                        log
+                    }
+                }
+
+                _logs.update { current ->
+                    (current + metadataOnly).distinctBy { it.id }
+                        .sortedByDescending { it.requestTimeMillis }
+                        .take(maxLogs.coerceAtLeast(1))
+                }
+
+                if (migratedLegacyBodies) {
+                    AppTraceJsonStore.writeList(file, NetworkLog.serializer(), metadataOnly)
+                }
+            } finally {
+                _isLoaded.value = true
+            }
+        }
+    }
+
+    private fun persistIndexAsync(snapshot: List<NetworkLog>) {
+        val file = storageFile ?: return
+        val metadataOnly = snapshot.map { NetworkBodyStore.stripBodies(log = it) }
+        persistJob?.cancel()
+        persistJob = ioScope.launch {
+            delay(timeMillis = 250L)
+            AppTraceJsonStore.writeList(file, NetworkLog.serializer(), metadataOnly)
         }
     }
 }

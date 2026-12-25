@@ -20,7 +20,7 @@ val publishGroupId: String =
 val publishVersionName: String =
     (findProperty("VERSION") as? String)
         ?: System.getenv("VERSION")
-        ?: "1.0.2"
+        ?: "1.0.3"
 
 subprojects {
     val publishArtifactId = path.removePrefix(":").replace(":", "-")

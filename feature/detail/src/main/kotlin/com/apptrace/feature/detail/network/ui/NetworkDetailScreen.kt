@@ -3,13 +3,15 @@ package com.apptrace.feature.detail.network.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apptrace.core.ui.theme.AppTracePalette
-import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Stateful Route for the Network Detail screen.
@@ -20,21 +22,35 @@ fun NetworkDetailScreen(
     log: NetworkLog,
     mockRules: List<MockRule>,
     initialTabIndex: Int = 0,
-    interfaceMode: AppTraceInterfaceMode,
     palette: AppTracePalette,
+    loadBodies: (suspend (NetworkLog) -> NetworkLog)? = null,
     onIntent: (InspectorIntent) -> Unit,
     viewModel: NetworkDetailViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val endpointPath = remember(key1 = log.path) {
-        viewModel.endpointPathFor(log = log)
+    val hydrationState by produceState(
+        initialValue = log to (loadBodies != null && (log.requestBody == null || log.responseBody == null)),
+        key1 = log.id,
+        key2 = log.requestBody?.length,
+        key3 = log.responseBody?.length,
+    ) {
+        value = if (loadBodies != null && (log.requestBody == null || log.responseBody == null)) {
+            loadBodies(log) to false
+        } else {
+            log to false
+        }
+    }
+    val resolvedLog = hydrationState.first
+    val isLoadingBodies = hydrationState.second
+    val endpointPath = remember(key1 = resolvedLog.path) {
+        viewModel.endpointPathFor(log = resolvedLog)
     }
     val endpointMocks = remember(
         key1 = mockRules,
-        key2 = log.method,
-        key3 = log.url,
+        key2 = resolvedLog.method,
+        key3 = resolvedLog.url,
     ) {
-        viewModel.mocksForEndpoint(log = log, allRules = mockRules)
+        viewModel.mocksForEndpoint(log = resolvedLog, allRules = mockRules)
     }
     val groupedMocks = remember(key1 = endpointMocks) {
         viewModel.groupMocksByEndpoint(rules = endpointMocks)
@@ -42,27 +58,35 @@ fun NetworkDetailScreen(
     val activeMockCount = remember(key1 = endpointMocks) {
         viewModel.activeMockCount(rules = endpointMocks)
     }
-    val shareText = remember(key1 = log) {
-        viewModel.shareTextFor(log = log)
-    }
-    val curl = remember(key1 = log) {
-        viewModel.curlFor(log = log)
+    // Only build the full share text (which can be multi-MB) when the share sheet is opened.
+    val shareText by produceState(
+        initialValue = "",
+        key1 = state.showShareSheet,
+        key2 = resolvedLog.id,
+        key3 = resolvedLog.responseBody?.length,
+    ) {
+        if (!state.showShareSheet) {
+            value = ""
+            return@produceState
+        }
+        value = withContext(context = Dispatchers.Default) {
+            viewModel.shareTextFor(log = resolvedLog)
+        }
     }
 
     NetworkDetailContent(
-        log = log,
+        log = resolvedLog,
         state = state,
         initialTabIndex = initialTabIndex,
-        interfaceMode = interfaceMode,
         endpointPath = endpointPath,
         endpointMocks = endpointMocks,
         groupedMocks = groupedMocks,
         activeMockCount = activeMockCount,
         shareText = shareText,
-        curl = curl,
+        isLoadingBodies = isLoadingBodies,
         palette = palette,
         onTabChanged = { index ->
-            onIntent(InspectorIntent.SelectNetworkDetailTab(logId = log.id, tabIndex = index))
+            onIntent(InspectorIntent.SelectNetworkDetailTab(logId = resolvedLog.id, tabIndex = index))
         },
         onEvent = viewModel::onEvent,
         onIntent = onIntent,

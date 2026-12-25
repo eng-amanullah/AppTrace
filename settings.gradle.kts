@@ -39,5 +39,6 @@ include(
     ":feature:profiler",
     ":apptrace",
     ":apptrace-no-op",
+    ":compose-gradle-plugin",
     ":sample",
 )

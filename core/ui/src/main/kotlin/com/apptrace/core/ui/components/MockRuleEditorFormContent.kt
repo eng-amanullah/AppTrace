@@ -1,7 +1,7 @@
 package com.apptrace.core.ui.components
 
 import android.net.Uri
-import android.widget.Toast
+import com.apptrace.core.ui.common.AppTraceMessageBus
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -176,16 +176,15 @@ fun MockRuleEditorFormContent(
         modelInput = normalized
         body = normalized
         fileImportError = ""
-        Toast.makeText(context, fileImportSuccess, Toast.LENGTH_SHORT).show()
+        AppTraceMessageBus.show(text = fileImportSuccess, isLong = false)
     }
 
     LaunchedEffect(key1 = fileImportError) {
         if (fileImportError.isNotBlank()) {
-            Toast.makeText(
-                context,
-                "$fileImportFailed: $fileImportError",
-                Toast.LENGTH_SHORT,
-            ).show()
+            AppTraceMessageBus.show(
+                text = "$fileImportFailed: $fileImportError",
+                isLong = false,
+            )
         }
     }
     Column(
@@ -401,6 +400,7 @@ fun MockRuleEditorActions(
 }
 
 private fun prettyJsonOrSelf(raw: String): String {
+    if (raw.length > 50_000) return raw
     val candidate = raw.trim()
     return runCatching {
         when {

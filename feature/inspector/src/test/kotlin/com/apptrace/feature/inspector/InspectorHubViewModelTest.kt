@@ -105,7 +105,7 @@ class InspectorHubViewModelTest {
         assertTrue(
             intents.any {
                 it is InspectorIntent.ShareText &&
-                    it.subject == "AppTrace QA Summary" &&
+                    it.subject == "AppTrace Summary" &&
                     it.text.contains("API Calls:")
             },
         )

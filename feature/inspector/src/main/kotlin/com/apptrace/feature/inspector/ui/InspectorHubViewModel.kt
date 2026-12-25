@@ -114,7 +114,7 @@ class InspectorHubViewModel : ViewModel() {
         val summary = HarFormatter.toQaSummary(logs = logs, events = events)
         onIntent(
             InspectorIntent.ShareText(
-                subject = "AppTrace QA Summary",
+                subject = "AppTrace Summary",
                 text = summary,
             ),
         )

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,13 +55,14 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.components.MockConflictBottomSheet
 import com.apptrace.core.ui.components.findConflictingActiveMocks
+import com.apptrace.core.ui.common.CommonCardListShimmer
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
-import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.feature.inspector.mvi.InspectorIntent
@@ -77,6 +79,7 @@ fun MocksContent(
     mockRules: List<MockRule>,
     groupedRules: List<List<MockRule>>,
     activeCount: Int,
+    isLoading: Boolean = false,
     palette: AppTracePalette,
     onEvent: (MocksEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
@@ -122,13 +125,14 @@ fun MocksContent(
         }
     }
 
-    LazyColumn(
-        state = listState,
-        contentPadding = PaddingValues(bottom = 16.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(color = palette.surface),
-    ) {
+    CommonScrollJumpBox(listState = listState, palette = palette) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(all = 0.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(color = palette.surface),
+        ) {
         item(key = "mock_summary_bar") {
             if (inSelectionMode) {
                 Row(
@@ -137,10 +141,11 @@ fun MocksContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(color = palette.surfaceContainerLow)
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(horizontal = 16.dp)
+                        .height(height = 42.dp),
                 ) {
                     Text(
-                        text = "${selectedRuleIds.size} selected",
+                        text = stringResource(id = R.string.apptrace_mock_selected_count, selectedRuleIds.size),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.primary,
@@ -170,7 +175,7 @@ fun MocksContent(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Text(
-                                text = "Delete",
+                                text = stringResource(id = R.string.apptrace_studio_delete),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = palette.error,
@@ -185,10 +190,14 @@ fun MocksContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(color = palette.surfaceContainerLow)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(horizontal = 16.dp),
                 ) {
                     Text(
-                        text = "$activeCount active • ${mockRules.size} rules",
+                        text = stringResource(
+                            id = R.string.apptrace_mock_active_summary,
+                            activeCount,
+                            mockRules.size,
+                        ),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = palette.onSurfaceVariant,
@@ -222,7 +231,11 @@ fun MocksContent(
             )
         }
 
-        if (groupedRules.isEmpty()) {
+        if (groupedRules.isEmpty() && isLoading) {
+            item(key = "mock_loading_shimmer") {
+                CommonCardListShimmer(palette = palette)
+            }
+        } else if (groupedRules.isEmpty()) {
             item(key = "mock_empty") {
                 CommonEmptyState(
                     icon = Icons.Rounded.Science,
@@ -327,7 +340,7 @@ fun MocksContent(
                             } else {
                                 palette.onSurface
                             }
-                            val bodyBytes = rule.responseBody.toByteArray().size.toLong()
+                            val bodyBytes = rule.responseBody.length.toLong()
                             val stateLabel = if (rule.enabled) "Active" else "Paused"
                             val isSelected = rule.id in selectedRuleIds
 
@@ -429,6 +442,7 @@ fun MocksContent(
                 }
             }
         }
+    }
     }
 
     if (showDeleteConfirm && selectedRuleIds.isNotEmpty()) {

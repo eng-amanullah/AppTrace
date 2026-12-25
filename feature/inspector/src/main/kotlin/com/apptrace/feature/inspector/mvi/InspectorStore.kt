@@ -46,6 +46,9 @@ class InspectorStore(
                         mockRules = snap.rules,
                         dbTables = snap.tables,
                         settings = snap.settings,
+                        isFeedLoading = snap.isFeedLoading,
+                        isMocksLoading = snap.isMocksLoading,
+                        isDbLoading = snap.isDbLoading,
                     )
                 }
             }
@@ -173,11 +176,6 @@ class InspectorStore(
                     effect = InspectorEffect.CopyToClipboard(
                         label = intent.label,
                         text = intent.text,
-                    ),
-                )
-                emitEffect(
-                    effect = InspectorEffect.ShowMessage(
-                        message = InspectorUserMessage.Copied(label = intent.label),
                     ),
                 )
             }

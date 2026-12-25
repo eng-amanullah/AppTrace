@@ -311,7 +311,7 @@ class InspectorStoreTest {
 
         h.store.dispatch(InspectorIntent.CopyText("cURL", "curl https://api.example.com"))
         assertTrue(effects.any { it is InspectorEffect.CopyToClipboard && it.label == "cURL" })
-        assertTrue(
+        assertFalse(
             effects.any {
                 it is InspectorEffect.ShowMessage &&
                     it.message == InspectorUserMessage.Copied(label = "cURL")

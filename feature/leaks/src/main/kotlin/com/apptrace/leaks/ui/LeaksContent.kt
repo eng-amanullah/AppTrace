@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material3.HorizontalDivider
@@ -29,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.common.CommonEmptyState
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -138,33 +140,37 @@ fun LeaksContent(
                 )
             }
         } else {
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = 24.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(
-                    items = leaks,
-                    key = { report -> report.id },
-                ) { report ->
-                    LeakReportRow(
-                        report = report,
-                        palette = palette,
-                        onCopy = {
-                            val summary = buildString {
-                                appendLine("Memory Leak Detected")
-                                appendLine("Class: ${report.className}")
-                                appendLine("Reason: ${report.reason}")
-                                appendLine("Retained: ${report.retainedMillis} ms")
-                                appendLine("Heap: ${report.heapUsedMb} MB")
-                            }
-                            onIntent(
-                                InspectorIntent.CopyText(
-                                    label = "Leak Report",
-                                    text = summary,
-                                ),
-                            )
-                        },
-                    )
+            val listState = rememberLazyListState()
+            CommonScrollJumpBox(listState = listState, palette = palette) {
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(all = 0.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(
+                        items = leaks,
+                        key = { report -> report.id },
+                    ) { report ->
+                        LeakReportRow(
+                            report = report,
+                            palette = palette,
+                            onCopy = {
+                                val summary = buildString {
+                                    appendLine("Memory Leak Detected")
+                                    appendLine("Class: ${report.className}")
+                                    appendLine("Reason: ${report.reason}")
+                                    appendLine("Retained: ${report.retainedMillis} ms")
+                                    appendLine("Heap: ${report.heapUsedMb} MB")
+                                }
+                                onIntent(
+                                    InspectorIntent.CopyText(
+                                        label = "Leak Report",
+                                        text = summary,
+                                    ),
+                                )
+                            },
+                        )
+                    }
                 }
             }
         }

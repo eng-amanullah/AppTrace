@@ -2,12 +2,22 @@
     <application>
         <activity
             android:name="com.apptrace.feature.inspector.AppTraceInspectorActivity"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="com.apptrace.task"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:windowSoftInputMode="adjustNothing" />
+
+        <activity
+            android:name="com.apptrace.feature.inspector.AppTraceBubbleActivity"
             android:allowEmbedded="true"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:documentLaunchMode="always"
-            android:exported="false"
             android:resizeableActivity="true"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:windowSoftInputMode="adjustNothing" />
 
         <provider
             android:name="com.apptrace.feature.inspector.provider.AppTraceFileProvider"

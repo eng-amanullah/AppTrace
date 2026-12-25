@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.components.AppTraceToneBadge
 import com.apptrace.core.ui.extensions.labelResId
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -83,10 +85,17 @@ fun DbTableCard(
     }
     val remainingRows = (rows.size - pagedRows.size).coerceAtLeast(minimumValue = 0)
 
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-        modifier = modifier.fillMaxSize(),
+    val listState = rememberLazyListState()
+    CommonScrollJumpBox(
+        listState = listState,
+        palette = palette,
+        modifier = modifier,
     ) {
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
         item {
             Surface(
                 shape = RoundedCornerShape(size = 12.dp),
@@ -297,6 +306,7 @@ fun DbTableCard(
                 }
             }
         }
+    }
     }
 }
 

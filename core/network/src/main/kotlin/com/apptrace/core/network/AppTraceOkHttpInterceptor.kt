@@ -148,6 +148,12 @@ class AppTraceOkHttpInterceptor(
                     tlsVersion = response.handshake?.tlsVersion?.javaName,
                     cipherSuite = response.handshake?.cipherSuite?.javaName,
                     contentType = response.header(name = "content-type"),
+                    isCached = response.cacheResponse != null && response.networkResponse == null,
+                    cachedFromMillis = if (response.cacheResponse != null && response.networkResponse == null) {
+                        response.cacheResponse?.receivedResponseAtMillis?.takeIf { it > 0L }
+                    } else {
+                        null
+                    },
                 ),
             )
         }

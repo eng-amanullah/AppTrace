@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -183,6 +184,8 @@ fun NetworkFeedCard(
                 modifier = Modifier.weight(weight = 1f),
             ) {
                 Text(
+                    modifier = Modifier
+                        .fillMaxWidth(),
                     text = "${log.method} ${log.path}",
                     color = pathColor,
                     fontSize = 14.sp,
@@ -213,10 +216,12 @@ fun NetworkFeedCard(
                             modifier = Modifier.size(size = 14.dp),
                         )
                         Text(
+                            modifier = Modifier
+                                .weight(weight = 1f),
                             text = log.host.ifEmpty { log.url },
                             color = palette.onSurfaceVariant,
                             fontSize = 12.sp,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -237,24 +242,39 @@ fun NetworkFeedCard(
                         .fillMaxWidth()
                         .padding(top = 2.dp),
                 ) {
+                    val timeText = if (log.isCached && !log.isMocked) {
+                        val displayTime = AppTraceFormat.time(epochMillis = log.cachedFromMillis ?: log.requestTimeMillis)
+                        "${stringResource(id = R.string.apptrace_badge_cached)} · $displayTime"
+                    } else {
+                        AppTraceFormat.time(epochMillis = log.requestTimeMillis)
+                    }
                     Text(
-                        text = AppTraceFormat.time(epochMillis = log.requestTimeMillis),
-                        color = palette.onSurfaceVariant,
+                        text = timeText,
+                        color = if (log.isCached && !log.isMocked) palette.info else palette.onSurfaceVariant,
                         fontSize = 12.sp,
-                        modifier = Modifier.weight(weight = 1f),
+                        fontWeight = if (log.isCached && !log.isMocked) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier
+                            .then(
+                                other = if (log.isCached && !log.isMocked) {
+                                    Modifier
+                                } else {
+                                    Modifier.weight(weight = 1f)
+                                }
+                            ),
                     )
                     Text(
                         text = AppTraceFormat.duration(durationMs = log.durationMs),
                         color = palette.onSurfaceVariant,
                         fontSize = 12.sp,
                         modifier = Modifier.weight(weight = 1f),
+                        textAlign = TextAlign.Center
                     )
                     Text(
                         text = AppTraceFormat.bytes(size = log.totalSizeBytes),
                         color = palette.onSurfaceVariant,
                         fontSize = 12.sp,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.weight(weight = 1f),
+                        modifier = Modifier.weight(weight = 1f)
                     )
                 }
             }

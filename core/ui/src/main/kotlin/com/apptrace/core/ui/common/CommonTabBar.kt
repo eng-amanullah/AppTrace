@@ -39,6 +39,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 data class CommonTabItem(
     val label: String,
     val count: Int? = null,
+    val enabled: Boolean = true,
 )
 
 /**
@@ -129,8 +130,13 @@ private fun CommonTabCell(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .width(width = width)
-            .clickable(onClick = onClick),
+            .clickable(enabled = item.enabled, onClick = onClick),
     ) {
+        val textColor = when {
+            !item.enabled -> palette.onSurfaceVariant.copy(alpha = 0.38f)
+            selected -> palette.primary
+            else -> palette.onSurfaceVariant
+        }
         Row(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -138,7 +144,7 @@ private fun CommonTabCell(
         ) {
             Text(
                 text = item.label,
-                color = if (selected) palette.primary else palette.onSurfaceVariant,
+                color = textColor,
                 fontSize = 13.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                 maxLines = 1,
@@ -147,7 +153,7 @@ private fun CommonTabCell(
             if (item.count != null) {
                 Text(
                     text = " (${item.count})",
-                    color = if (selected) palette.primary else palette.onSurfaceVariant,
+                    color = textColor,
                     fontSize = 13.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,

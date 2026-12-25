@@ -14,7 +14,7 @@ import java.time.Instant
 
 /**
  * Exports captured network traffic and events as HAR 1.2 JSON, session bundles,
- * or human-readable QA bug summaries.
+ * or human-readable bug summaries.
  */
 object HarFormatter {
     private val json = Json { prettyPrint = true }
@@ -103,7 +103,7 @@ object HarFormatter {
         val crashes = events.filter { it.type == TraceEventType.CRASH }
         val anrs = events.filter { it.type == TraceEventType.ANR }
 
-        appendLine("=== AppTrace QA Summary ===")
+        appendLine("=== AppTrace Summary ===")
         appendLine("API Calls: ${logs.size} (Failed: ${failedLogs.size})")
         appendLine("Crashes: ${crashes.size}")
         appendLine("ANRs: ${anrs.size}")

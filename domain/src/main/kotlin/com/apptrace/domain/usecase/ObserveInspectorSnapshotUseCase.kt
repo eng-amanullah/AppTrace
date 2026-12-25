@@ -20,6 +20,9 @@ data class InspectorSnapshot(
     val rules: List<MockRule>,
     val tables: List<DbTable>,
     val settings: AppTraceSettings,
+    val isFeedLoading: Boolean = false,
+    val isMocksLoading: Boolean = false,
+    val isDbLoading: Boolean = false,
 )
 
 /** Abstraction for observing the live unified inspector snapshot. */
@@ -34,19 +37,40 @@ class ObserveInspectorSnapshotUseCaseImpl(
     private val localDbRepository: LocalDbRepository,
     private val settingsRepository: SettingsRepository,
 ) : ObserveInspectorSnapshotUseCase {
-    override fun invoke(): Flow<InspectorSnapshot> = combine(
-        logRepository.logs,
-        eventRepository.events,
-        mockRuleRepository.rules,
-        localDbRepository.tables,
-        settingsRepository.settings,
-    ) { logs, events, rules, tables, settings ->
-        InspectorSnapshot(
-            logs = logs,
-            events = events,
-            rules = rules,
-            tables = tables,
-            settings = settings,
-        )
+    override fun invoke(): Flow<InspectorSnapshot> {
+        val loadingFlow = combine(
+            logRepository.isLoaded,
+            eventRepository.isLoaded,
+            mockRuleRepository.isLoaded,
+            localDbRepository.isLoaded,
+        ) { logsLoaded, eventsLoaded, rulesLoaded, tablesLoaded ->
+            Triple(
+                first = !logsLoaded || !eventsLoaded,
+                second = !rulesLoaded,
+                third = !tablesLoaded,
+            )
+        }
+        val dataFlow = combine(
+            logRepository.logs,
+            eventRepository.events,
+            mockRuleRepository.rules,
+            localDbRepository.tables,
+            settingsRepository.settings,
+        ) { logs, events, rules, tables, settings ->
+            InspectorSnapshot(
+                logs = logs,
+                events = events,
+                rules = rules,
+                tables = tables,
+                settings = settings,
+            )
+        }
+        return combine(dataFlow, loadingFlow) { snap, (feedLoading, mocksLoading, dbLoading) ->
+            snap.copy(
+                isFeedLoading = feedLoading,
+                isMocksLoading = mocksLoading,
+                isDbLoading = dbLoading,
+            )
+        }
     }
 }

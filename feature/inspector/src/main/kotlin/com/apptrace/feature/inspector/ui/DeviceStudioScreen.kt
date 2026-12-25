@@ -40,11 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -58,7 +60,7 @@ import com.apptrace.feature.inspector.devtools.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.2"
+private const val JITPACK_VERSION = "1.0.3"
 
 /**
  * Developer toolkit ("AppTrace Device Studio") launched from Settings.
@@ -71,7 +73,7 @@ fun DeviceStudioScreen(
     onIntent: (InspectorIntent) -> Unit,
 ) {
     val discoveredPlugins = remember {
-        (DeviceStudioRegistry.discoverPlugins() + BuiltInLifecyclePlugin + BuiltInRecompositionPlugin)
+        (DeviceStudioRegistry.discoverPlugins() + BuiltInRecompositionPlugin)
             .distinctBy { it.key }
     }
     var selectedKey by remember(key1 = discoveredPlugins) {
@@ -89,7 +91,7 @@ fun DeviceStudioScreen(
     BackHandler(onBack = onLeaveStudio)
 
     CommonScaffold(
-        title = "Device Studio",
+        title = stringResource(id = R.string.apptrace_studio_title),
         subtitle = selectedPlugin?.label,
         palette = palette,
         onBackClick = onLeaveStudio,
@@ -98,7 +100,13 @@ fun DeviceStudioScreen(
                 IconButton(onClick = { searchVisible = !searchVisible }) {
                     Icon(
                         imageVector = if (searchVisible) Icons.Rounded.Close else Icons.Rounded.Search,
-                        contentDescription = if (searchVisible) "Close search" else "Search",
+                        contentDescription = stringResource(
+                            id = if (searchVisible) {
+                                R.string.apptrace_studio_close_search
+                            } else {
+                                R.string.apptrace_studio_search
+                            },
+                        ),
                         tint = headerIconTint,
                     )
                 }
@@ -107,7 +115,7 @@ fun DeviceStudioScreen(
                 IconButton(onClick = { clearTrigger++ }) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteSweep,
-                        contentDescription = "Clear",
+                        contentDescription = stringResource(id = R.string.apptrace_studio_clear),
                         tint = headerIconTint,
                     )
                 }
@@ -174,43 +182,6 @@ fun DeviceStudioScreen(
     }
 }
 
-private object BuiltInLifecyclePlugin : DeviceStudioPlugin {
-    override val key: String = "lifecycle"
-    override val label: String = "Lifecycle"
-    override val description: String = "Automatic host-app Activity lifecycle events."
-    override val icon: ImageVector = Icons.Rounded.History
-    override val artifactId: String = "apptrace"
-    override val supportsSearch: Boolean = true
-    override val supportsClear: Boolean = true
-
-    @Composable
-    override fun Content(
-        palette: AppTracePalette,
-        onIntent: (InspectorIntent) -> Unit,
-    ) {
-        LifecycleEventsScreen(palette = palette, onIntent = onIntent)
-    }
-
-    @Composable
-    override fun Content(
-        palette: AppTracePalette,
-        searchVisible: Boolean,
-        clearTrigger: Int,
-        onIntent: (InspectorIntent) -> Unit,
-    ) {
-        LifecycleEventsScreen(
-            palette = palette,
-            searchVisible = searchVisible,
-            clearTrigger = clearTrigger,
-            onIntent = onIntent,
-        )
-    }
-
-    override fun onClose() {
-        ActivityLifecycleTracker.clear()
-    }
-}
-
 private object BuiltInRecompositionPlugin : DeviceStudioPlugin {
     override val key: String = "recomposition"
     override val label: String = "Compose"
@@ -264,7 +235,7 @@ private fun StudioModulesPanel(
     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
 
     LazyColumn(
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(all = 0.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "studio_modules_header") {

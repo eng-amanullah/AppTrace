@@ -22,10 +22,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 @Composable
 fun SecurityPermissionsContent(
@@ -162,5 +166,35 @@ fun SecurityPermissionsContent(
                 }
             }
         }
+    }
+}
+
+@Preview(name = "SecurityPermissions — Light", showBackground = true, widthDp = 390, heightDp = 760)
+@Composable
+private fun SecurityPermissionsLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        SecurityPermissionsContent(
+            palette = LocalAppTracePalette.current,
+            notificationGranted = true,
+            overlayGranted = false,
+            onBack = {},
+            onUnlock = {},
+            onOpenOverlaySettings = {},
+        )
+    }
+}
+
+@Preview(name = "SecurityPermissions — Dark", showBackground = true, widthDp = 390, heightDp = 760)
+@Composable
+private fun SecurityPermissionsDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        SecurityPermissionsContent(
+            palette = LocalAppTracePalette.current,
+            notificationGranted = true,
+            overlayGranted = true,
+            onBack = {},
+            onUnlock = {},
+            onOpenOverlaySettings = {},
+        )
     }
 }

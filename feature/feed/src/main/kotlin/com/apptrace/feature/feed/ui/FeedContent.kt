@@ -48,7 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
-import com.apptrace.core.ui.common.CommonSearchField
+import com.apptrace.core.ui.common.CommonScrollJumpBox
+import com.apptrace.core.ui.common.CommonFeedListShimmer
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
@@ -56,7 +57,6 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.feature.feed.composable.EventFeedCard
 import com.apptrace.feature.feed.composable.FeedMethodFilterRow
 import com.apptrace.feature.feed.composable.NetworkFeedCard
@@ -131,8 +131,6 @@ fun FeedContent(
     }
     val totalCount = state.logs.size + state.events.size
     val classicModeEnabled = false
-    val compactModeEnabled = state.settings.interfaceMode == AppTraceInterfaceMode.APPTRACE &&
-        state.settings.compactFeedEnabled
 
     val chips = listOf(
         Triple(first = FeedFilter.ALL, second = stringResource(id = R.string.apptrace_filter_all), third = totalCount),
@@ -228,6 +226,7 @@ fun FeedContent(
 
         HorizontalPager(
             state = pagerState,
+            beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(weight = 1f),
@@ -239,6 +238,20 @@ fun FeedContent(
             }
             val visibleCount = uiState.pageVisibleCounts[pageIndex] ?: FeedViewModel.DEFAULT_PAGE_SIZE
             val pagedItems = remember(key1 = items, key2 = visibleCount) { items.take(n = visibleCount) }
+            val firstItemId = pagedItems.firstOrNull()?.id
+            var userScrolledAway by remember(key1 = pageIndex) { mutableStateOf(value = false) }
+            LaunchedEffect(key1 = listState.isScrollInProgress, key2 = listState.firstVisibleItemIndex) {
+                if (listState.firstVisibleItemIndex == 0) {
+                    userScrolledAway = false
+                } else if (listState.isScrollInProgress) {
+                    userScrolledAway = true
+                }
+            }
+            LaunchedEffect(key1 = firstItemId) {
+                if (firstItemId != null && !userScrolledAway) {
+                    listState.scrollToItem(index = 0)
+                }
+            }
             val remainingCount = (items.size - pagedItems.size).coerceAtLeast(minimumValue = 0)
             val shouldLoadMore by remember(key1 = listState, key2 = pagedItems.size, key3 = items.size) {
                 derivedStateOf {
@@ -257,7 +270,9 @@ fun FeedContent(
                 }
             }
 
-            if (items.isEmpty()) {
+            if (items.isEmpty() && state.isFeedLoading) {
+                CommonFeedListShimmer(palette = palette)
+            } else if (items.isEmpty()) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -278,14 +293,15 @@ fun FeedContent(
                     )
                 }
             } else {
-                LazyColumn(
-                    state = listState,
-                    contentPadding = PaddingValues(all = 0.dp),
-                    verticalArrangement = Arrangement.Top,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(color = palette.surface),
-                ) {
+                CommonScrollJumpBox(listState = listState, palette = palette) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(all = 0.dp),
+                        verticalArrangement = Arrangement.Top,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(color = palette.surface),
+                    ) {
                     itemsIndexed(items = pagedItems, key = { _, item -> item.id }) { _, item ->
                         when (item) {
                             is UnifiedFeedItem.Network -> NetworkFeedCard(
@@ -352,6 +368,7 @@ fun FeedContent(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -405,9 +422,7 @@ private fun FeedContentLightPreview() {
 private fun FeedContentChuckerClassicPreview() {
     val baseState = PreviewSampleData.state(themeMode = AppTraceThemeMode.DARK)
     val state = baseState.copy(
-        settings = baseState.settings.copy(
-            interfaceMode = AppTraceInterfaceMode.CHUCKER_CLASSIC,
-        ),
+        settings = baseState.settings.copy(),
     )
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
         FeedContent(

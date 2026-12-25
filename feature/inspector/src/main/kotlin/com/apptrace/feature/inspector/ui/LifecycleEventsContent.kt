@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +39,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.containsIgnoreCase
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
+import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
@@ -79,10 +83,10 @@ fun LifecycleEventsScreen(
 
     if (showClearConfirm) {
         DeleteConfirmBottomSheet(
-            title = "Clear lifecycle events?",
-            message = "This will permanently remove all ${entries.size} captured Activity lifecycle events.",
+            title = stringResource(id = R.string.apptrace_studio_lifecycle_clear_title),
+            message = stringResource(id = R.string.apptrace_studio_lifecycle_clear_message, entries.size),
             palette = palette,
-            confirmLabel = "Clear",
+            confirmLabel = stringResource(id = R.string.apptrace_studio_clear),
             onConfirm = {
                 showClearConfirm = false
                 ActivityLifecycleTracker.clear()
@@ -121,7 +125,7 @@ fun LifecycleEventsContent(
             selectedIndex = pagerState.currentPage,
             palette = palette,
             onTabSelected = { index ->
-                scope.launch { pagerState.animateScrollToPage(page = index) }
+                scope.launch { pagerState.scrollToPage(page = index) }
             },
         )
 
@@ -129,7 +133,7 @@ fun LifecycleEventsContent(
             CommonSearchField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = "Filter by Activity or state...",
+                placeholder = stringResource(id = R.string.apptrace_studio_lifecycle_search_hint),
                 palette = palette,
                 autoFocus = true,
                 modifier = Modifier
@@ -140,6 +144,7 @@ fun LifecycleEventsContent(
 
         HorizontalPager(
             state = pagerState,
+            beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(weight = 1f),
@@ -166,8 +171,8 @@ fun LifecycleEventsContent(
                 ) {
                     CommonEmptyState(
                         icon = Icons.Rounded.History,
-                        title = "No Lifecycle Events",
-                        subtitle = "Activity transitions (created, resumed, paused, stopped, destroyed) appear here automatically.",
+                        title = stringResource(id = R.string.apptrace_studio_lifecycle_empty_title),
+                        subtitle = stringResource(id = R.string.apptrace_studio_lifecycle_empty_subtitle),
                         palette = palette,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -177,29 +182,33 @@ fun LifecycleEventsContent(
                     SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
                 }
                 val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(
-                        items = filtered,
-                        key = { it.id },
-                    ) { entry ->
-                        LifecycleEventRow(
-                            entry = entry,
-                            formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
-                            palette = palette,
-                            onCopy = {
-                                val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
-                                onIntent(
-                                    InspectorIntent.CopyText(
-                                        label = entry.activityName,
-                                        text = "${entry.event} ${entry.fullName}$durationPart",
-                                    ),
-                                )
-                            },
-                        )
-                        HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                val listState = rememberLazyListState()
+                CommonScrollJumpBox(listState = listState, palette = palette) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(all = 0.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(
+                            items = filtered,
+                            key = { it.id },
+                        ) { entry ->
+                            LifecycleEventRow(
+                                entry = entry,
+                                formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
+                                palette = palette,
+                                onCopy = {
+                                    val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
+                                    onIntent(
+                                        InspectorIntent.CopyText(
+                                            label = entry.activityName,
+                                            text = "${entry.event} ${entry.fullName}$durationPart",
+                                        ),
+                                    )
+                                },
+                            )
+                            HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                        }
                     }
                 }
             }

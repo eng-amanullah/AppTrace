@@ -18,7 +18,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,10 +32,15 @@ import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.common.extensions.countMatchesIgnoreCase
 import com.apptrace.core.ui.common.CommonCard
+import com.apptrace.core.ui.components.CommonJsonShimmer
+import com.apptrace.core.ui.components.rememberAsyncJsonState
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 
 @Composable
@@ -44,32 +51,45 @@ fun PayloadBodyCard(
     palette: AppTracePalette,
     onCopy: (String) -> Unit,
 ) {
-    val parsedJson = remember(key1 = rawBody) {
-        parseJsonIfValid(rawBody)
-    }
-    val prettyJson = remember(key1 = parsedJson) {
-        parsedJson?.let {
-            prettyJsonFormatter.encodeToString(
-                serializer = JsonElement.serializer(),
-                value = it
-            )
-        }
-    }
+    val jsonState = rememberAsyncJsonState(raw = rawBody)
+    val parsedJson = jsonState.parsed
+    val prettyJson = jsonState.pretty
     val displayText = when {
         rawBody.isNullOrBlank() -> "[No body]"
         prettyJson != null -> prettyJson
         else -> rawBody
     }
-    val matchCount = remember(key1 = displayText, key2 = searchQuery) {
-        displayText.countMatchesIgnoreCase(query = searchQuery)
+    val matchCount by produceState(
+        initialValue = 0,
+        key1 = displayText,
+        key2 = searchQuery,
+    ) {
+        if (searchQuery.isBlank()) {
+            value = 0
+            return@produceState
+        }
+        delay(timeMillis = 180L)
+        value = withContext(context = Dispatchers.Default) {
+            displayText.countMatchesIgnoreCase(query = searchQuery)
+        }
     }
     val collapsedNodes = remember(key1 = rawBody) {
         mutableStateMapOf<String, Boolean>()
     }
-    val allContainerPaths = remember(key1 = parsedJson) {
-        val list = mutableListOf<String>()
-        if (parsedJson != null) collectContainerPaths(element = parsedJson, path = "$", out = list)
-        list
+    val allContainerPaths by produceState(
+        initialValue = emptyList<String>(),
+        key1 = parsedJson,
+    ) {
+        val root = parsedJson
+        if (root == null) {
+            value = emptyList()
+            return@produceState
+        }
+        value = withContext(context = Dispatchers.Default) {
+            val list = mutableListOf<String>()
+            collectContainerPaths(element = root, path = "$", out = list)
+            list
+        }
     }
     val anyCollapsed = collapsedNodes.values.any { it }
 
@@ -127,7 +147,12 @@ fun PayloadBodyCard(
             ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            if (parsedJson != null) {
+            if (jsonState.isLoading) {
+                CommonJsonShimmer(
+                    palette = palette,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            } else if (parsedJson != null) {
                 Column(modifier = Modifier.padding(all = 10.dp)) {
                     JsonTreeNode(
                         keyName = null,

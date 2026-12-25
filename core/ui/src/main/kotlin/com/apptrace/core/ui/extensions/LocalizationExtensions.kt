@@ -3,7 +3,6 @@ package com.apptrace.core.ui.extensions
 import androidx.annotation.StringRes
 import com.apptrace.core.language.AppTraceLanguage
 import com.apptrace.core.ui.R
-import com.apptrace.domain.model.AppTraceInterfaceMode
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.DbStoreType
@@ -19,12 +18,6 @@ fun AppTraceThemeMode.labelResId(): Int = when (this) {
     AppTraceThemeMode.SYSTEM -> R.string.apptrace_theme_system
     AppTraceThemeMode.LIGHT -> R.string.apptrace_theme_light
     AppTraceThemeMode.DARK -> R.string.apptrace_theme_dark
-}
-
-@StringRes
-fun AppTraceInterfaceMode.labelResId(): Int = when (this) {
-    AppTraceInterfaceMode.APPTRACE -> R.string.apptrace_interface_apptrace
-    AppTraceInterfaceMode.CHUCKER_CLASSIC -> R.string.apptrace_interface_chucker_classic
 }
 
 @StringRes

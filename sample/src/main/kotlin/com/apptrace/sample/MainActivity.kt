@@ -17,8 +17,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,6 +50,8 @@ import java.net.SocketTimeoutException
 
 class MainActivity : ComponentActivity() {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
+    private var cachedMaxAgeTimestamp: Long = 0L
+    private var cachedMaxAgeBody: String? = null
 
     /**
      * Offline demo OkHttp client routed through [AppTrace.okhttpInterceptor] so every
@@ -95,6 +101,47 @@ class MainActivity : ComponentActivity() {
                         )
                         .build()
 
+                    path.endsWith("/demo/cached-max-age") -> {
+                        val now = System.currentTimeMillis()
+                        val existingBody = cachedMaxAgeBody
+                        val isHit = existingBody != null && (now - cachedMaxAgeTimestamp) < 60_000L
+                        if (isHit) {
+                            val cachedResp = Response.Builder()
+                                .request(request = req)
+                                .protocol(protocol = Protocol.HTTP_1_1)
+                                .code(code = 200)
+                                .message(message = "OK")
+                                .header(name = "Content-Type", value = "application/json;charset=UTF-8")
+                                .header(name = "Cache-Control", value = "public, max-age=60")
+                                .receivedResponseAtMillis(receivedResponseAtMillis = cachedMaxAgeTimestamp)
+                                .sentRequestAtMillis(sentRequestAtMillis = cachedMaxAgeTimestamp)
+                                .build()
+                            Response.Builder()
+                                .request(request = req)
+                                .protocol(protocol = Protocol.HTTP_1_1)
+                                .code(code = 200)
+                                .message(message = "OK")
+                                .header(name = "Content-Type", value = "application/json;charset=UTF-8")
+                                .header(name = "Cache-Control", value = "public, max-age=60")
+                                .cacheResponse(cacheResponse = cachedResp)
+                                .body(body = existingBody.toResponseBody(contentType = jsonMediaType))
+                                .build()
+                        } else {
+                            val freshBody = """{"status":true,"cacheMaxAgeSec":60,"servedAtMillis":$now,"items":["alpha","beta"]}"""
+                            cachedMaxAgeTimestamp = now
+                            cachedMaxAgeBody = freshBody
+                            Response.Builder()
+                                .request(request = req)
+                                .protocol(protocol = Protocol.HTTP_1_1)
+                                .code(code = 200)
+                                .message(message = "OK")
+                                .header(name = "Content-Type", value = "application/json;charset=UTF-8")
+                                .header(name = "Cache-Control", value = "public, max-age=60")
+                                .body(body = freshBody.toResponseBody(contentType = jsonMediaType))
+                                .build()
+                        }
+                    }
+
                     path.endsWith("/demo/large-catalog") -> Response.Builder()
                         .request(request = req)
                         .protocol(protocol = Protocol.HTTP_1_1)
@@ -103,7 +150,7 @@ class MainActivity : ComponentActivity() {
                         .header(name = "Content-Type", value = "application/json;charset=UTF-8")
                         .header(name = "X-Cache", value = "MISS")
                         .body(
-                            body = """{"status":true,"totalCount":4,"items":[{"id":"POQ-88412","name":"4G Unlimited 30D","price":499,"eligible":true},{"id":"POQ-88413","name":"Voice Combo 7D","price":149,"eligible":true},{"id":"POQ-88414","name":"Roaming Starter","price":999,"eligible":false},{"id":"POQ-88415","name":"Night Data Pack","price":49,"eligible":true}]}"""
+                            body = buildHugeCatalogJson(itemCount = 7_500)
                                 .toResponseBody(contentType = jsonMediaType),
                         )
                         .build()
@@ -298,12 +345,18 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 OutlinedButton(
                                     onClick = {
-                                        val req = Request.Builder()
-                                            .url("https://api.example.com/demo/large-catalog")
-                                            .header(name = "Accept", value = "application/json")
-                                            .get()
-                                            .build()
-                                        triggerDemoRequest(label = "Large JSON", request = req)
+                                        scope.launch {
+                                            val payload = withContext(context = Dispatchers.Default) {
+                                                buildLargeRequestPayloadJson(orderCount = 3_600)
+                                            }
+                                            val req = Request.Builder()
+                                                .url("https://api.example.com/demo/large-catalog")
+                                                .header(name = "Accept", value = "application/json")
+                                                .header(name = "Content-Type", value = "application/json")
+                                                .post(body = payload.toRequestBody(contentType = jsonMediaType))
+                                                .build()
+                                            triggerDemoRequest(label = "Large JSON", request = req)
+                                        }
                                     },
                                     modifier = Modifier.weight(weight = 1f),
                                 ) {
@@ -321,6 +374,20 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     Text(text = "Timeout Err")
                                 }
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    val req = Request.Builder()
+                                        .url("https://api.example.com/demo/cached-max-age")
+                                        .header(name = "Accept", value = "application/json")
+                                        .get()
+                                        .build()
+                                    triggerDemoRequest(label = "Cached (max-age)", request = req)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(text = "Cached (max-age=60s)")
                             }
 
                             OutlinedButton(
@@ -397,6 +464,8 @@ class MainActivity : ComponentActivity() {
                                     Text(text = "Simulate Leak")
                                 }
                             }
+
+                            LiveRecomposeTickerCard()
 
                             OutlinedButton(
                                 onClick = {
@@ -542,6 +611,36 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun buildLargeRequestPayloadJson(orderCount: Int): String = buildString(capacity = orderCount * 300) {
+        append("""{"batchId":"BATCH-2026-1225","retailerCode":"RET-44902","submittedAt":"2026-12-25T10:15:00Z","channel":"POS_ANDROID","totalOrders":$orderCount,"orders":[""")
+        for (i in 1..orderCount) {
+            if (i > 1) append(',')
+            val amount = 20 + (i * 13) % 950
+            val channel = if (i % 3 == 0) "APP" else "POS"
+            val msisdn = "017" + (10000000 + (i * 7919) % 89999999)
+            append(
+                """{"orderId":"ORD-${500000 + i}","msisdn":"$msisdn","channel":"$channel","productCode":"PRD-${100 + (i % 50)}","amount":$amount,"currency":"BDT","retryCount":${i % 3},"notes":"Submitted retail recharge order #$i from district hub ${i % 8} with standard validation."}""",
+            )
+        }
+        append("]}")
+    }
+
+    private fun buildHugeCatalogJson(itemCount: Int): String = buildString(capacity = itemCount * 900) {
+        append("""{"status":true,"totalCount":$itemCount,"generatedAt":"2026-12-24T21:59:00Z","currency":"BDT","meta":{"page":1,"pageSize":$itemCount,"region":"ap-south-1","cacheHit":false,"traceId":"tr-9f8e7d6c5b4a3210"},"items":[""")
+        for (i in 1..itemCount) {
+            if (i > 1) append(',')
+            val eligible = i % 3 != 0
+            val price = 49 + (i * 17) % 1900
+            val dataGb = 1 + (i * 3) % 100
+            val voiceMin = 50 + (i * 25) % 1200
+            val validity = listOf(3, 7, 15, 30, 60)[i % 5]
+            append(
+                """{"id":"POQ-${80000 + i}","sku":"SKU-$i-BD","name":"Bundle Pack #$i (${dataGb}GB + ${voiceMin}Min)","category":"${if (i % 2 == 0) "combo" else "internet"}","price":$price,"discountPrice":${(price * 0.9).toInt()},"eligible":$eligible,"popular":${i % 7 == 0},"validityDays":$validity,"description":"High-speed 4G/5G retail bundle #$i with ${dataGb}GB data, ${voiceMin} minutes, and nationwide roaming eligibility.","tags":["4g","5g","retail","pack-$validity","tier-${i % 4}"],"specs":{"dataQuotaMb":${dataGb * 1024},"voiceMinutes":$voiceMin,"smsCount":${(i * 10) % 500},"throttleKbps":128,"autoRenew":${i % 2 == 0}},"availability":{"dhaka":true,"chittagong":$eligible,"sylhet":true,"khulna":${i % 4 != 0},"rajshahi":true},"pricingTiers":[{"tier":"standard","amount":$price},{"tier":"agent","amount":${(price * 0.95).toInt()}},{"tier":"vip","amount":${(price * 0.85).toInt()}}]}""",
+            )
+        }
+        append("]}")
+    }
+
     private fun installLeakWatcherIfAvailable() {
         runCatching {
             val clazz = Class.forName("com.apptrace.leaks.utils.LeakWatcher")
@@ -563,5 +662,33 @@ class MainActivity : ComponentActivity() {
     companion object {
         // Intentionally retains simulated leak targets so LeakWatcher flags them after GC delay.
         private val simulatedLeaks = mutableListOf<Any>()
+    }
+}
+
+/**
+ * Auto-ticks every second with zero button clicks so you can immediately verify
+ * Compose recomposition tracking under Device Studio → Compose.
+ */
+@Composable
+private fun LiveRecomposeTickerCard() {
+    AppTrace.trackRecomposition(name = "LiveRecomposeTickerCard", tag = "Sample")
+    var tick by remember { mutableIntStateOf(value = 0) }
+    LaunchedEffect(key1 = Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(timeMillis = 1_000L)
+            tick++
+        }
+    }
+    Surface(
+        tonalElevation = 1.dp,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = "Live auto-recompose tick: $tick (no click needed)",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        )
     }
 }

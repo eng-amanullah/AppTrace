@@ -2,36 +2,63 @@ package com.apptrace.data.repository
 
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.repository.MockRuleRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.io.File
 
 /**
  * Thread-safe implementation of [MockRuleRepository].
  * Call [attachPersistence] to cache mock rules across crashes and restarts until
- * explicitly disabled or deleted.
+ * explicitly disabled or deleted. Disk I/O runs asynchronously on [Dispatchers.IO].
  */
 class InMemoryMockRuleRepository(
     private var storageFile: File? = null,
 ) : MockRuleRepository {
+    private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
+    private var persistJob: Job? = null
     private val _rules = MutableStateFlow<List<MockRule>>(emptyList())
     override val rules: StateFlow<List<MockRule>> = _rules.asStateFlow()
+    private val _isLoaded = MutableStateFlow(storageFile == null)
+    override val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
         storageFile?.let { file ->
-            val saved = AppTraceJsonStore.readList(file, MockRule.serializer())
-            if (saved.isNotEmpty()) _rules.value = saved
+            ioScope.launch {
+                try {
+                    val saved = AppTraceJsonStore.readList(file, MockRule.serializer())
+                    if (saved.isNotEmpty()) {
+                        _rules.update { current ->
+                            (current + saved).distinctBy { it.id }
+                        }
+                    }
+                } finally {
+                    _isLoaded.value = true
+                }
+            }
         }
     }
 
     fun attachPersistence(file: File) {
         storageFile = file
-        val saved = AppTraceJsonStore.readList(file, MockRule.serializer())
-        if (saved.isNotEmpty()) {
-            _rules.update { current ->
-                (current + saved).distinctBy { it.id }
+        _isLoaded.value = false
+        ioScope.launch {
+            try {
+                val saved = AppTraceJsonStore.readList(file, MockRule.serializer())
+                if (saved.isNotEmpty()) {
+                    _rules.update { current ->
+                        (current + saved).distinctBy { it.id }
+                    }
+                }
+            } finally {
+                _isLoaded.value = true
             }
         }
     }
@@ -73,6 +100,11 @@ class InMemoryMockRuleRepository(
     }
 
     private fun persist(snapshot: List<MockRule>) {
-        storageFile?.let { AppTraceJsonStore.writeList(it, MockRule.serializer(), snapshot) }
+        val file = storageFile ?: return
+        persistJob?.cancel()
+        persistJob = ioScope.launch {
+            delay(timeMillis = 200L)
+            AppTraceJsonStore.writeList(file, MockRule.serializer(), snapshot)
+        }
     }
 }

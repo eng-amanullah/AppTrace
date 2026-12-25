@@ -100,10 +100,14 @@ fun InspectorHubContent(
     val scope = rememberCoroutineScope()
     val headerIconTint = if (palette.isDark) palette.onSurfaceVariant else palette.onPrimary
     var showFeedSearch by remember { mutableStateOf(value = false) }
+    LaunchedEffect(key1 = showFeedSearch) {
+        if (!showFeedSearch && state.feedSearch.isNotEmpty()) {
+            onIntent(InspectorIntent.UpdateFeedSearch(query = ""))
+        }
+    }
     LaunchedEffect(key1 = clampedTab) {
         if (clampedTab != 0 && showFeedSearch) {
             showFeedSearch = false
-            onIntent(InspectorIntent.UpdateFeedSearch(query = ""))
         }
     }
 
@@ -231,7 +235,7 @@ fun InspectorHubContent(
 
                 else -> {
                     Text(
-                        text = "v1.0.2",
+                        text = "v1.0.3",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -484,7 +488,7 @@ private fun InspectorHubContentLightPreview() {
                 events = listOf(PreviewSampleData.crashEvent),
             ),
             hubState = InspectorHubState(),
-            title = "AppTrace",
+            title = stringResource(id = R.string.apptrace_app_name),
             showSettingsTab = true,
             palette = LocalAppTracePalette.current,
             feedTab = null,
@@ -512,7 +516,7 @@ private fun InspectorHubContentDarkPreview() {
                 events = listOf(PreviewSampleData.crashEvent),
             ),
             hubState = InspectorHubState(),
-            title = "AppTrace",
+            title = stringResource(id = R.string.apptrace_app_name),
             showSettingsTab = true,
             palette = LocalAppTracePalette.current,
             feedTab = null,

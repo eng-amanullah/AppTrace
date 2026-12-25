@@ -168,12 +168,14 @@ fun EventFeedCard(
                 modifier = Modifier.weight(weight = 1f),
             ) {
                 Text(
+                    modifier = Modifier
+                        .fillMaxWidth(),
                     text = event.title,
                     color = if (event.type == TraceEventType.EVENT) palette.onSurface else toneColor,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
 
@@ -189,11 +191,13 @@ fun EventFeedCard(
                             modifier = Modifier.size(size = 14.dp),
                         )
                         Text(
+                            modifier = Modifier
+                                .fillMaxWidth(),
                             text = event.subtitle,
                             color = palette.onSurfaceVariant,
                             fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -209,14 +213,21 @@ fun EventFeedCard(
                         text = AppTraceFormat.time(epochMillis = event.timestampMillis),
                         color = palette.onSurfaceVariant,
                         fontSize = 12.sp,
-                        modifier = Modifier.weight(weight = 1f),
+                        modifier = Modifier
+                            .then(other = if (event.blockedMs?.let { true } == true) Modifier.weight(weight = 1f) else Modifier),
                     )
-                    Text(
-                        text = event.blockedMs?.let { "$it ms" } ?: "",
-                        color = palette.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(weight = 1f),
-                    )
+
+                    event.blockedMs?.let {
+                        Text(
+                            text = "$it ms",
+                            color = palette.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .then(other = if (event.meta.isNotEmpty()) Modifier else Modifier.weight(weight = 1f)),
+                        )
+                    }
+                    
                     Text(
                         text = event.meta,
                         color = palette.onSurfaceVariant,

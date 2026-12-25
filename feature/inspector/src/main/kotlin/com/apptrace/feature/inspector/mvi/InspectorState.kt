@@ -30,6 +30,9 @@ data class InspectorState(
     val mockRules: List<MockRule> = emptyList(),
     val dbTables: List<DbTable> = emptyList(),
     val settings: AppTraceSettings = AppTraceSettings(),
+    val isFeedLoading: Boolean = false,
+    val isMocksLoading: Boolean = false,
+    val isDbLoading: Boolean = false,
     val routeStack: List<InspectorRoute> = emptyList(),
 ) : MviState {
     val currentRoute: InspectorRoute? get() = routeStack.lastOrNull()

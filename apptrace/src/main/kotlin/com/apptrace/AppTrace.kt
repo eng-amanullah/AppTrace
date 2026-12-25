@@ -10,10 +10,12 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -52,6 +54,7 @@ import com.apptrace.feature.db.ui.DbTableDetailScreen
 import com.apptrace.feature.detail.event.ui.EventDetailScreen
 import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
+import com.apptrace.feature.inspector.AppTraceBubbleActivity
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
 import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
 import com.apptrace.feature.inspector.devtools.RecompositionTracker
@@ -191,6 +194,7 @@ object AppTrace {
             pruneExpiredLogs()
         } else {
             networkLogsFile.delete()
+            File(storageDir, "network_bodies").deleteRecursively()
             traceEventsFile.delete()
             dbTablesFile.delete()
         }
@@ -242,8 +246,8 @@ object AppTrace {
                     log = route.log,
                     mockRules = state.mockRules,
                     initialTabIndex = state.networkDetailTabs[route.log.id] ?: 0,
-                    interfaceMode = state.settings.interfaceMode,
                     palette = palette,
+                    loadBodies = { log -> container.logRepository.loadBodies(log = log) },
                     onIntent = onIntent,
                 )
             }
@@ -251,7 +255,6 @@ object AppTrace {
                 EventDetailScreen(
                     event = route.event,
                     initialTabIndex = state.eventDetailTabs[route.event.id] ?: 0,
-                    interfaceMode = state.settings.interfaceMode,
                     palette = palette,
                     onIntent = onIntent,
                 )
@@ -261,7 +264,6 @@ object AppTrace {
                     editingRule = route.existingRule,
                     draft = route.draft,
                     allRules = state.mockRules,
-                    interfaceMode = state.settings.interfaceMode,
                     palette = palette,
                     onDismiss = { onIntent(InspectorIntent.PopRoute) },
                     onSave = { rule ->
@@ -337,10 +339,16 @@ object AppTrace {
                 eventRepository = container.eventRepository,
                 settingsRepository = container.settingsRepository,
                 openInspectorIntentFactory = { ctx ->
-                    Intent(ctx, AppTraceInspectorActivity::class.java)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    Intent(ctx, AppTraceInspectorActivity::class.java).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                    )
                 },
                 mockRuleRepository = container.mockRuleRepository,
+                bubbleInspectorIntentFactory = { ctx ->
+                    Intent(ctx, AppTraceBubbleActivity::class.java)
+                },
             )
             container.notificationService = service
             service.start()
@@ -379,7 +387,11 @@ object AppTrace {
         runCatching {
             val shortcutIntent = Intent(appContext, AppTraceInspectorActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
             }
             val shortcut = ShortcutInfoCompat.Builder(appContext, LAUNCHER_SHORTCUT_ID)
                 .setShortLabel(appContext.getString(CoreUiR.string.apptrace_shortcut_short_label))
@@ -605,8 +617,11 @@ object AppTrace {
     /** Launches the full-screen AppTrace Inspector Hub activity. */
     fun openInspector(context: Context) {
         context.startActivity(
-            Intent(context, AppTraceInspectorActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(context, AppTraceInspectorActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            ),
         )
     }
 
@@ -615,7 +630,7 @@ object AppTrace {
     @Composable
     fun Overlay(
         context: Context,
-        title: String = "AppTrace",
+        title: String = stringResource(id = CoreUiR.string.apptrace_app_name),
         content: @Composable () -> Unit,
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -655,7 +670,7 @@ object AppTrace {
             }
         }
 
-        // Render host content directly (OS Bubble only — no in-app floating card/FAB)
+        // Render host content directly (single default OS Bubble — updated via AppTraceNotificationService)
         content()
     }
 }

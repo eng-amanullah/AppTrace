@@ -19,8 +19,13 @@ import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
+import java.io.File
+import java.nio.file.Files
 
 class AppTraceDataTest {
     @Test
@@ -237,5 +242,69 @@ class AppTraceDataTest {
         assertTrue(summary.contains("406"))
         assertTrue(summary.contains("321ms"))
         assertTrue(summary.contains("Not Acceptable"))
+    }
+
+    @Test
+    fun networkLogPersistenceStoresBodiesSeparatelyAndHydratesLazily() = runBlocking {
+        val dir = Files.createTempDirectory("apptrace-body-store-test").toFile()
+        try {
+            val indexFile = File(dir, "network_logs.json")
+            val bodyDir = File(dir, "network_bodies")
+            val log = NetworkLog(
+                id = "log-1",
+                method = "POST",
+                url = "https://api.example.com/demo/large",
+                requestTimeMillis = 1000L,
+                statusCode = 200,
+                requestBody = """{"request":"big-payload"}""",
+                responseBody = """{"response":"huge-catalog"}""",
+                requestSizeBytes = 25L,
+                responseSizeBytes = 27L,
+            )
+
+            val writerRepo = InMemoryNetworkLogRepository(storageFile = indexFile)
+            writerRepo.add(log)
+
+            // Wait for debounced async index write + body writes.
+            val deadline = System.currentTimeMillis() + 3_000L
+            while ((!indexFile.exists() || !File(bodyDir, "log-1.res").exists()) &&
+                System.currentTimeMillis() < deadline
+            ) {
+                Thread.sleep(25L)
+            }
+
+            assertTrue("index file should exist", indexFile.exists())
+            assertTrue("request body file should exist", File(bodyDir, "log-1.req").exists())
+            assertTrue("response body file should exist", File(bodyDir, "log-1.res").exists())
+            val indexJson = indexFile.readText()
+            assertFalse("index must not inline request body", indexJson.contains("big-payload"))
+            assertFalse("index must not inline response body", indexJson.contains("huge-catalog"))
+
+            // Reload into a fresh repository — metadata loads without inline bodies.
+            val readerRepo = InMemoryNetworkLogRepository(storageFile = indexFile)
+            val loadDeadline = System.currentTimeMillis() + 3_000L
+            while (readerRepo.logs.value.isEmpty() && System.currentTimeMillis() < loadDeadline) {
+                Thread.sleep(25L)
+            }
+
+            val loaded = readerRepo.logs.value.single()
+            assertNull(loaded.requestBody)
+            assertNull(loaded.responseBody)
+
+            val hydrated = readerRepo.loadBodies(loaded)
+            assertEquals("""{"request":"big-payload"}""", hydrated.requestBody)
+            assertEquals("""{"response":"huge-catalog"}""", hydrated.responseBody)
+
+            // Deleting removes the separate body files as well.
+            readerRepo.removeByIds(setOf("log-1"))
+            val delDeadline = System.currentTimeMillis() + 3_000L
+            while (File(bodyDir, "log-1.res").exists() && System.currentTimeMillis() < delDeadline) {
+                Thread.sleep(25L)
+            }
+            assertFalse(File(bodyDir, "log-1.req").exists())
+            assertFalse(File(bodyDir, "log-1.res").exists())
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }
