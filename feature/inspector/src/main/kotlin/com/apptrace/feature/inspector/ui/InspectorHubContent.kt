@@ -19,6 +19,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DataObject
@@ -66,6 +67,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
+import com.apptrace.feature.inspector.composable.MinimalBottomNavBar
 import com.apptrace.feature.inspector.contract.InspectorHubEvent
 import com.apptrace.feature.inspector.contract.InspectorHubState
 import com.apptrace.feature.inspector.mvi.InspectorIntent
@@ -94,7 +96,7 @@ fun InspectorHubContent(
     onEvent: (InspectorHubEvent) -> Unit,
     onIntent: (InspectorIntent) -> Unit,
 ) {
-    val tabCount = if (showSettingsTab) 4 else 3
+    val tabCount = if (showSettingsTab) 5 else 4
     val clampedTab = state.activeHubTab.coerceIn(minimumValue = 0, maximumValue = tabCount - 1)
     val hubPagerState = rememberPagerState(initialPage = clampedTab, pageCount = { tabCount })
     val scope = rememberCoroutineScope()
@@ -233,9 +235,11 @@ fun InspectorHubContent(
                     }
                 }
 
+                3 -> Unit
+
                 else -> {
                     Text(
-                        text = "v1.0.4",
+                        text = "v1.0.0",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -286,6 +290,7 @@ fun InspectorHubContent(
                 0 -> feedTab?.invoke(state, palette, onIntent)
                 1 -> mocksTab?.invoke(state, palette, onIntent)
                 2 -> dbTab?.invoke(state, palette, onIntent)
+                3 -> PostmanScreen(palette = palette)
                 else -> settingsTab?.invoke(state, palette, onIntent)
             }
         }
@@ -370,106 +375,6 @@ fun InspectorHubContent(
                 ),
             ),
         )
-    }
-}
-
-@Composable
-private fun MinimalBottomNavBar(
-    selectedIndex: Int,
-    showSettingsTab: Boolean,
-    palette: AppTracePalette,
-    onTabSelected: (Int) -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(color = palette.surface)
-            .navigationBarsPadding()
-            .imePadding(),
-    ) {
-        HorizontalDivider(
-            thickness = 1.dp,
-            color = palette.outlineVariant,
-        )
-        Row(modifier = Modifier.fillMaxWidth()) {
-            MinimalBottomNavItem(
-                label = stringResource(id = R.string.apptrace_tab_feed),
-                icon = Icons.Rounded.SwapVert,
-                selected = selectedIndex == 0,
-                palette = palette,
-                onClick = { onTabSelected(0) },
-                modifier = Modifier.weight(weight = 1f),
-            )
-            MinimalBottomNavItem(
-                label = stringResource(id = R.string.apptrace_tab_mocks),
-                icon = Icons.Rounded.Science,
-                selected = selectedIndex == 1,
-                palette = palette,
-                onClick = { onTabSelected(1) },
-                modifier = Modifier.weight(weight = 1f),
-            )
-            MinimalBottomNavItem(
-                label = stringResource(id = R.string.apptrace_tab_db),
-                icon = Icons.Rounded.Storage,
-                selected = selectedIndex == 2,
-                palette = palette,
-                onClick = { onTabSelected(2) },
-                modifier = Modifier.weight(weight = 1f),
-            )
-            if (showSettingsTab) {
-                MinimalBottomNavItem(
-                    label = stringResource(id = R.string.apptrace_tab_settings),
-                    icon = Icons.Rounded.Tune,
-                    selected = selectedIndex == 3,
-                    palette = palette,
-                    onClick = { onTabSelected(3) },
-                    modifier = Modifier.weight(weight = 1f),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MinimalBottomNavItem(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    palette: AppTracePalette,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val fg = if (selected) palette.primary else palette.onSurfaceVariant
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.clickable(onClick = onClick),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height = 2.dp)
-                .background(color = if (selected) palette.primary else Color.Transparent),
-        )
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-            modifier = Modifier.padding(vertical = 8.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = fg,
-                modifier = Modifier.size(size = 20.dp),
-            )
-            Text(
-                text = label,
-                color = fg,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 

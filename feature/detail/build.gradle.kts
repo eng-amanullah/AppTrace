@@ -28,6 +28,7 @@ android {
 
 dependencies {
     api(project(":feature:inspector"))
+    implementation(project(":core:network"))
     implementation(project(":feature:mock"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

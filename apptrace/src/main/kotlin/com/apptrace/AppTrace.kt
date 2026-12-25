@@ -23,6 +23,7 @@ import androidx.core.graphics.drawable.IconCompat
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
+import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
@@ -58,6 +59,7 @@ import com.apptrace.feature.feed.ui.FeedTab
 import com.apptrace.feature.inspector.AppTraceBubbleActivity
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
 import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
+import com.apptrace.feature.inspector.devtools.BugSnapshotBuilder
 import com.apptrace.feature.inspector.devtools.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
@@ -167,6 +169,9 @@ object AppTrace {
         val appContext = context.applicationContext
         application = appContext as? Application
         this.config = config
+        NetworkReplayClient.interceptorProvider = { okhttpInterceptor() }
+        BugSnapshotBuilder.logsProvider = { container.logRepository.logs.value }
+        BugSnapshotBuilder.eventsProvider = { container.eventRepository.events.value }
         this.notificationsEnabled = enableNotifications
         val storageDir = File(appContext.filesDir, "apptrace").apply { mkdirs() }
         val networkLogsFile = File(storageDir, "network_logs.json")
@@ -498,6 +503,7 @@ object AppTrace {
         mockRuleRepository = container.mockRuleRepository,
         configProvider = { config },
         isPausedProvider = { container.paused.get() },
+        simulationModeProvider = { container.settingsRepository.settings.value.networkSimulationMode },
     )
 
     fun logEvent(

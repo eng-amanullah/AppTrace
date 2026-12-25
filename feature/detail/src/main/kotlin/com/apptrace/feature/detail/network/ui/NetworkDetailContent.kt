@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
@@ -64,7 +65,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.countMatchesIgnoreCase
 import com.apptrace.core.format.AppTraceFormat
+import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.AppTraceMessageBus
 import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonSearchField
 import com.apptrace.core.ui.common.CommonShareSheet
@@ -83,6 +86,7 @@ import com.apptrace.domain.model.NetworkLog
 import com.apptrace.feature.detail.network.composable.DetailMockHeaderCard
 import com.apptrace.feature.detail.network.composable.DetailMockTabContent
 import com.apptrace.feature.detail.network.composable.PayloadTabScreen
+import com.apptrace.feature.detail.network.composable.ReplayEditSheet
 import com.apptrace.feature.detail.network.composable.overviewTabContent
 import com.apptrace.feature.detail.network.contract.NetworkDetailEvent
 import com.apptrace.feature.detail.network.contract.NetworkDetailState
@@ -282,6 +286,26 @@ fun NetworkDetailContent(
         onBackClick = { onIntent(InspectorIntent.PopRoute) },
         actions = {
             val actionTint = if (isTabLocked) headerIconTint.copy(alpha = 0.4f) else headerIconTint
+            var showReplaySheet by remember(key1 = log.id) { mutableStateOf(value = false) }
+            IconButton(
+                onClick = { showReplaySheet = true },
+                enabled = !isTabLocked,
+                modifier = Modifier.size(size = 40.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Replay,
+                    contentDescription = "Replay and edit request",
+                    tint = actionTint,
+                    modifier = Modifier.size(size = 20.dp),
+                )
+            }
+            if (showReplaySheet) {
+                ReplayEditSheet(
+                    log = log,
+                    palette = palette,
+                    onDismiss = { showReplaySheet = false },
+                )
+            }
             IconButton(
                 onClick = { onEvent(NetworkDetailEvent.ToggleSearch) },
                 enabled = !isTabLocked,

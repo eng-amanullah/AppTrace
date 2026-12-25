@@ -1,6 +1,7 @@
 package com.apptrace.feature.feed.composable
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ fun FeedMethodFilterRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(color = palette.surface)
         ) {
             LazyRow(
                 state = listState,
@@ -95,7 +97,7 @@ fun FeedMethodFilterRow(
 
             HorizontalDivider(
                 modifier = Modifier
-                    .padding(vertical = 8.dp),
+                    .padding(top = 8.dp),
                 color = palette.outlineVariant.copy(alpha = 0.5f)
             )
         }

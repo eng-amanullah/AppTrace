@@ -252,7 +252,7 @@ private val previewTraceEvent = TraceEvent(
     id = "ev-preview-1",
     type = TraceEventType.ANR,
     title = "Main Thread Blocked • Input dispatching timed out",
-    subtitle = "com.gp.cockpit.ui.HomeActivity",
+    subtitle = "com.apptrace.sample.HomeActivity",
     timestampMillis = 1_797_901_700_000L,
     blockedMs = 5140L,
 )

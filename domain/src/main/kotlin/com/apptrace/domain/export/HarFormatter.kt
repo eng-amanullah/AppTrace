@@ -26,7 +26,7 @@ object HarFormatter {
                 put("version", "1.2")
                 putJsonObject("creator") {
                     put("name", "AppTrace Android")
-                    put("version", "0.1.0")
+                    put("version", "1.0.0")
                 }
                 put("entries", buildJsonArray {
                     logs.forEach { log ->

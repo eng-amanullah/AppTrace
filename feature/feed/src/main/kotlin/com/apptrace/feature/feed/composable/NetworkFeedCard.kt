@@ -290,7 +290,7 @@ fun NetworkFeedCard(
 private val previewNetworkLog = NetworkLog(
     id = "preview-1",
     method = "POST",
-    url = "https://apigw.example.com/cockpit360-legacy/stage/authorization-server/oauth2/token",
+    url = "https://api-demo.apptrace.example.com/v2/auth/oauth2/token",
     requestTimeMillis = 1_797_901_700_000L,
     responseTimeMillis = 1_797_901_700_321L,
     durationMs = 321L,

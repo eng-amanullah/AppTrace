@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
                         .header(name = "Content-Type", value = "application/json;charset=UTF-8")
                         .header(name = "X-Request-Id", value = "req-918273645")
                         .body(
-                            body = """{"deviceId":"c8a91f02-99b4-41d0","status":"verified","appVersion":"5.0.23-stage"}"""
+                            body = """{"deviceId":"c8a91f02-99b4-41d0","status":"verified","appVersion":"1.0.0-demo"}"""
                                 .toResponseBody(contentType = jsonMediaType),
                         )
                         .build()
@@ -232,19 +232,19 @@ class MainActivity : ComponentActivity() {
                                 onClick = {
                                     val req = Request.Builder()
                                         .url(
-                                            "https://api-gateway-staging-internal.enterprise-platform-services.example.com" +
-                                                "/api/v4/organizations/998877665544/workspaces/digital-commerce-south-asia" +
-                                                "/product-offering-qualification/customer-eligibility/bundles/promotions/active" +
-                                                "?channel=ANDROID_MOBILE_APP&appVersion=5.0.23-stage-rc12" +
-                                                "&partnerId=BD20008376_RETAILER_ENTERPRISE&correlationId=46628681-8308-7687-99aa-bbccddeeff00" +
-                                                "&includeExpired=false&sortBy=priorityDescending",
+                                            "https://api-demo.apptrace.example.com" +
+                                                "/api/v2/workspaces/demo-studio-01/projects/sample-catalog" +
+                                                "/collections/featured-items/recommendations/active" +
+                                                "?channel=ANDROID_APP&appVersion=1.0.0-demo" +
+                                                "&accountId=acct-10042&requestId=46628681-8308-7687-99aa-bbccddeeff00" +
+                                                "&includeArchived=false&sortBy=rankAscending",
                                         )
                                         .header(
                                             name = "Authorization",
-                                            value = "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJCRDIwMDA4Mzc2In0.signature-long-demo",
+                                            value = "Bearer sample.jwt.token.apptrace-demo-preview-value",
                                         )
                                         .header(
-                                            name = "X-Correlation-Id",
+                                            name = "X-Request-Id",
                                             value = "46628681-8308-7687-99aa-bbccddeeff00",
                                         )
                                         .get()
@@ -274,9 +274,9 @@ class MainActivity : ComponentActivity() {
                                             .url("https://api.example.com/demo/full-200")
                                             .header(
                                                 name = "Authorization",
-                                                value = "Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.sample-long-token-value-for-expand-toggle",
+                                                value = "Bearer sample.demo.token-value-for-expand-toggle",
                                             )
-                                            .header(name = "X-App-Version", value = "5.0.23-stage")
+                                            .header(name = "X-App-Version", value = "1.0.0-demo")
                                             .post(
                                                 body = """{"deviceId":"c8a91f02","platform":"ANDROID"}"""
                                                     .toRequestBody(contentType = jsonMediaType),
@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
                                     onClick = {
                                         val req = Request.Builder()
                                             .url("https://api.example.com/demo/error-406")
-                                            .header(name = "X-Partner-Type", value = "RET")
+                                            .header(name = "X-Client-Type", value = "ANDROID")
                                             .post(
                                                 body = """{"username":"demo","grantType":"password"}"""
                                                     .toRequestBody(contentType = jsonMediaType),
@@ -507,22 +507,22 @@ class MainActivity : ComponentActivity() {
         val sessionRows = (1..25).map { idx ->
             mapOf(
                 "id" to idx.toString(),
-                "userId" to "BD${20008300 + idx}",
+                "userId" to "user_${1000 + idx}",
                 "tokenExpiry" to (1798017600L + idx * 3600L).toString(),
-                "partnerType" to when (idx % 3) {
-                    0 -> "DIST"
-                    1 -> "RET"
-                    else -> "SE"
+                "role" to when (idx % 3) {
+                    0 -> "ADMIN"
+                    1 -> "EDITOR"
+                    else -> "VIEWER"
                 },
-                "isMigrated" to if (idx % 2 == 0) "1" else "0",
-                "lastError" to if (idx % 5 == 0) "TOKEN_REFRESH_PENDING" else null,
+                "isVerified" to if (idx % 2 == 0) "1" else "0",
+                "lastError" to if (idx % 5 == 0) "SYNC_RETRY_PENDING" else null,
             )
         }
         AppTrace.registerDbTable(
             DbTable(
                 name = "user_sessions",
                 type = DbStoreType.ROOM,
-                columns = listOf("id", "userId", "tokenExpiry", "partnerType", "isMigrated", "lastError"),
+                columns = listOf("id", "userId", "tokenExpiry", "role", "isVerified", "lastError"),
                 rows = sessionRows,
                 updatedAtMillis = now,
             ),
@@ -535,9 +535,9 @@ class MainActivity : ComponentActivity() {
                 type = DbStoreType.SQLITE,
                 columns = listOf("flagKey", "enabled", "rolloutPct", "environment", "notes"),
                 rows = listOf(
-                    mapOf("flagKey" to "mock_v2", "enabled" to "true", "rolloutPct" to "100", "environment" to "stage", "notes" to "Enabled for QA"),
-                    mapOf("flagKey" to "new_checkout", "enabled" to "false", "rolloutPct" to "25", "environment" to "prod", "notes" to "A/B test cohort B"),
-                    mapOf("flagKey" to "biometric_gate", "enabled" to "true", "rolloutPct" to "50", "environment" to "stage", "notes" to null),
+                    mapOf("flagKey" to "mock_v2", "enabled" to "true", "rolloutPct" to "100", "environment" to "dev", "notes" to "Enabled for testing"),
+                    mapOf("flagKey" to "new_onboarding", "enabled" to "false", "rolloutPct" to "25", "environment" to "prod", "notes" to "A/B test cohort B"),
+                    mapOf("flagKey" to "biometric_gate", "enabled" to "true", "rolloutPct" to "50", "environment" to "dev", "notes" to null),
                 ),
                 updatedAtMillis = now,
             ),
@@ -557,18 +557,18 @@ class MainActivity : ComponentActivity() {
         // Preferences: SharedPreferences XML with String (long & short), Boolean, Long, Double, Null/Empty
         AppTrace.registerDbTable(
             DbTable(
-                name = "cockpit_prefs.xml",
+                name = "sample_app_prefs.xml",
                 type = DbStoreType.SHARED_PREFS,
                 columns = listOf("key", "value"),
                 rows = listOf(
                     mapOf(
-                        "key" to "cached_auth_jwt",
-                        "value" to "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJCRDIwMDA4Mzc2IiwiaXNzIjoiY29ja3BpdC1zdGFnZSIsInJvbGUiOiJSRVRBSUxFUiJ9.k9vX2mP8qL4wN7rT1yZ6cB3nM5vC8xZ0",
+                        "key" to "sample_session_token",
+                        "value" to "sample.header.payload.signature-value-apptrace-demo-0123456789abcdef",
                     ),
-                    mapOf("key" to "user_id", "value" to "BD20008376"),
-                    mapOf("key" to "is_migrated", "value" to "true"),
+                    mapOf("key" to "account_id", "value" to "acct_10042"),
+                    mapOf("key" to "onboarding_completed", "value" to "true"),
                     mapOf("key" to "dark_mode_override", "value" to "false"),
-                    mapOf("key" to "environment", "value" to "stage"),
+                    mapOf("key" to "environment", "value" to "demo"),
                     mapOf("key" to "last_sync_epoch", "value" to "1798014105"),
                     mapOf("key" to "retry_backoff_factor", "value" to "1.5"),
                     mapOf("key" to "empty_note", "value" to ""),
@@ -612,30 +612,29 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun buildLargeRequestPayloadJson(orderCount: Int): String = buildString(capacity = orderCount * 300) {
-        append("""{"batchId":"BATCH-2026-1225","retailerCode":"RET-44902","submittedAt":"2026-12-25T10:15:00Z","channel":"POS_ANDROID","totalOrders":$orderCount,"orders":[""")
+        append("""{"batchId":"BATCH-SAMPLE-01","accountCode":"DEMO-1001","submittedAt":"2026-12-25T10:15:00Z","channel":"ANDROID_SAMPLE","totalTasks":$orderCount,"tasks":[""")
         for (i in 1..orderCount) {
             if (i > 1) append(',')
-            val amount = 20 + (i * 13) % 950
-            val channel = if (i % 3 == 0) "APP" else "POS"
-            val msisdn = "017" + (10000000 + (i * 7919) % 89999999)
+            val points = 10 + (i * 13) % 200
+            val source = if (i % 3 == 0) "MOBILE" else "WEB"
             append(
-                """{"orderId":"ORD-${500000 + i}","msisdn":"$msisdn","channel":"$channel","productCode":"PRD-${100 + (i % 50)}","amount":$amount,"currency":"BDT","retryCount":${i % 3},"notes":"Submitted retail recharge order #$i from district hub ${i % 8} with standard validation."}""",
+                """{"taskId":"TSK-${500000 + i}","owner":"user_${100 + (i % 50)}","source":"$source","category":"cat-${1 + (i % 12)}","points":$points,"priority":${i % 4},"retryCount":${i % 3},"notes":"Sample task item #$i generated locally by the AppTrace demo app for large payload testing."}""",
             )
         }
         append("]}")
     }
 
     private fun buildHugeCatalogJson(itemCount: Int): String = buildString(capacity = itemCount * 900) {
-        append("""{"status":true,"totalCount":$itemCount,"generatedAt":"2026-12-24T21:59:00Z","currency":"BDT","meta":{"page":1,"pageSize":$itemCount,"region":"ap-south-1","cacheHit":false,"traceId":"tr-9f8e7d6c5b4a3210"},"items":[""")
+        append("""{"status":true,"totalCount":$itemCount,"generatedAt":"2026-12-25T10:15:00Z","currency":"USD","meta":{"page":1,"pageSize":$itemCount,"region":"us-east-1","cacheHit":false,"traceId":"tr-sample-0001"},"items":[""")
         for (i in 1..itemCount) {
             if (i > 1) append(',')
-            val eligible = i % 3 != 0
-            val price = 49 + (i * 17) % 1900
-            val dataGb = 1 + (i * 3) % 100
-            val voiceMin = 50 + (i * 25) % 1200
-            val validity = listOf(3, 7, 15, 30, 60)[i % 5]
+            val available = i % 3 != 0
+            val price = 19 + (i * 17) % 500
+            val storageGb = 10 + (i * 5) % 500
+            val seats = 1 + (i * 3) % 100
+            val billingCycle = listOf("weekly", "monthly", "quarterly", "annual")[i % 4]
             append(
-                """{"id":"POQ-${80000 + i}","sku":"SKU-$i-BD","name":"Bundle Pack #$i (${dataGb}GB + ${voiceMin}Min)","category":"${if (i % 2 == 0) "combo" else "internet"}","price":$price,"discountPrice":${(price * 0.9).toInt()},"eligible":$eligible,"popular":${i % 7 == 0},"validityDays":$validity,"description":"High-speed 4G/5G retail bundle #$i with ${dataGb}GB data, ${voiceMin} minutes, and nationwide roaming eligibility.","tags":["4g","5g","retail","pack-$validity","tier-${i % 4}"],"specs":{"dataQuotaMb":${dataGb * 1024},"voiceMinutes":$voiceMin,"smsCount":${(i * 10) % 500},"throttleKbps":128,"autoRenew":${i % 2 == 0}},"availability":{"dhaka":true,"chittagong":$eligible,"sylhet":true,"khulna":${i % 4 != 0},"rajshahi":true},"pricingTiers":[{"tier":"standard","amount":$price},{"tier":"agent","amount":${(price * 0.95).toInt()}},{"tier":"vip","amount":${(price * 0.85).toInt()}}]}""",
+                """{"id":"ITEM-${80000 + i}","sku":"DEMO-$i","name":"Sample Plan #$i (${storageGb}GB, $seats seats)","category":"${if (i % 2 == 0) "team" else "starter"}","price":$price,"discountPrice":${(price * 0.9).toInt()},"available":$available,"featured":${i % 7 == 0},"billingCycle":"$billingCycle","description":"Synthetic catalog item #$i created for testing large JSON parsing, search, and tree scrolling inside AppTrace.","tags":["demo","sample","plan-$billingCycle","tier-${i % 4}"],"specs":{"storageGb":$storageGb,"maxSeats":$seats,"apiCallsPerMin":${(i * 100) % 10000},"autoSync":${i % 2 == 0}},"regions":{"usEast":true,"usWest":$available,"euCentral":true,"apEast":${i % 4 != 0}},"pricingTiers":[{"tier":"standard","amount":$price},{"tier":"annual","amount":${(price * 0.85).toInt()}},{"tier":"enterprise","amount":${(price * 0.75).toInt()}}]}""",
             )
         }
         append("]}")

@@ -96,163 +96,136 @@ fun DbTableCard(
             contentPadding = PaddingValues(horizontal = 16.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-        item {
-            Surface(
-                shape = RoundedCornerShape(size = 12.dp),
-                color = palette.surface,
-                border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(all = 12.dp),
-                    ) {
-                        AppTraceToneBadge(
-                            label = stringResource(id = table.type.labelResId()),
-                            tone = tone,
-                            palette = palette,
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-                        Column(modifier = Modifier.weight(weight = 1f)) {
-                            Text(
-                                text = table.name,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.onSurface,
-                            )
-                            Text(
-                                text = stringResource(
-                                    id = R.string.apptrace_db_row_count_with_updated,
-                                    pluralStringResource(
-                                        id = R.plurals.apptrace_db_row_count,
-                                        count = rows.size,
-                                        rows.size,
-                                    ),
-                                    AppTraceFormat.time(epochMillis = table.updatedAtMillis),
-                                ),
-                                fontSize = 11.sp,
-                                color = palette.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    HorizontalDivider(color = palette.outlineVariant)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        if (table.sensitive) {
-                            TextButton(onClick = onToggleReveal) {
-                                Icon(
-                                    imageVector = if (isMasked) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-                                    contentDescription = null,
-                                    tint = palette.warning,
-                                    modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(size = 16.dp),
-                                )
-                                Text(
-                                    text = if (isMasked) {
-                                        stringResource(id = R.string.apptrace_reveal)
-                                    } else {
-                                        stringResource(id = R.string.apptrace_hide)
-                                    },
-                                    color = palette.warning,
-                                    fontSize = 12.sp,
-                                )
-                            }
-                        }
+            item {
+                Surface(
+                    shape = RoundedCornerShape(size = 12.dp),
+                    color = palette.surface,
+                    border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.End,
-                            modifier = Modifier.weight(weight = 1f),
+                            modifier = Modifier.padding(all = 12.dp),
                         ) {
-                            TextButton(onClick = onCopyJson) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ContentCopy,
-                                    contentDescription = null,
-                                    tint = palette.primary,
-                                    modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(size = 16.dp),
+                            AppTraceToneBadge(
+                                label = stringResource(id = table.type.labelResId()),
+                                tone = tone,
+                                palette = palette,
+                                modifier = Modifier.padding(end = 8.dp),
+                            )
+                            Column(modifier = Modifier.weight(weight = 1f)) {
+                                Text(
+                                    text = table.name,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.onSurface,
                                 )
                                 Text(
-                                    text = stringResource(id = R.string.apptrace_copy_json),
-                                    color = palette.primary,
-                                    fontSize = 12.sp,
-                                )
-                            }
-                            TextButton(onClick = onClear) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = null,
-                                    tint = palette.error,
-                                    modifier = Modifier
-                                        .padding(end = 4.dp)
-                                        .size(size = 16.dp),
-                                )
-                                Text(
-                                    text = stringResource(id = R.string.apptrace_clear),
-                                    color = palette.error,
-                                    fontSize = 12.sp,
+                                    text = stringResource(
+                                        id = R.string.apptrace_db_row_count_with_updated,
+                                        pluralStringResource(
+                                            id = R.plurals.apptrace_db_row_count,
+                                            count = rows.size,
+                                            rows.size,
+                                        ),
+                                        AppTraceFormat.time(epochMillis = table.updatedAtMillis),
+                                    ),
+                                    fontSize = 11.sp,
+                                    color = palette.onSurfaceVariant,
                                 )
                             }
                         }
-                    }
-
-                    if (rows.isEmpty() || columns.isEmpty()) {
-                        Text(
-                            text = stringResource(id = R.string.apptrace_db_table_empty),
-                            fontSize = 12.sp,
-                            color = palette.onSurfaceVariant,
-                            modifier = Modifier.padding(all = 16.dp),
-                        )
-                    } else {
-                        val scrollHorizontally = columns.size > 3
-                        val tableContainerModifier = if (scrollHorizontally) {
-                            Modifier
+                        HorizontalDivider(color = palette.outlineVariant)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(state = rememberScrollState())
-                                .padding(vertical = 12.dp)
-                        } else {
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp)
-                        }
-                        Column(modifier = tableContainerModifier) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(color = palette.surfaceContainerLow)
-                                    .padding(vertical = 8.dp),
-                            ) {
-                                columns.forEach { col ->
-                                    val cellModifier = if (scrollHorizontally) {
-                                        Modifier
-                                            .width(width = 120.dp)
-                                            .padding(horizontal = 8.dp)
-                                    } else {
-                                        Modifier
-                                            .weight(weight = 1f)
-                                            .padding(horizontal = 8.dp)
-                                    }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            if (table.sensitive) {
+                                TextButton(onClick = onToggleReveal) {
+                                    Icon(
+                                        imageVector = if (isMasked) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                        contentDescription = null,
+                                        tint = palette.warning,
+                                        modifier = Modifier
+                                            .padding(end = 4.dp)
+                                            .size(size = 16.dp),
+                                    )
                                     Text(
-                                        text = col,
-                                        color = palette.primary,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 11.sp,
-                                        modifier = cellModifier,
-                                        textAlign = TextAlign.Center
+                                        text = if (isMasked) {
+                                            stringResource(id = R.string.apptrace_reveal)
+                                        } else {
+                                            stringResource(id = R.string.apptrace_hide)
+                                        },
+                                        color = palette.warning,
+                                        fontSize = 12.sp,
                                     )
                                 }
                             }
-                            pagedRows.forEach { row ->
-                                HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.5f))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.End,
+                                modifier = Modifier.weight(weight = 1f),
+                            ) {
+                                TextButton(onClick = onCopyJson) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ContentCopy,
+                                        contentDescription = null,
+                                        tint = palette.primary,
+                                        modifier = Modifier
+                                            .padding(end = 4.dp)
+                                            .size(size = 16.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(id = R.string.apptrace_copy_json),
+                                        color = palette.primary,
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                                TextButton(onClick = onClear) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = null,
+                                        tint = palette.error,
+                                        modifier = Modifier
+                                            .padding(end = 4.dp)
+                                            .size(size = 16.dp),
+                                    )
+                                    Text(
+                                        text = stringResource(id = R.string.apptrace_clear),
+                                        color = palette.error,
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (rows.isEmpty() || columns.isEmpty()) {
+                            Text(
+                                text = stringResource(id = R.string.apptrace_db_table_empty),
+                                fontSize = 12.sp,
+                                color = palette.onSurfaceVariant,
+                                modifier = Modifier.padding(all = 16.dp),
+                            )
+                        } else {
+                            val scrollHorizontally = columns.size > 3
+                            val tableContainerModifier = if (scrollHorizontally) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(state = rememberScrollState())
+                                    .padding(vertical = 12.dp)
+                            } else {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp)
+                            }
+                            Column(modifier = tableContainerModifier) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .background(color = palette.surfaceContainerLow)
                                         .padding(vertical = 8.dp),
                                 ) {
                                     columns.forEach { col ->
@@ -266,47 +239,74 @@ fun DbTableCard(
                                                 .padding(horizontal = 8.dp)
                                         }
                                         Text(
-                                            text = if (isMasked) AppTraceConstants.REDACTED_PLACEHOLDER else (row[col]
-                                                ?: "null"),
-                                            color = if (isMasked) palette.warning else palette.onSurface,
-                                            fontFamily = FontFamily.Monospace,
+                                            text = col,
+                                            color = palette.primary,
+                                            fontWeight = FontWeight.Bold,
                                             fontSize = 11.sp,
                                             modifier = cellModifier,
                                             textAlign = TextAlign.Center
                                         )
                                     }
                                 }
+                                pagedRows.forEach { row ->
+                                    HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.5f))
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 8.dp),
+                                    ) {
+                                        columns.forEach { col ->
+                                            val cellModifier = if (scrollHorizontally) {
+                                                Modifier
+                                                    .width(width = 120.dp)
+                                                    .padding(horizontal = 8.dp)
+                                            } else {
+                                                Modifier
+                                                    .weight(weight = 1f)
+                                                    .padding(horizontal = 8.dp)
+                                            }
+                                            Text(
+                                                text = if (isMasked) AppTraceConstants.REDACTED_PLACEHOLDER else (row[col]
+                                                    ?: "null"),
+                                                color = if (isMasked) palette.warning else palette.onSurface,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 11.sp,
+                                                modifier = cellModifier,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                        }
 
-                        if (remainingRows > 0) {
-                            HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.5f))
-                            TextButton(
-                                onClick = {
-                                    visibleRowsCount =
-                                        (visibleRowsCount + AppTraceConstants.DEFAULT_PAGE_SIZE).coerceAtMost(
-                                            rows.size
-                                        )
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = pluralStringResource(
-                                        id = R.plurals.apptrace_load_more_remaining,
-                                        count = remainingRows,
-                                        remainingRows,
-                                    ),
-                                    color = palette.primary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
+                            if (remainingRows > 0) {
+                                HorizontalDivider(color = palette.outlineVariant.copy(alpha = 0.5f))
+                                TextButton(
+                                    onClick = {
+                                        visibleRowsCount =
+                                            (visibleRowsCount + AppTraceConstants.DEFAULT_PAGE_SIZE).coerceAtMost(
+                                                rows.size
+                                            )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        text = pluralStringResource(
+                                            id = R.plurals.apptrace_load_more_remaining,
+                                            count = remainingRows,
+                                            remainingRows,
+                                        ),
+                                        color = palette.primary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
         }
-    }
     }
 }
 

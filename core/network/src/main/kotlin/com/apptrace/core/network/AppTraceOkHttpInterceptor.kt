@@ -3,6 +3,7 @@ package com.apptrace.core.network
 import com.apptrace.core.common.extensions.containsAnyIgnoreCase
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.domain.model.NetworkLog
+import com.apptrace.domain.model.NetworkSimulationMode
 import com.apptrace.domain.repository.MockRuleRepository
 import com.apptrace.domain.repository.NetworkLogRepository
 import okhttp3.Headers
@@ -29,6 +30,7 @@ class AppTraceOkHttpInterceptor(
     private val mockRuleRepository: MockRuleRepository,
     private val configProvider: () -> AppTraceConfig,
     private val isPausedProvider: () -> Boolean,
+    private val simulationModeProvider: () -> NetworkSimulationMode = { NetworkSimulationMode.NONE },
 ) : Interceptor {
 
     @Throws(IOException::class)
@@ -93,6 +95,71 @@ class AppTraceOkHttpInterceptor(
                 )
             }
             return response
+        }
+
+        // Apply simulated network condition (latency, offline, or synthetic 500 error)
+        val simulationMode = if (config.enabled) simulationModeProvider() else NetworkSimulationMode.NONE
+        if (simulationMode != NetworkSimulationMode.NONE) {
+            if (simulationMode.latencyMs > 0L) {
+                runCatching { Thread.sleep(simulationMode.latencyMs) }
+            }
+            if (simulationMode.failOffline) {
+                if (shouldCapture) {
+                    val responseTime = System.currentTimeMillis()
+                    logRepository.add(
+                        NetworkLog(
+                            id = UUID.randomUUID().toString(),
+                            method = method,
+                            url = url,
+                            requestTimeMillis = requestTime,
+                            responseTimeMillis = responseTime,
+                            durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                            requestHeaders = reqHeaders,
+                            requestBody = reqBodyStr,
+                            requestSizeBytes = reqSize,
+                            error = "Simulated offline mode",
+                        ),
+                    )
+                }
+                throw UnknownHostException("Simulated offline mode")
+            }
+            val failCode = simulationMode.failStatusCode
+            if (failCode != null) {
+                val simBody = """{"error":"Simulated HTTP $failCode by AppTrace"}"""
+                val simBytes = simBody.toByteArray(charset = StandardCharsets.UTF_8)
+                val simResponse = Response.Builder()
+                    .request(request)
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(failCode)
+                    .message("SIMULATED")
+                    .header("content-type", "application/json")
+                    .body(simBody.toResponseBody("application/json".toMediaTypeOrNull()))
+                    .build()
+                if (shouldCapture) {
+                    val responseTime = System.currentTimeMillis()
+                    logRepository.add(
+                        NetworkLog(
+                            id = UUID.randomUUID().toString(),
+                            method = method,
+                            url = url,
+                            requestTimeMillis = requestTime,
+                            responseTimeMillis = responseTime,
+                            durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                            statusCode = failCode,
+                            statusMessage = "SIMULATED",
+                            requestHeaders = reqHeaders,
+                            responseHeaders = mapOf("content-type" to "application/json"),
+                            requestBody = reqBodyStr,
+                            responseBody = simBody,
+                            requestSizeBytes = reqSize,
+                            responseSizeBytes = simBytes.size.toLong(),
+                            protocol = Protocol.HTTP_1_1.toString(),
+                            contentType = "application/json",
+                        ),
+                    )
+                }
+                return simResponse
+            }
         }
 
         val response = try {

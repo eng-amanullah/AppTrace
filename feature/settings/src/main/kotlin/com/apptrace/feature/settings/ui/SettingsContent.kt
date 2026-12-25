@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,6 +52,7 @@ import com.apptrace.feature.settings.composable.SettingsSection
 import com.apptrace.feature.settings.composable.SettingsSwitchRow
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.BubbleSize
+import com.apptrace.domain.model.NetworkSimulationMode
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
 import com.apptrace.feature.inspector.navigation.SecurityPermissionsRoute
@@ -99,6 +102,7 @@ private fun formatRedactedHeaders(): String = AppTraceConstants.DEFAULT_REDACTED
  * Pure stateless UI for the Settings tab matching `AppTrace - Settings (Minimal)`.
  * Flat Android preference list grouped into uppercase sections with hairline dividers.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsContent(
     settings: AppTraceSettings,
@@ -543,6 +547,48 @@ fun SettingsContent(
                         )
                     },
                 )
+            }
+            HorizontalDivider(thickness = 1.dp, color = dividerColor)
+        }
+
+        // Network Simulation Group
+        item {
+            SettingsSection(
+                title = "Network Simulation",
+                palette = palette,
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text = "Throttle latency or simulate offline / 500 errors on every OkHttp call",
+                        fontSize = 12.sp,
+                        color = palette.onSurfaceVariant,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        NetworkSimulationMode.entries.forEach { mode ->
+                            ChoiceChipButton(
+                                label = mode.label,
+                                active = settings.networkSimulationMode == mode,
+                                palette = palette,
+                                onClick = {
+                                    onIntent(
+                                        InspectorIntent.UpdateSettings(
+                                            transform = { cur -> cur.copy(networkSimulationMode = mode) },
+                                        ),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
             }
             HorizontalDivider(thickness = 1.dp, color = dividerColor)
         }

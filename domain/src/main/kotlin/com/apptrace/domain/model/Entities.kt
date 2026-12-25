@@ -236,6 +236,22 @@ enum class BubbleViewMode {
     FULL,
 }
 
+/** Simulated network condition applied by `AppTraceOkHttpInterceptor`. */
+@Serializable
+enum class NetworkSimulationMode(
+    val label: String,
+    val latencyMs: Long = 0L,
+    val failOffline: Boolean = false,
+    val failStatusCode: Int? = null,
+) {
+    NONE(label = "Off"),
+    FAST_4G(label = "4G", latencyMs = 250L),
+    SLOW_3G(label = "Slow 3G", latencyMs = 1_500L),
+    HIGH_LATENCY(label = "3s Lag", latencyMs = 3_000L),
+    SERVER_500(label = "HTTP 500", failStatusCode = 500),
+    OFFLINE(label = "Offline", failOffline = true),
+}
+
 /** Persistent UI settings for the AppTrace Inspector Hub. */
 @Serializable
 data class AppTraceSettings(
@@ -254,4 +270,5 @@ data class AppTraceSettings(
     val vibrateOnAlert: Boolean = true,
     val confirmBeforeClear: Boolean = true,
     val bubbleDockPosition: BubbleDockPosition = BubbleDockPosition.BOTTOM_RIGHT,
+    val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
 )

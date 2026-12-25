@@ -19,7 +19,9 @@ If you use Chucker-style tooling today, AppTrace gives you that plus **event/cra
 - Local DB + SharedPreferences scanning and inspection
 - Session export (text + HAR)
 - Persistent notification summary + redesigned OS floating bubble (live API & Crash/ANR/Leak badges, compact two-line endpoint peek flyout, isolated navigation, cold-start auto-init loader)
-- On-device **Device Studio** built-in (Logcat, Leaks, Profiler, Compose Recompositions)
+- On-device **Device Studio** built-in (Logcat, Leaks, Profiler, Compose Recompositions, **Tools**)
+- **Replay & Edit Request** in Network Detail (method dropdown, editable URL/headers/body, safe large-payload >32 KB handling)
+- **Network Throttling & Offline Simulation** in Settings (`Off`, `4G`, `Slow 3G`, `3s Lag`, `HTTP 500`, `Offline`)
 - Unified dual Jump-to-Top / Jump-to-Bottom scrollbar pill across long lists & JSON views
 - Delayed shimmers (`150 ms`) and in-app multi-line Snackbar/Banner messages (no truncated system Toasts)
 - Light / Dark / System theme, compact feed density, and English + বাংলা language support
@@ -42,7 +44,7 @@ dependencyResolutionManagement {
 Add dependencies in your app module:
 
 ```kotlin
-val appTraceVersion = "1.0.4"
+val appTraceVersion = "1.0.0"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -56,7 +58,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.4"
+apptrace = "1.0.0"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -105,6 +107,34 @@ All Device Studio tabs are bundled in `apptrace` — no extra dependencies requi
 - **Leaks** — destroyed Activity retention warnings
 - **Profiler** — live FPS, jank, JVM/native heap, and thread count
 - **Compose** — recomposition count, rate, and stability (`AppTrace.trackRecomposition("MyScreen")`)
+- **Tools** — Device & Build Info + Copy Report, Deeplink Launcher with history, App Info / Clear Cache / Restart App, File & Cache Browser (`cacheDir` / `filesDir`), Layout Hierarchy Snapshot, Feature Flag Overrides, Background Jobs Viewer, and Shareable Full Bug Snapshot (`.md`). **No extra Android permissions required** — auto-initializes with zero host setup.
+
+### Optional Host Hooks for Device Studio → Tools
+
+All Tools features work out of the box except two optional registries that stay empty until your app forwards data to them (zero extra dependencies required):
+
+```kotlin
+import com.apptrace.feature.inspector.devtools.BackgroundJobRecord
+import com.apptrace.feature.inspector.devtools.BackgroundJobStatus
+import com.apptrace.feature.inspector.devtools.BackgroundJobsRegistry
+import com.apptrace.feature.inspector.devtools.FeatureFlagRegistry
+
+// 1) Feature Flags / Remote Config Overrides
+FeatureFlagRegistry.registerBoolean("new_checkout", defaultValue = false)
+FeatureFlagRegistry.registerString("banner_text", defaultValue = "Welcome")
+val enabled = FeatureFlagRegistry.getBoolean("new_checkout", fallback = false)
+val banner = FeatureFlagRegistry.getString("banner_text", fallback = "")
+
+// 2) Background Jobs (WorkManager / JobScheduler / coroutines)
+BackgroundJobsRegistry.record(
+    BackgroundJobRecord(
+        id = workInfo.id.toString(),
+        name = "SyncWorker",
+        status = BackgroundJobStatus.RUNNING,
+        retryCount = workInfo.runAttemptCount,
+    ),
+)
+```
 
 ### Automatic Compose Recomposition Tracking (Optional — 0 lines in composables)
 
@@ -134,7 +164,7 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.4"
+    id("com.apptrace.compose-tracker") version "1.0.0"
 }
 ```
 
@@ -190,6 +220,11 @@ AppTrace.refreshNotification()
 AppTrace.openAsBubble(context)
 AppTrace.pruneExpiredLogs()
 AppTrace.clearAll()
+
+// Optional Tools hooks (debug-only)
+FeatureFlagRegistry.registerBoolean("new_checkout", defaultValue = false)
+FeatureFlagRegistry.getBoolean("new_checkout", fallback = false)
+BackgroundJobsRegistry.record(BackgroundJobRecord(id = "sync-1", name = "SyncWorker", status = BackgroundJobStatus.RUNNING))
 ```
 
 ## Requirements
