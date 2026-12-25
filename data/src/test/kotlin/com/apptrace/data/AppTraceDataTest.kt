@@ -2,11 +2,14 @@ package com.apptrace.data
 
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.network.AppTraceOkHttpInterceptor
+import com.apptrace.data.repository.AppTraceJsonStore
 import com.apptrace.data.repository.InMemoryLocalDbRepository
 import com.apptrace.data.repository.InMemoryMockRuleRepository
 import com.apptrace.data.repository.InMemoryNetworkLogRepository
 import com.apptrace.data.repository.InMemorySettingsRepository
 import com.apptrace.data.repository.InMemoryTraceEventRepository
+import com.apptrace.data.repository.NetworkBodyStore
+import com.apptrace.data.security.AppTraceCrypto
 import com.apptrace.domain.export.HarFormatter
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
@@ -303,6 +306,80 @@ class AppTraceDataTest {
             }
             assertFalse(File(bodyDir, "log-1.req").exists())
             assertFalse(File(bodyDir, "log-1.res").exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun appTraceCryptoRoundTripOverwriteAndLegacyPlaintextWork() {
+        val dir = Files.createTempDirectory("apptrace-crypto-test").toFile()
+        try {
+            val file = File(dir, "payload.txt")
+            val unicodePayload = "line1\nবাংলা টেক্সট\n{\"ok\":true}"
+            AppTraceCrypto.writeTextEncryptedAtomically(file, unicodePayload)
+            assertEquals(unicodePayload, AppTraceCrypto.readTextDecrypted(file))
+            assertFalse("temp file must be cleaned up", File(dir, "payload.txt.tmp").exists())
+
+            val updatedPayload = "overwritten-content"
+            AppTraceCrypto.writeTextEncryptedAtomically(file, updatedPayload)
+            assertEquals(updatedPayload, AppTraceCrypto.readTextDecrypted(file))
+
+            // Legacy plaintext file without ATENC1 magic header reads transparently.
+            val legacyFile = File(dir, "legacy.json")
+            legacyFile.writeText("""[{"id":"legacy"}]""", Charsets.UTF_8)
+            assertEquals("""[{"id":"legacy"}]""", AppTraceCrypto.readTextDecrypted(legacyFile))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun appTraceJsonStoreRoundTripAndCorruptResilience() {
+        val dir = Files.createTempDirectory("apptrace-json-store-test").toFile()
+        try {
+            val file = File(dir, "mocks.json")
+            val rules = listOf(
+                MockRule(id = "r1", method = "GET", pathPattern = "/v1/ping", statusCode = 200, responseBody = "pong"),
+            )
+            AppTraceJsonStore.writeList(file, MockRule.serializer(), rules)
+            assertEquals(rules, AppTraceJsonStore.readList(file, MockRule.serializer()))
+
+            // Corrupt JSON returns emptyList instead of throwing.
+            file.writeText("{not valid json", Charsets.UTF_8)
+            assertTrue(AppTraceJsonStore.readList(file, MockRule.serializer()).isEmpty())
+
+            // Missing file returns emptyList.
+            assertTrue(AppTraceJsonStore.readList(File(dir, "missing.json"), MockRule.serializer()).isEmpty())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun networkBodyStoreStripAndClearAllWork() {
+        val dir = Files.createTempDirectory("apptrace-bodystore-ops-test").toFile()
+        try {
+            val bodyDir = File(dir, "network_bodies")
+            val log = NetworkLog(
+                id = "a/b:c",
+                method = "POST",
+                url = "https://api.example.com/upload",
+                requestTimeMillis = 1_000L,
+                requestBody = "req-body",
+                responseBody = "res-body",
+            )
+            NetworkBodyStore.writeBodies(bodyDir, log)
+            assertEquals("req-body", NetworkBodyStore.readBody(bodyDir, log.id, isRequest = true))
+            assertEquals("res-body", NetworkBodyStore.readBody(bodyDir, log.id, isRequest = false))
+
+            val stripped = NetworkBodyStore.stripBodies(log)
+            assertNull(stripped.requestBody)
+            assertNull(stripped.responseBody)
+
+            NetworkBodyStore.clearAll(bodyDir)
+            assertNull(NetworkBodyStore.readBody(bodyDir, log.id, isRequest = true))
+            assertNull(NetworkBodyStore.readBody(bodyDir, log.id, isRequest = false))
         } finally {
             dir.deleteRecursively()
         }

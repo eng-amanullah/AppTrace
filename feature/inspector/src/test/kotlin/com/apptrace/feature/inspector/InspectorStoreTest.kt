@@ -52,6 +52,7 @@ class InspectorStoreTest {
         val tablesFlow = MutableStateFlow<List<DbTable>>(emptyList())
         val settingsFlow = MutableStateFlow(AppTraceSettings())
         var pausedCallbackValue: Boolean? = null
+        val seenCallbacks = mutableListOf<Set<String>>()
 
         private val logRepo = object : NetworkLogRepository {
             override val logs: StateFlow<List<NetworkLog>> = logsFlow
@@ -105,6 +106,7 @@ class InspectorStoreTest {
             clearDbTableUseCase = ClearDbTableUseCaseImpl(dbRepo),
             updateSettingsUseCase = UpdateSettingsUseCaseImpl(settingsRepo),
             onPauseChanged = { pausedCallbackValue = it },
+            onSeenItemIdsChanged = { seenCallbacks.add(it) },
             scope = scope,
         )
     }
@@ -331,5 +333,68 @@ class InspectorStoreTest {
             },
         )
         job.cancel()
+    }
+
+    @Test
+    fun markItemSeenIsIdempotentAndInvokesCallbackOnce() = runTest(UnconfinedTestDispatcher()) {
+        val h = FakeHarness(backgroundScope)
+
+        h.store.dispatch(InspectorIntent.MarkItemSeen("log_l1"))
+        assertEquals(setOf("log_l1"), h.store.state.value.seenItemIds)
+        assertEquals(1, h.seenCallbacks.size)
+        assertEquals(setOf("log_l1"), h.seenCallbacks.first())
+
+        // Duplicate mark is a no-op and must not re-invoke callback.
+        h.store.dispatch(InspectorIntent.MarkItemSeen("log_l1"))
+        assertEquals(setOf("log_l1"), h.store.state.value.seenItemIds)
+        assertEquals(1, h.seenCallbacks.size)
+
+        h.store.dispatch(InspectorIntent.MarkItemSeen("ev_e1"))
+        assertEquals(setOf("log_l1", "ev_e1"), h.store.state.value.seenItemIds)
+        assertEquals(2, h.seenCallbacks.size)
+    }
+
+    @Test
+    fun openDetailMarksItemsSeenAndPopClearsDetailTabs() = runTest(UnconfinedTestDispatcher()) {
+        val h = FakeHarness(backgroundScope)
+
+        h.store.dispatch(InspectorIntent.OpenNetworkDetail(sampleLog))
+        assertTrue("log_${sampleLog.id}" in h.store.state.value.seenItemIds)
+        assertEquals(setOf("log_${sampleLog.id}"), h.seenCallbacks.last())
+
+        h.store.dispatch(InspectorIntent.SelectNetworkDetailTab(sampleLog.id, 2))
+        assertEquals(2, h.store.state.value.networkDetailTabs[sampleLog.id])
+
+        h.store.dispatch(InspectorIntent.OpenEventDetail(sampleCrash))
+        assertTrue("ev_${sampleCrash.id}" in h.store.state.value.seenItemIds)
+        h.store.dispatch(InspectorIntent.SelectEventDetailTab(sampleCrash.id, 1))
+        assertEquals(1, h.store.state.value.eventDetailTabs[sampleCrash.id])
+
+        // Pop event detail clears eventDetailTabs for that event.
+        h.store.dispatch(InspectorIntent.PopRoute)
+        assertNull(h.store.state.value.eventDetailTabs[sampleCrash.id])
+        assertEquals(2, h.store.state.value.networkDetailTabs[sampleLog.id])
+
+        // Pop network detail clears networkDetailTabs for that log.
+        h.store.dispatch(InspectorIntent.PopRoute)
+        assertNull(h.store.state.value.networkDetailTabs[sampleLog.id])
+    }
+
+    @Test
+    fun clearAndDeleteFeedItemsUpdateSeenItemIds() = runTest(UnconfinedTestDispatcher()) {
+        val h = FakeHarness(backgroundScope)
+        h.logsFlow.value = listOf(sampleLog)
+        h.eventsFlow.value = listOf(sampleCrash)
+
+        h.store.dispatch(InspectorIntent.MarkItemSeen("log_${sampleLog.id}"))
+        h.store.dispatch(InspectorIntent.MarkItemSeen("ev_${sampleCrash.id}"))
+
+        h.store.dispatch(InspectorIntent.DeleteFeedItems(logIds = setOf(sampleLog.id), eventIds = emptySet()))
+        assertEquals(setOf("ev_${sampleCrash.id}"), h.store.state.value.seenItemIds)
+        assertEquals(setOf("ev_${sampleCrash.id}"), h.seenCallbacks.last())
+
+        h.store.dispatch(InspectorIntent.ClearFeed)
+        assertTrue(h.store.state.value.seenItemIds.isEmpty())
+        assertTrue(h.seenCallbacks.last().isEmpty())
     }
 }
