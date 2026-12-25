@@ -1,6 +1,7 @@
 package com.apptrace.data.repository
 
 import android.util.Log
+import com.apptrace.data.security.AppTraceCrypto
 import com.apptrace.domain.model.NetworkLog
 import java.io.File
 
@@ -42,7 +43,7 @@ internal object NetworkBodyStore {
     fun readBody(dir: File, id: String, isRequest: Boolean): String? {
         val file = bodyFile(dir, id, isRequest = isRequest)
         if (!file.exists()) return null
-        return runCatching { file.readText() }
+        return runCatching { AppTraceCrypto.readTextDecrypted(file) }
             .onFailure { err ->
                 Log.w(TAG, "Failed to read body ${file.name}: ${err.message}")
             }
@@ -72,11 +73,6 @@ internal object NetworkBodyStore {
     }
 
     private fun writeAtomically(file: File, content: String) {
-        val tmp = File(file.parentFile, "${file.name}.tmp")
-        tmp.writeText(content)
-        if (!tmp.renameTo(file)) {
-            file.writeText(content)
-            tmp.delete()
-        }
+        AppTraceCrypto.writeTextEncryptedAtomically(file = file, content = content)
     }
 }

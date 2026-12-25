@@ -25,10 +25,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.R
 import com.apptrace.core.ui.common.CommonEmptyState
 import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -133,8 +135,8 @@ fun LeaksContent(
             ) {
                 CommonEmptyState(
                     icon = Icons.Rounded.BugReport,
-                    title = "No Memory Leaks Detected",
-                    subtitle = "Destroyed Activities are watched automatically. Navigate around the app and tap Check Now anytime.",
+                    title = stringResource(id = R.string.apptrace_leaks_empty_title),
+                    subtitle = stringResource(id = R.string.apptrace_leaks_empty_subtitle),
                     palette = palette,
                     modifier = Modifier.fillMaxWidth(),
                 )

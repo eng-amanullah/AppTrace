@@ -1,6 +1,7 @@
 package com.apptrace.data.repository
 
 import android.util.Log
+import com.apptrace.data.security.AppTraceCrypto
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -20,7 +21,7 @@ internal object AppTraceJsonStore {
     fun <T> readList(file: File, serializer: KSerializer<T>): List<T> {
         if (!file.exists()) return emptyList()
         return runCatching {
-            val content = file.readText()
+            val content = AppTraceCrypto.readTextDecrypted(file)
             if (content.isBlank()) emptyList()
             else json.decodeFromString(ListSerializer(serializer), content)
         }.onFailure { err ->
@@ -33,12 +34,7 @@ internal object AppTraceJsonStore {
         runCatching {
             file.parentFile?.mkdirs()
             val encoded = json.encodeToString(ListSerializer(serializer), items)
-            val tmp = File(file.parentFile, "${file.name}.tmp")
-            tmp.writeText(encoded)
-            if (!tmp.renameTo(file)) {
-                file.writeText(encoded)
-                tmp.delete()
-            }
+            AppTraceCrypto.writeTextEncryptedAtomically(file = file, content = encoded)
         }.onFailure { err ->
             Log.w(TAG, "Failed to write ${file.name}: ${err.message}")
         }

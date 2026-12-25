@@ -153,6 +153,8 @@ plugins {
 ## Privacy & Storage Policy
 
 - AppTrace stores data **only in app-private internal storage** (no external/shared storage).
+- Persisted index files (`network_logs.json`, `trace_events.json`, `db_tables.json`, `mock_rules.json`) and lazy HTTP body files (`network_bodies/*.req` / `*.res`) are **encrypted at rest with Android Keystore AES-256-GCM** (unique random 12-byte IV + 128-bit auth tag per write; no NDK binary bloat across ABIs).
+- Legacy plaintext files are read transparently and upgraded to encrypted storage on the next write.
 - Export files are created in app cache, auto-cleaned after 24 hours, and capped to a size limit.
 - For strict privacy defaults in production testing, keep:
   - `persistCapturedData = false`

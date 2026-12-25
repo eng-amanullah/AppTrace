@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import com.apptrace.core.ui.R
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -326,11 +327,11 @@ private fun MinimalHeadersSection(
             )
             Text(
                 text = when {
-                    isEmptyHeaders && collapsible -> "None returned"
-                    isEmptyHeaders -> "None attached"
-                    collapsible && expanded -> "Tap to collapse"
-                    collapsible -> "Tap to expand"
-                    else -> "Long-press any row to copy"
+                    isEmptyHeaders && collapsible -> stringResource(id = R.string.apptrace_payload_headers_none_returned)
+                    isEmptyHeaders -> stringResource(id = R.string.apptrace_payload_headers_none_attached)
+                    collapsible && expanded -> stringResource(id = R.string.apptrace_payload_headers_tap_collapse)
+                    collapsible -> stringResource(id = R.string.apptrace_payload_headers_tap_expand)
+                    else -> stringResource(id = R.string.apptrace_payload_headers_long_press_copy)
                 },
                 fontSize = 12.sp,
                 color = if (collapsible && !isEmptyHeaders) palette.primary else palette.onSurfaceVariant,
@@ -357,11 +358,13 @@ private fun MinimalHeadersSection(
                     modifier = Modifier.size(size = 18.dp),
                 )
                 Text(
-                    text = if (collapsible) {
-                        "No response headers were returned from the server."
-                    } else {
-                        "No request headers were sent with this call."
-                    },
+                    text = stringResource(
+                        id = if (collapsible) {
+                            R.string.apptrace_payload_no_response_headers
+                        } else {
+                            R.string.apptrace_payload_no_request_headers
+                        },
+                    ),
                     fontSize = 12.sp,
                     color = palette.onSurfaceVariant,
                 )
@@ -370,7 +373,7 @@ private fun MinimalHeadersSection(
             AnimatedVisibility(visible = expanded) {
                 if (filtered.isEmpty()) {
                     Text(
-                        text = "[No matching headers]",
+                        text = stringResource(id = R.string.apptrace_payload_no_matching_headers),
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -659,7 +662,7 @@ private fun MinimalBodySection(
                 )
                 if (parsedJson != null || (jsonState.isLoading && isLikelyJson)) {
                     Text(
-                        text = "Long-press & drag to select text",
+                        text = stringResource(id = R.string.apptrace_payload_select_hint),
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
                     )
@@ -681,7 +684,7 @@ private fun MinimalBodySection(
                             .size(size = 16.dp),
                     )
                     Text(
-                        text = "Copy all",
+                        text = stringResource(id = R.string.apptrace_payload_copy_all),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
