@@ -24,7 +24,7 @@ class AppTraceComposeTrackerPlugin : Plugin<Project> {
         ) { variant ->
             variant.instrumentation.transformClassesWith(
                 RecompositionAsmClassVisitorFactory::class.java,
-                InstrumentationScope.PROJECT,
+                InstrumentationScope.ALL,
             ) {}
             variant.instrumentation.setAsmFramesComputationMode(
                 FramesComputationMode.COMPUTE_FRAMES_FOR_INSTRUMENTED_METHODS,

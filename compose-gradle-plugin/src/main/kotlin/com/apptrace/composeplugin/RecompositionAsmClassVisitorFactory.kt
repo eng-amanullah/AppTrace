@@ -28,7 +28,15 @@ abstract class RecompositionAsmClassVisitorFactory :
         val name = classData.className
         return !name.startsWith(prefix = "com.apptrace.") &&
             !name.startsWith(prefix = "androidx.") &&
+            !name.startsWith(prefix = "android.") &&
             !name.startsWith(prefix = "kotlin.") &&
-            !name.startsWith(prefix = "java.")
+            !name.startsWith(prefix = "kotlinx.") &&
+            !name.startsWith(prefix = "java.") &&
+            !name.startsWith(prefix = "javax.") &&
+            !name.startsWith(prefix = "com.google.") &&
+            !name.startsWith(prefix = "okhttp3.") &&
+            !name.startsWith(prefix = "okio.") &&
+            !name.startsWith(prefix = "org.jetbrains.") &&
+            !name.startsWith(prefix = "org.intellij.")
     }
 }

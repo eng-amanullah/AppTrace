@@ -138,7 +138,7 @@ plugins {
 }
 ```
 
-> Runs on **debug builds only** (zero code injected into release APKs). Skips `@Preview`, synthetic helpers, `com.apptrace.*`, `androidx.*`, `kotlin.*`, and `java.*`.
+> Runs on **debug builds only** (zero code injected into release APKs). Using `InstrumentationScope.ALL`, applying it **once in `:app/build.gradle.kts`** automatically covers `:app` and all `:feature:*` library modules in multi-module host apps while skipping `@Preview`, synthetic helpers, `com.apptrace.*`, `androidx.*`, `android.*`, `kotlin.*`, `kotlinx.*`, `java.*`, `com.google.*`, `okhttp3.*`, and `okio.*`.
 
 ## Host Integration Behavior Matrix
 
