@@ -150,6 +150,13 @@ class InspectorStore(
                 }
                 onSeenItemIdsChanged?.invoke(updatedSeen)
             }
+            is InspectorIntent.MarkItemSeen -> {
+                if (intent.itemId !in state.value.seenItemIds) {
+                    val updatedSeen = state.value.seenItemIds + intent.itemId
+                    reduce { copy(seenItemIds = updatedSeen) }
+                    onSeenItemIdsChanged?.invoke(updatedSeen)
+                }
+            }
             is InspectorIntent.PushRoute -> reduce {
                 copy(routeStack = routeStack + intent.route)
             }

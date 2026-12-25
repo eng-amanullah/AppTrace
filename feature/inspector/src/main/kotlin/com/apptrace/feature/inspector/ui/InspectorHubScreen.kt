@@ -88,9 +88,11 @@ fun InspectorHubScreen(
                 }
                 is InspectorIntent.OpenNetworkDetail -> {
                     localRouteStack = localRouteStack + NetworkDetailRoute(log = intent.log)
+                    store.dispatch(intent = InspectorIntent.MarkItemSeen(itemId = "log_${intent.log.id}"))
                 }
                 is InspectorIntent.OpenEventDetail -> {
                     localRouteStack = localRouteStack + EventDetailRoute(event = intent.event)
+                    store.dispatch(intent = InspectorIntent.MarkItemSeen(itemId = "ev_${intent.event.id}"))
                 }
                 else -> store.dispatch(intent = intent)
             }
