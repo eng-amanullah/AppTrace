@@ -9,6 +9,7 @@ import org.objectweb.asm.ClassVisitor
 /**
  * AGP bytecode visitor factory that attaches:
  * - [OkHttpAutoInjectClassVisitor] to `okhttp3.OkHttpClient$Builder` for zero-line HTTP capture
+ * - [AnalyticsAutoInjectClassVisitor] to `com.google.firebase.analytics.FirebaseAnalytics` for zero-line event capture
  * - [RecompositionClassVisitor] to host-project classes for automatic Compose & Screen tracking
  *
  * Runs in debug builds only; release builds are completely untouched.
@@ -27,6 +28,12 @@ abstract class RecompositionAsmClassVisitorFactory :
                 nextVisitor = nextClassVisitor,
             )
         }
+        if (className == AnalyticsAutoInjectClassVisitor.FIREBASE_ANALYTICS_CLASS_NAME) {
+            return AnalyticsAutoInjectClassVisitor(
+                api = instrumentationContext.apiVersion.get(),
+                nextVisitor = nextClassVisitor,
+            )
+        }
         return RecompositionClassVisitor(
             api = instrumentationContext.apiVersion.get(),
             nextVisitor = nextClassVisitor,
@@ -36,7 +43,9 @@ abstract class RecompositionAsmClassVisitorFactory :
 
     override fun isInstrumentable(classData: ClassData): Boolean {
         val name = classData.className
-        if (name == OkHttpAutoInjectClassVisitor.BUILDER_CLASS_NAME) {
+        if (name == OkHttpAutoInjectClassVisitor.BUILDER_CLASS_NAME ||
+            name == AnalyticsAutoInjectClassVisitor.FIREBASE_ANALYTICS_CLASS_NAME
+        ) {
             return true
         }
         return !name.startsWith(prefix = "com.apptrace.") &&
