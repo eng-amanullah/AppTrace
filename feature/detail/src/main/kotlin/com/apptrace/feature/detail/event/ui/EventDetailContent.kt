@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +54,8 @@ import com.apptrace.core.ui.common.CommonScaffold
 import com.apptrace.core.ui.common.CommonScrollJumpBox
 import com.apptrace.core.ui.common.CommonTabBar
 import com.apptrace.core.ui.common.CommonTabItem
+import com.apptrace.core.ui.components.CommonJsonTreeView
+import com.apptrace.core.ui.components.parseCommonJsonIfValid
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -85,18 +88,34 @@ fun EventDetailContent(
 ) {
     val scope = rememberCoroutineScope()
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
+    val isCrashOrAnr = event.type == TraceEventType.CRASH || event.type == TraceEventType.ANR
+    val hasStackTrace = !event.stackTrace.isNullOrBlank()
+    val showStackTab = isCrashOrAnr || hasStackTrace
+    val showThreadsTab = isCrashOrAnr
+    val tabKeys = remember(key1 = showStackTab, key2 = showThreadsTab) {
+        buildList {
+            add("summary")
+            if (showStackTab) add("stack")
+            if (showThreadsTab) add("threads")
+        }
+    }
+    val summaryLabel = stringResource(id = R.string.apptrace_detail_summary)
+    val stackLabel = stringResource(id = R.string.apptrace_detail_stack_trace)
+    val threadsLabel = stringResource(id = R.string.apptrace_detail_threads)
+    val tabs = tabKeys.map { key ->
+        when (key) {
+            "stack" -> stackLabel
+            "threads" -> threadsLabel
+            else -> summaryLabel
+        }
+    }
     val pagerState = rememberPagerState(
-        initialPage = initialTabIndex.coerceIn(minimumValue = 0, maximumValue = 2),
-        pageCount = { 3 },
+        initialPage = initialTabIndex.coerceIn(minimumValue = 0, maximumValue = (tabs.size - 1).coerceAtLeast(0)),
+        pageCount = { tabs.size },
     )
     LaunchedEffect(key1 = pagerState.currentPage) {
         onTabChanged(pagerState.currentPage)
     }
-    val tabs = listOf(
-        stringResource(id = R.string.apptrace_detail_summary),
-        stringResource(id = R.string.apptrace_detail_stack_trace),
-        stringResource(id = R.string.apptrace_detail_threads),
-    )
     val typeLabel = when (event.type) {
         TraceEventType.ANR -> "ANR (Application Not Responding)"
         TraceEventType.CRASH -> "Crash (Uncaught Exception)"
@@ -146,10 +165,29 @@ fun EventDetailContent(
         "${event.type.badgeLabel} • ${event.title}"
     }
 
+    val rawPayload = remember(key1 = event.details, key2 = event.subtitle, key3 = isCrashOrAnr) {
+        when {
+            !event.details.isNullOrBlank() -> event.details
+            !isCrashOrAnr && event.subtitle.isNotBlank() -> event.subtitle
+            else -> null
+        }
+    }
+    val parsedJson = remember(key1 = rawPayload) {
+        parseCommonJsonIfValid(raw = rawPayload)
+    }
+    val eventProperties = remember(key1 = rawPayload, key2 = parsedJson) {
+        if (parsedJson == null) parseEventProperties(raw = rawPayload) else emptyList()
+    }
+    val collapsedJsonNodes = remember(key1 = event.id) { mutableStateMapOf<String, Boolean>() }
+    val showSubtitleAsRow = event.subtitle.isNotBlank() &&
+        (isCrashOrAnr || (parsedJson == null && eventProperties.isEmpty()) || !event.details.isNullOrBlank())
+
     var appFramesOnly by remember(key1 = event.id) { mutableStateOf(value = false) }
     var threadFilter by remember(key1 = event.id) { mutableIntStateOf(value = 0) }
     var expandedThreadId by remember(key1 = event.id) { mutableStateOf<Long?>(value = null) }
-    val threads = remember(key1 = event.id) { captureThreadsSnapshot() }
+    val threads = remember(key1 = event.id, key2 = showThreadsTab) {
+        if (showThreadsTab) captureThreadsSnapshot() else emptyList()
+    }
     val activeExpandedThreadId = expandedThreadId ?: threads.firstOrNull()?.id
 
     CommonScaffold(
@@ -186,14 +224,16 @@ fun EventDetailContent(
             }
         },
         headerBottomContent = {
-            CommonTabBar(
-                tabs = tabs.map { label -> CommonTabItem(label = label) },
-                selectedIndex = pagerState.currentPage,
-                palette = palette,
-                onTabSelected = { index ->
-                    scope.launch { pagerState.scrollToPage(page = index) }
-                },
-            )
+            if (tabs.size > 1) {
+                CommonTabBar(
+                    tabs = tabs.map { label -> CommonTabItem(label = label) },
+                    selectedIndex = pagerState.currentPage,
+                    palette = palette,
+                    onTabSelected = { index ->
+                        scope.launch { pagerState.scrollToPage(page = index) }
+                    },
+                )
+            }
         },
     ) { innerPadding ->
         HorizontalPager(
@@ -204,9 +244,10 @@ fun EventDetailContent(
                 .background(color = palette.surface)
                 .padding(paddingValues = innerPadding),
         ) { page ->
-            when (page) {
+            val pageKey = tabKeys.getOrElse(page) { "summary" }
+            when (pageKey) {
                 // SUMMARY TAB
-                0 -> {
+                "summary" -> {
                     val summaryListState = rememberLazyListState()
                     CommonScrollJumpBox(listState = summaryListState, palette = palette) {
                         LazyColumn(
@@ -225,13 +266,13 @@ fun EventDetailContent(
                                         valueBold = true,
                                     )
                                     SummaryGridRow(
-                                        label = "Reason",
+                                        label = if (isCrashOrAnr) "Reason" else "Event",
                                         value = event.title,
                                         palette = palette,
                                     )
-                                    if (event.subtitle.isNotBlank()) {
+                                    if (showSubtitleAsRow) {
                                         SummaryGridRow(
-                                            label = "Screen",
+                                            label = if (isCrashOrAnr) "Screen" else "Message",
                                             value = event.subtitle,
                                             palette = palette,
                                             useMonospace = true,
@@ -239,7 +280,7 @@ fun EventDetailContent(
                                     }
                                     if (event.meta.isNotBlank()) {
                                         SummaryGridRow(
-                                            label = "Thread",
+                                            label = if (isCrashOrAnr) "Thread" else "Source",
                                             value = event.meta,
                                             palette = palette,
                                         )
@@ -260,16 +301,99 @@ fun EventDetailContent(
                                         palette = palette,
                                         topPadding = if (event.blockedMs == null) 8.dp else 0.dp,
                                     )
-                                    SummaryGridRow(
-                                        label = "Memory",
-                                        value = heapSummary,
-                                        palette = palette,
-                                        topPadding = 8.dp,
-                                    )
+                                    if (isCrashOrAnr) {
+                                        SummaryGridRow(
+                                            label = "Memory",
+                                            value = heapSummary,
+                                            palette = palette,
+                                            topPadding = 8.dp,
+                                        )
+                                    }
                                 }
                             }
 
-                            if (topFrames.isNotEmpty()) {
+                            if (parsedJson != null) {
+                                item(key = "event_json_tree") {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        HorizontalDivider(
+                                            thickness = 1.dp,
+                                            color = palette.outlineVariant,
+                                        )
+                                        Text(
+                                            text = "Payload (JSON Tree)",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.onSurface,
+                                            modifier = Modifier.padding(top = 4.dp),
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(size = 10.dp),
+                                            color = palette.surfaceContainerLow,
+                                            border = BorderStroke(
+                                                width = 1.dp,
+                                                color = palette.outlineVariant.copy(alpha = 0.7f),
+                                            ),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            SelectionContainer {
+                                                CommonJsonTreeView(
+                                                    element = parsedJson,
+                                                    collapsedNodes = collapsedJsonNodes,
+                                                    palette = palette,
+                                                    modifier = Modifier.padding(all = 12.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            } else if (eventProperties.isNotEmpty()) {
+                                item(key = "event_properties") {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        HorizontalDivider(
+                                            thickness = 1.dp,
+                                            color = palette.outlineVariant,
+                                        )
+                                        Text(
+                                            text = "Properties",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.onSurface,
+                                            modifier = Modifier.padding(top = 4.dp),
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(size = 10.dp),
+                                            color = palette.surfaceContainerLow,
+                                            border = BorderStroke(
+                                                width = 1.dp,
+                                                color = palette.outlineVariant.copy(alpha = 0.7f),
+                                            ),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            SelectionContainer {
+                                                Column(
+                                                    verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                                    modifier = Modifier.padding(all = 12.dp),
+                                                ) {
+                                                    eventProperties.forEach { (key, value) ->
+                                                        SummaryGridRow(
+                                                            label = key,
+                                                            value = value,
+                                                            palette = palette,
+                                                            useMonospace = true,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            } else if (topFrames.isNotEmpty()) {
                                 item(key = "event_top_frame") {
                                     Column(
                                         verticalArrangement = Arrangement.spacedBy(space = 6.dp),
@@ -310,7 +434,7 @@ fun EventDetailContent(
                 }
 
                 // STACK TRACE TAB (HTML 23)
-                1 -> {
+                "stack" -> {
                     val displayedLines = if (appFramesOnly) appStackLines else allStackLines
                     val stackListState = rememberLazyListState()
                     CommonScrollJumpBox(listState = stackListState, palette = palette) {
@@ -505,7 +629,7 @@ fun EventDetailContent(
                 }
 
                 // THREADS TAB (HTML 24)
-                2 -> {
+                "threads" -> {
                     val blockedCount = threads.count { it.stateLabel == "BLOCKED" }
                     val runnableCount = threads.count { it.stateLabel == "RUNNABLE" }
                     val waitingCount = threads.count { it.stateLabel == "WAITING" }
