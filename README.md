@@ -29,6 +29,7 @@
 - [Optional Tools Hooks](#optional-tools-hooks)
 - [Module Architecture](#module-architecture)
 - [Requirements](#requirements)
+- [Libraries & Acknowledgements](#libraries--acknowledgements)
 - [Build & Verify](#build--verify)
 
 ---
@@ -133,11 +134,11 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.13"
+    id("com.apptrace.compose-tracker") version "1.0.14"
 }
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:1.0.13")
+    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:1.0.14")
     // No releaseImplementation needed!
 }
 ```
@@ -151,7 +152,7 @@ dependencies {
 If you want to call `AppTrace.logEvent(...)`, `AppTrace.addMockRule(...)`, `AppTrace.Overlay { ... }`, etc. inside `src/main/` without `src/debug/` source sets:
 
 ```kotlin
-val appTraceVersion = "1.0.13"
+val appTraceVersion = "1.0.14"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -171,7 +172,7 @@ val client = OkHttpClient.Builder()
 
 ```toml
 [versions]
-apptrace = "1.0.13"
+apptrace = "1.0.14"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -328,6 +329,30 @@ BackgroundJobsRegistry.record(
 - Java 17
 - Kotlin 2.x
 - Jetpack Compose & Material 3 (for UI)
+
+---
+
+## Libraries & Acknowledgements
+
+AppTrace is built with the following open-source libraries:
+
+| Library | Version | Purpose |
+|---|---|---|
+| [Kotlin](https://kotlinlang.org/) | `2.1.0` | Primary language & Compose/Serialization compiler plugins |
+| [Kotlin Coroutines](https://github.com/Kotlin/kotlinx.coroutines) | `1.9.0` | Asynchronous capture, DB scanning, and reactive streams |
+| [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) | `1.7.3` | JSON persistence for captured logs, events, mocks, and DB snapshots |
+| [Jetpack Compose](https://developer.android.com/jetpack/compose) & [Material 3](https://m3.material.io/) | BOM `2024.12.01` | Inspector UI, Material Icons Extended, and adaptive theming |
+| [AndroidX Core KTX](https://developer.android.com/jetpack/androidx/releases/core) | `1.15.0` | Notification, bubble, shortcut, and system utilities |
+| [AndroidX Lifecycle](https://developer.android.com/jetpack/androidx/releases/lifecycle) | `2.8.7` | Lifecycle-aware state & ViewModel integration |
+| [AndroidX Activity Compose](https://developer.android.com/jetpack/androidx/releases/activity) | `1.9.3` | Inspector host activity & edge-to-edge Compose integration |
+| [AndroidX Biometric](https://developer.android.com/jetpack/androidx/releases/biometric) | `1.1.0` | Optional biometric lock with configurable grace period |
+| [OkHttp](https://square.github.io/okhttp/) | `4.12.0` | HTTP interception, API mocking, and request replay |
+| [OW2 ASM](https://asm.ow2.io/) | `9.7.1` | Debug-only bytecode instrumentation (`:compose-gradle-plugin`) |
+| [Android Gradle Plugin API](https://developer.android.com/build) | `8.7.3` | Gradle `InstrumentationScope` hook (`compileOnly`) |
+
+**Testing libraries:** [JUnit 4](https://junit.org/junit4/) (`4.13.2`), [OkHttp MockWebServer](https://github.com/square/okhttp/tree/master/mockwebserver) (`4.12.0`), [kotlinx-coroutines-test](https://github.com/Kotlin/kotlinx.coroutines) (`1.9.0`), [AndroidX Test Ext JUnit](https://developer.android.com/jetpack/androidx/releases/test) (`1.2.1`), and [Espresso](https://developer.android.com/training/testing/espresso) (`3.6.1`).
+
+---
 
 ## Build & Verify
 

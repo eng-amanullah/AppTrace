@@ -262,6 +262,8 @@ object AppTrace {
                     log = route.log,
                     mockRules = state.mockRules,
                     initialTabIndex = state.networkDetailTabs[route.log.id] ?: 0,
+                    redactSensitiveHeaders = state.settings.redactSensitiveHeaders,
+                    redactedHeaders = config.redactedHeaders,
                     palette = palette,
                     loadBodies = { log -> container.logRepository.loadBodies(log = log) },
                     onIntent = onIntent,
@@ -506,7 +508,9 @@ object AppTrace {
         configProvider = { config },
         isPausedProvider = { container.paused.get() },
         simulationModeProvider = { container.settingsRepository.settings.value.networkSimulationMode },
-        redactHeadersProvider = { container.settingsRepository.settings.value.redactSensitiveHeaders },
+        // Store raw headers in encrypted local storage so Settings → Redact Sensitive Headers
+        // toggles masking live across both previous and new requests.
+        redactHeadersProvider = { false },
     )
 
     fun logEvent(

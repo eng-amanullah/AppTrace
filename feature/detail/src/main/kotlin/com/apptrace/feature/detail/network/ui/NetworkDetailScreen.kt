@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.apptrace.core.common.constants.AppTraceConstants
+import com.apptrace.core.common.extensions.redactKeysCaseInsensitive
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
@@ -22,6 +24,8 @@ fun NetworkDetailScreen(
     log: NetworkLog,
     mockRules: List<MockRule>,
     initialTabIndex: Int = 0,
+    redactSensitiveHeaders: Boolean = false,
+    redactedHeaders: Set<String> = AppTraceConstants.DEFAULT_REDACTED_HEADERS,
     palette: AppTracePalette,
     loadBodies: (suspend (NetworkLog) -> NetworkLog)? = null,
     onIntent: (intent: InspectorIntent) -> Unit,
@@ -40,8 +44,26 @@ fun NetworkDetailScreen(
             log to false
         }
     }
-    val resolvedLog = hydrationState.first
+    val hydratedLog = hydrationState.first
     val isLoadingBodies = hydrationState.second
+    val resolvedLog = remember(
+        key1 = hydratedLog,
+        key2 = redactSensitiveHeaders,
+        key3 = redactedHeaders,
+    ) {
+        if (redactSensitiveHeaders && redactedHeaders.isNotEmpty()) {
+            hydratedLog.copy(
+                requestHeaders = hydratedLog.requestHeaders.redactKeysCaseInsensitive(
+                    keysToRedact = redactedHeaders,
+                ),
+                responseHeaders = hydratedLog.responseHeaders.redactKeysCaseInsensitive(
+                    keysToRedact = redactedHeaders,
+                ),
+            )
+        } else {
+            hydratedLog
+        }
+    }
     val endpointPath = remember(key1 = resolvedLog.path) {
         viewModel.endpointPathFor(log = resolvedLog)
     }
@@ -61,9 +83,12 @@ fun NetworkDetailScreen(
     // Only build the full share text (which can be multi-MB) when the share sheet is opened.
     val shareText by produceState(
         initialValue = "",
-        key1 = state.showShareSheet,
-        key2 = resolvedLog.id,
-        key3 = resolvedLog.responseBody?.length,
+        keys = arrayOf<Any?>(
+            state.showShareSheet,
+            resolvedLog.id,
+            resolvedLog.responseBody?.length,
+            redactSensitiveHeaders,
+        ),
     ) {
         if (!state.showShareSheet) {
             value = ""
