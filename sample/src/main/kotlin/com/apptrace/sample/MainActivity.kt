@@ -913,12 +913,21 @@ class MainActivity : FragmentActivity() {
                                                         durationMs = 1_240L,
                                                     )
                                                     recordDemoScreen(name = "com.apptrace.sample.ui.CheckoutScreen", event = "RESUMED")
-                                                    status = "Recorded Compose screen events — check Device Studio → More → Lifecycle"
+                                                    status = "Recorded Compose screen events — check Device Studio → Screens → Lifecycle"
                                                 }
                                             },
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Text(text = "Simulate Compose Screen Lifecycle")
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                recordDemoBackgroundJobs()
+                                                status = "Simulated WorkManager & JobScheduler jobs — check Device Studio → Tools → Background Jobs"
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(text = "Simulate Background Jobs")
                                         }
                                     }
                                     }
@@ -1136,5 +1145,78 @@ private fun recordDemoScreen(
         val instance = clazz.getField("INSTANCE").get(null)
         clazz.getMethod("recordScreen", String::class.java, String::class.java, java.lang.Long::class.java)
             .invoke(instance, name, event, durationMs)
+    }
+}
+
+private fun recordDemoBackgroundJobs() {
+    runCatching {
+        val registryClass = Class.forName("com.apptrace.feature.tools.devtools.BackgroundJobsRegistry")
+        val recordClass = Class.forName("com.apptrace.feature.tools.devtools.BackgroundJobRecord")
+        val statusClass = Class.forName("com.apptrace.feature.tools.devtools.BackgroundJobStatus")
+        val registryInstance = registryClass.getField("INSTANCE").get(null)
+        val recordMethod = registryClass.getMethod("record", recordClass)
+        val ctor = recordClass.getConstructor(
+            String::class.java,
+            String::class.java,
+            statusClass,
+            Int::class.javaPrimitiveType,
+            String::class.java,
+            Long::class.javaPrimitiveType,
+            String::class.java,
+            Map::class.java,
+            List::class.java,
+        )
+        fun enumVal(name: String): Any = statusClass.enumConstants?.first { it.toString() == name }!!
+        val now = System.currentTimeMillis()
+
+        val wmSteps = listOf(
+            Triple("ENQUEUED", 0, null),
+            Triple("RUNNING", 1, null),
+            Triple("FAILED", 1, "SocketTimeoutException: timeout after 10s"),
+            Triple("SUCCEEDED", 2, null),
+        )
+        wmSteps.forEachIndexed { idx, (state, attempts, error) ->
+            val record = ctor.newInstance(
+                "wm_demo_sync_orders",
+                "SyncOrdersWorker",
+                enumVal(state),
+                attempts,
+                error,
+                now - (wmSteps.size - idx) * 2_000L,
+                "WorkManager",
+                mapOf(
+                    "Work ID" to "demo-4f8b92c1-12ab-4cd0-8f91",
+                    "State" to state,
+                    "Run Attempts" to attempts.toString(),
+                    "Tags" to "com.apptrace.sample.worker.SyncOrdersWorker\norders_sync",
+                    "Progress" to if (state == "SUCCEEDED") "100%" else "45%",
+                    "Output Data" to if (state == "SUCCEEDED") "Data {syncedCount=18, status=OK}" else "Data {}",
+                ),
+                emptyList<String>(),
+            )
+            recordMethod.invoke(registryInstance, record)
+        }
+
+        val jobRecord = ctor.newInstance(
+            "job_42",
+            "UploadLogsJob (#42)",
+            enumVal("ENQUEUED"),
+            0,
+            null,
+            now,
+            "JobScheduler",
+            mapOf(
+                "Job ID" to "42",
+                "Service" to "com.apptrace.sample.job.UploadLogsJobService",
+                "Network" to "UNMETERED",
+                "Periodic" to "true",
+                "Persisted" to "true",
+                "Requires Charging" to "false",
+                "Requires Idle" to "false",
+                "Interval" to "900000 ms",
+            ),
+            listOf("Scheduled periodic upload every 15 minutes"),
+        )
+        recordMethod.invoke(registryInstance, jobRecord)
     }
 }

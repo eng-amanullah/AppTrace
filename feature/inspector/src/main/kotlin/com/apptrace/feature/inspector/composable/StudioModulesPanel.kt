@@ -42,7 +42,7 @@ import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.10"
+private const val JITPACK_VERSION = "1.0.11"
 
 /**
  * Fallback module list shown inside Device Studio when no plugin tab is active.

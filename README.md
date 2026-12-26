@@ -67,11 +67,11 @@ pluginManagement {
 ```kotlin
 // app/build.gradle.kts
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.10"
+    id("com.apptrace.compose-tracker") version "1.0.11"
 }
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:1.0.10")
+    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:1.0.11")
     // No releaseImplementation needed!
 }
 ```
@@ -83,7 +83,7 @@ dependencies {
 If you want to call `AppTrace.logEvent(...)`, `AppTrace.addMockRule(...)`, `AppTrace.Overlay { ... }`, etc. inside `src/main/` without `src/debug/` source sets:
 
 ```kotlin
-val appTraceVersion = "1.0.10"
+val appTraceVersion = "1.0.11"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -97,7 +97,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.10"
+apptrace = "1.0.11"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -183,7 +183,7 @@ BackgroundJobsRegistry.record(
 
 Apply the `com.apptrace.compose-tracker` Gradle plugin once in your app module to enable **zero lines of Kotlin** in debug builds for:
 - **Automatic OkHttp HTTP capture** — instruments `okhttp3.OkHttpClient$Builder.build()` so every client in the app (including Retrofit, Coil, Apollo, and third-party SDKs) attaches `AppTrace.okhttpInterceptor()` automatically, with duplicate protection if you also add it manually.
-- **Automatic Firebase Analytics event capture** — instruments `FirebaseAnalytics.logEvent(String, Bundle)` so events automatically appear in the **Events** tab.
+- **Automatic Analytics event capture** — zero-code instrumentation for **Firebase Analytics**, **Mixpanel**, **Amplitude** (Legacy & Kotlin SDKs), **Segment** (Java & Kotlin SDKs), **AppsFlyer**, **CleverTap**, **Braze**, and **MoEngage** (JSON payloads open in the collapsible JSON tree viewer; Bundle/`key=value` payloads render as Properties).
 - **Automatic Compose & Screen tracking** — instruments `@Composable` functions and automatically records `SCR` transitions in the unified **Screens** tab.
 
 1. In `settings.gradle.kts`:
@@ -210,7 +210,7 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.10"
+    id("com.apptrace.compose-tracker") version "1.0.11"
 }
 ```
 
