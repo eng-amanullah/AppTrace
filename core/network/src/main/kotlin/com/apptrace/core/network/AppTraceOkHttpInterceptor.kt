@@ -33,6 +33,7 @@ class AppTraceOkHttpInterceptor(
     private val configProvider: () -> AppTraceConfig,
     private val isPausedProvider: () -> Boolean,
     private val simulationModeProvider: () -> NetworkSimulationMode = { NetworkSimulationMode.NONE },
+    private val redactHeadersProvider: () -> Boolean = { true },
 ) : Interceptor {
 
     @Throws(IOException::class)
@@ -40,11 +41,14 @@ class AppTraceOkHttpInterceptor(
         val request = chain.request()
         val config = configProvider()
         val shouldCapture = config.enabled && !isPausedProvider()
+        val shouldRedactHeaders = redactHeadersProvider()
+        fun captureHeaders(headers: Map<String, String>): Map<String, String> =
+            if (shouldRedactHeaders) config.sanitizeHeaders(headers = headers) else headers
 
         val requestTime = System.currentTimeMillis()
         val method = request.method
         val url = request.url.toString()
-        val reqHeaders = config.sanitizeHeaders(request.headers.toSingleMap())
+        val reqHeaders = captureHeaders(request.headers.toSingleMap())
         val reqBodyStr = readRequestBody(request.body, config)
         val reqSize = request.body?.contentLength()?.coerceAtLeast(minimumValue = 0L)
             ?: reqBodyStr?.toByteArray(charset = StandardCharsets.UTF_8)?.size?.toLong()
@@ -85,7 +89,7 @@ class AppTraceOkHttpInterceptor(
                         statusCode = matchedRule.statusCode,
                         statusMessage = "MOCKED",
                         requestHeaders = reqHeaders,
-                        responseHeaders = config.sanitizeHeaders(headers = mockHeaders.toSingleMap()),
+                        responseHeaders = captureHeaders(mockHeaders.toSingleMap()),
                         requestBody = reqBodyStr,
                         responseBody = config.sanitizeBody(body = matchedRule.responseBody),
                         requestSizeBytes = reqSize,
@@ -213,7 +217,7 @@ class AppTraceOkHttpInterceptor(
                     statusCode = response.code,
                     statusMessage = response.message,
                     requestHeaders = reqHeaders,
-                    responseHeaders = config.sanitizeHeaders(headers = response.headers.toSingleMap()),
+                    responseHeaders = captureHeaders(response.headers.toSingleMap()),
                     requestBody = reqBodyStr,
                     responseBody = config.sanitizeBody(body = resBodyRaw),
                     requestSizeBytes = reqSize,

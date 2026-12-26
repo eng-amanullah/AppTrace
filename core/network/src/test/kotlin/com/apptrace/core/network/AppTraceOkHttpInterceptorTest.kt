@@ -83,6 +83,43 @@ class AppTraceOkHttpInterceptorTest {
     }
 
     @Test
+    fun capturesUnmaskedHeadersWhenRedactionDisabled() {
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setHeader(name = "Set-Cookie", value = "session=abc123")
+                .setBody("""{"ok":true}"""),
+        )
+        server.start()
+        try {
+            val logs = FakeLogs()
+            val client = OkHttpClient.Builder()
+                .addInterceptor(
+                    AppTraceOkHttpInterceptor(
+                        logRepository = logs,
+                        mockRuleRepository = FakeMocks(),
+                        configProvider = { AppTraceConfig() },
+                        isPausedProvider = { false },
+                        redactHeadersProvider = { false },
+                    ),
+                )
+                .build()
+
+            client.newCall(
+                Request.Builder().url(server.url(path = "/ping"))
+                    .addHeader(name = "Authorization", value = "Bearer secret").build(),
+            ).execute().use { assertEquals(200, it.code) }
+
+            val captured = logs.state.value.first()
+            assertEquals("Bearer secret", captured.requestHeaders["Authorization"])
+            assertEquals("session=abc123", captured.responseHeaders["Set-Cookie"])
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
     fun servesActiveMockRuleWithoutNetworkCall() {
         val logs = FakeLogs()
         val mocks = FakeMocks()

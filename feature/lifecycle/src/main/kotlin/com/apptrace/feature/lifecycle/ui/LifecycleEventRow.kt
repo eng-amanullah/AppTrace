@@ -22,7 +22,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.feature.inspector.devtools.LifecycleEventEntry
+import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
 
 @Composable
 internal fun LifecycleEventRow(

@@ -55,15 +55,13 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.composable.StudioBottomNavItem
 import com.apptrace.feature.inspector.composable.StudioModulesPanel
-import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
 import com.apptrace.feature.inspector.devtools.DeviceStudioModuleSpec
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
-import com.apptrace.feature.inspector.devtools.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.5"
+private const val JITPACK_VERSION = "1.0.6"
 
 /**
  * Developer toolkit ("AppTrace Device Studio") launched from Settings.

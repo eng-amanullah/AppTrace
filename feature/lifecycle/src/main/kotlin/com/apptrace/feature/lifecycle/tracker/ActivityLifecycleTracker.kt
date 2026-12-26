@@ -1,4 +1,4 @@
-package com.apptrace.feature.inspector.devtools
+package com.apptrace.feature.lifecycle.tracker
 
 import android.app.Activity
 import android.app.Application

@@ -70,6 +70,7 @@ data class AppTraceSettings(
     val persistentNotificationEnabled: Boolean = true,
     val vibrateOnAlert: Boolean = true,
     val confirmBeforeClear: Boolean = true,
+    val redactSensitiveHeaders: Boolean = true,
     val bubbleDockPosition: BubbleDockPosition = BubbleDockPosition.BOTTOM_RIGHT,
     val networkSimulationMode: NetworkSimulationMode = NetworkSimulationMode.NONE,
 )

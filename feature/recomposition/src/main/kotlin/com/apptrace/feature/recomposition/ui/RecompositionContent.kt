@@ -50,9 +50,9 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.feature.inspector.devtools.RecompositionEntry
-import com.apptrace.feature.inspector.devtools.RecompositionStability
-import com.apptrace.feature.inspector.devtools.RecompositionTracker
+import com.apptrace.feature.recomposition.tracker.RecompositionEntry
+import com.apptrace.feature.recomposition.tracker.RecompositionStability
+import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import kotlinx.coroutines.launch
 import java.util.Locale

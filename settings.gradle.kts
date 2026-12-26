@@ -25,6 +25,7 @@ rootProject.name = "apptrace-android"
 include(
     ":core:common",
     ":core:network",
+    ":core:service",
     ":core:ui",
     ":domain",
     ":data",

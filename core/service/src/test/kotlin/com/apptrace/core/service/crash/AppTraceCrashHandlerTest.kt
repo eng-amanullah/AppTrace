@@ -1,6 +1,5 @@
-package com.apptrace.data
+package com.apptrace.core.service.crash
 
-import com.apptrace.data.platform.AppTraceCrashHandler
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test

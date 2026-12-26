@@ -26,11 +26,11 @@ import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.common.utils.DomainUtils
 import com.apptrace.core.common.utils.UrlUtils
-import com.apptrace.data.notification.AppTraceNotificationService
-import com.apptrace.data.platform.AndroidAlertFeedbackService
-import com.apptrace.data.platform.AndroidLocalDbScanner
-import com.apptrace.data.platform.AppTraceAnrWatchdog
-import com.apptrace.data.platform.AppTraceCrashHandler
+import com.apptrace.core.service.alert.AndroidAlertFeedbackService
+import com.apptrace.core.service.crash.AppTraceCrashHandler
+import com.apptrace.core.service.notification.AppTraceNotificationService
+import com.apptrace.core.service.watchdog.AppTraceAnrWatchdog
+import com.apptrace.data.scanner.AndroidLocalDbScanner
 import com.apptrace.data.repository.InMemoryLocalDbRepository
 import com.apptrace.data.repository.InMemoryMockRuleRepository
 import com.apptrace.data.repository.InMemoryNetworkLogRepository
@@ -42,6 +42,9 @@ import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
 import com.apptrace.domain.repository.AlertFeedbackService
+import com.apptrace.domain.repository.AnrWatchdog
+import com.apptrace.domain.repository.CrashHandler
+import com.apptrace.domain.repository.LocalDbScanner
 import com.apptrace.domain.repository.LocalDbRepository
 import com.apptrace.domain.repository.MockRuleRepository
 import com.apptrace.domain.repository.NetworkLogRepository
@@ -57,9 +60,9 @@ import com.apptrace.feature.detail.network.ui.NetworkDetailScreen
 import com.apptrace.feature.feed.ui.FeedTab
 import com.apptrace.feature.inspector.AppTraceBubbleActivity
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
-import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
+import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
 import com.apptrace.feature.tools.devtools.BugSnapshotBuilder
-import com.apptrace.feature.inspector.devtools.RecompositionTracker
+import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.ui.DeviceStudioScreen
@@ -143,9 +146,9 @@ object AppTrace {
     var config: AppTraceConfig = AppTraceConfig()
         private set
 
-    private var anrWatchdog: AppTraceAnrWatchdog? = null
-    private var crashHandler: AppTraceCrashHandler? = null
-    private var dbScanner: AndroidLocalDbScanner? = null
+    private var anrWatchdog: AnrWatchdog? = null
+    private var crashHandler: CrashHandler? = null
+    private var dbScanner: LocalDbScanner? = null
     private var application: Application? = null
     private var permissionLifecycleCallbacks: Application.ActivityLifecycleCallbacks? = null
     private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -505,6 +508,7 @@ object AppTrace {
         configProvider = { config },
         isPausedProvider = { container.paused.get() },
         simulationModeProvider = { container.settingsRepository.settings.value.networkSimulationMode },
+        redactHeadersProvider = { container.settingsRepository.settings.value.redactSensitiveHeaders },
     )
 
     fun logEvent(

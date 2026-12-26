@@ -499,25 +499,23 @@ fun SettingsContent(
                     }
                 }
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Text(
-                        text = "Redacted Headers",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.onSurface,
-                    )
-                    Text(
-                        text = formatRedactedHeaders(),
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = palette.onSurfaceVariant,
-                    )
-                }
+                SettingsSwitchRow(
+                    title = "Redact Sensitive Headers",
+                    subtitle = if (settings.redactSensitiveHeaders) {
+                        "Masking ${formatRedactedHeaders()}"
+                    } else {
+                        "Showing raw values (${formatRedactedHeaders()})"
+                    },
+                    checked = settings.redactSensitiveHeaders,
+                    palette = palette,
+                    onCheckedChange = { enabled ->
+                        onIntent(
+                            InspectorIntent.UpdateSettings(
+                                transform = { cur -> cur.copy(redactSensitiveHeaders = enabled) },
+                            ),
+                        )
+                    },
+                )
 
                 SettingsSwitchRow(
                     title = stringResource(id = R.string.apptrace_settings_vibration),

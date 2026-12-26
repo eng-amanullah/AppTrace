@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
-import com.apptrace.feature.inspector.devtools.RecompositionTracker
+import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.recomposition.ui.RecompositionScreen
 

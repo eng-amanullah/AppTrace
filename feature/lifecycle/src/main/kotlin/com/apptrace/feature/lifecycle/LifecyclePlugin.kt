@@ -5,7 +5,7 @@ import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.apptrace.core.ui.theme.AppTracePalette
-import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
+import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.lifecycle.ui.LifecycleEventsScreen

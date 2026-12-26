@@ -1,4 +1,4 @@
-package com.apptrace.feature.inspector.devtools
+package com.apptrace.feature.recomposition.tracker
 
 import org.junit.After
 import org.junit.Assert.assertEquals

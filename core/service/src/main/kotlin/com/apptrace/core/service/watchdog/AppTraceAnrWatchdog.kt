@@ -1,7 +1,8 @@
-package com.apptrace.data.platform
+package com.apptrace.core.service.watchdog
 
 import android.os.Handler
 import android.os.Looper
+import com.apptrace.domain.repository.AnrWatchdog
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -12,13 +13,13 @@ import java.util.concurrent.atomic.AtomicLong
 class AppTraceAnrWatchdog(
     private val thresholdMsProvider: () -> Long,
     private val onAnr: (blockedMs: Long, mainThreadStackTrace: String) -> Unit,
-) {
+) : AnrWatchdog {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val running = AtomicBoolean(false)
     private val tick = AtomicLong(0L)
     private var worker: Thread? = null
 
-    fun start() {
+    override fun start() {
         if (!running.compareAndSet(false, true)) return
         worker = Thread {
             var lastReportedTick = -1L
@@ -45,7 +46,7 @@ class AppTraceAnrWatchdog(
         }
     }
 
-    fun stop() {
+    override fun stop() {
         running.set(false)
         worker?.interrupt()
         worker = null

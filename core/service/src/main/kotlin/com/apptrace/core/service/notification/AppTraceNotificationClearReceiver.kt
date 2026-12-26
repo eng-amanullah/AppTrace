@@ -1,4 +1,4 @@
-package com.apptrace.data.notification
+package com.apptrace.core.service.notification
 
 import android.content.BroadcastReceiver
 import android.content.Context

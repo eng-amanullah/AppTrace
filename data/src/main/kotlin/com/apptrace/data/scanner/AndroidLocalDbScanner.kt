@@ -1,4 +1,4 @@
-package com.apptrace.data.platform
+package com.apptrace.data.scanner
 
 import android.content.Context
 import android.database.Cursor
@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
+import com.apptrace.domain.repository.LocalDbScanner
 import java.io.File
 
 /**
@@ -18,10 +19,10 @@ class AndroidLocalDbScanner(
     context: Context,
     private val maxRowsPerTable: Int = DEFAULT_MAX_ROWS_PER_TABLE,
     private val excludedPrefNames: Set<String> = DEFAULT_EXCLUDED_PREFS,
-) {
+) : LocalDbScanner {
     private val appContext = context.applicationContext
 
-    fun scanAll(): List<DbTable> {
+    override fun scanAll(): List<DbTable> {
         val now = System.currentTimeMillis()
         val sqliteTables = scanSqliteDatabases(now)
         val prefTables = scanSharedPreferences(now)

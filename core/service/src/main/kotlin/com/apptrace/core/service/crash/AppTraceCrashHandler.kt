@@ -1,5 +1,6 @@
-package com.apptrace.data.platform
+package com.apptrace.core.service.crash
 
+import com.apptrace.domain.repository.CrashHandler
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -8,11 +9,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class AppTraceCrashHandler(
     private val onCrash: (Throwable) -> Unit,
-) : Thread.UncaughtExceptionHandler {
+) : Thread.UncaughtExceptionHandler, CrashHandler {
     private var previousHandler: Thread.UncaughtExceptionHandler? = null
     private val installed = AtomicBoolean(false)
 
-    fun install() {
+    override fun install() {
         if (!installed.compareAndSet(false, true)) return
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler(this)
@@ -23,7 +24,7 @@ class AppTraceCrashHandler(
         previousHandler?.uncaughtException(thread, throwable)
     }
 
-    fun uninstall() {
+    override fun uninstall() {
         if (!installed.compareAndSet(true, false)) return
         val current = Thread.getDefaultUncaughtExceptionHandler()
         if (current === this) {

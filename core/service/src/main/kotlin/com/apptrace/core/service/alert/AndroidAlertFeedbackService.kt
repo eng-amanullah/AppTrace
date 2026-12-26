@@ -1,4 +1,4 @@
-package com.apptrace.data.platform
+package com.apptrace.core.service.alert
 
 import android.annotation.SuppressLint
 import android.content.Context

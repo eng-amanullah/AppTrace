@@ -32,6 +32,7 @@ android {
 dependencies {
     api(project(":core:common"))
     api(project(":core:network"))
+    api(project(":core:service"))
     api(project(":core:ui"))
     api(project(":domain"))
     api(project(":data"))

@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-internal fun parsePostmanHeaders(raw: String): Map<String, String> = buildMap {
+internal fun parseCurlHeaders(raw: String): Map<String, String> = buildMap {
     raw.lineSequence().forEach { line ->
         val sep = line.indexOf(char = ':')
         if (sep > 0) {
@@ -50,14 +50,14 @@ internal fun parsePostmanHeaders(raw: String): Map<String, String> = buildMap {
     }
 }
 
-internal fun isValidPostmanUrl(raw: String): Boolean = raw.isHttpUrl()
+internal fun isValidCurlUrl(raw: String): Boolean = raw.isHttpUrl()
 
 /**
  * Dedicated **cURL** runner bottom tab: paste any `curl ...` command, preview the
  * parsed method/URL/headers, and send it directly into the Activity feed.
  */
 @Composable
-fun PostmanScreen(
+fun CurlScreen(
     palette: AppTracePalette,
 ) {
     val scope = rememberCoroutineScope()
@@ -165,18 +165,18 @@ fun PostmanScreen(
     }
 }
 
-@Preview(name = "PostmanScreen — Light", showBackground = true, widthDp = 390, heightDp = 640)
+@Preview(name = "CurlScreen — Light", showBackground = true, widthDp = 390, heightDp = 640)
 @Composable
-private fun PostmanScreenLightPreview() {
+private fun CurlScreenLightPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
-        PostmanScreen(palette = LocalAppTracePalette.current)
+        CurlScreen(palette = LocalAppTracePalette.current)
     }
 }
 
-@Preview(name = "PostmanScreen — Dark", showBackground = true, widthDp = 390, heightDp = 640)
+@Preview(name = "CurlScreen — Dark", showBackground = true, widthDp = 390, heightDp = 640)
 @Composable
-private fun PostmanScreenDarkPreview() {
+private fun CurlScreenDarkPreview() {
     AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
-        PostmanScreen(palette = LocalAppTracePalette.current)
+        CurlScreen(palette = LocalAppTracePalette.current)
     }
 }

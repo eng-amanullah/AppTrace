@@ -55,6 +55,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             persistentNotificationEnabled = prefs.getBoolean(KEY_NOTIFICATION_ENABLED, true),
             vibrateOnAlert = prefs.getBoolean(KEY_VIBRATE_ON_ALERT, true),
             confirmBeforeClear = prefs.getBoolean(KEY_CONFIRM_BEFORE_CLEAR, true),
+            redactSensitiveHeaders = prefs.getBoolean(KEY_REDACT_SENSITIVE_HEADERS, true),
             bubbleDockPosition = BubbleDockPosition.entries.firstOrNull { it.name == dockName }
                 ?: BubbleDockPosition.BOTTOM_RIGHT,
         )
@@ -76,6 +77,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 .putBoolean(KEY_NOTIFICATION_ENABLED, s.persistentNotificationEnabled)
                 .putBoolean(KEY_VIBRATE_ON_ALERT, s.vibrateOnAlert)
                 .putBoolean(KEY_CONFIRM_BEFORE_CLEAR, s.confirmBeforeClear)
+                .putBoolean(KEY_REDACT_SENSITIVE_HEADERS, s.redactSensitiveHeaders)
                 .putString(KEY_DOCK, s.bubbleDockPosition.name)
         }
     }
@@ -96,6 +98,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_NOTIFICATION_ENABLED = "persistent_notification_enabled"
         private const val KEY_VIBRATE_ON_ALERT = "vibrate_on_alert"
         private const val KEY_CONFIRM_BEFORE_CLEAR = "confirm_before_clear"
+        private const val KEY_REDACT_SENSITIVE_HEADERS = "redact_sensitive_headers"
         private const val KEY_DOCK = "bubble_dock_position"
     }
 }

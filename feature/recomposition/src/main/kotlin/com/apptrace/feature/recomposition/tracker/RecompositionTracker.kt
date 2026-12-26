@@ -1,4 +1,4 @@
-package com.apptrace.feature.inspector.devtools
+package com.apptrace.feature.recomposition.tracker
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

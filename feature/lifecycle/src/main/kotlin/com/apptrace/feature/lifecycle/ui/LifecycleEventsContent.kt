@@ -50,8 +50,8 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
-import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
-import com.apptrace.feature.inspector.devtools.LifecycleEventEntry
+import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
+import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat

@@ -1,4 +1,4 @@
-package com.apptrace.data.notification
+package com.apptrace.core.service.notification
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -32,8 +32,8 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.toColorInt
+import com.apptrace.core.service.R as ServiceR
 import com.apptrace.core.ui.R
-import com.apptrace.data.R as DataR
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -293,7 +293,7 @@ class AppTraceNotificationService(
         lines.forEach { inbox.addLine(it) }
 
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(DataR.drawable.ic_apptrace_notification)
+            .setSmallIcon(ServiceR.drawable.ic_apptrace_notification)
             .setContentTitle(title)
             .setContentText(lines.firstOrNull() ?: appContext.getString(R.string.apptrace_notification_tap_open))
             .setSubText(totalCaptured.toString())
@@ -455,7 +455,7 @@ class AppTraceNotificationService(
         )
 
         val notification = NotificationCompat.Builder(appContext, BUBBLE_CHANNEL_ID)
-            .setSmallIcon(DataR.drawable.ic_apptrace_notification)
+            .setSmallIcon(ServiceR.drawable.ic_apptrace_notification)
             .setContentTitle(appContext.getString(R.string.apptrace_notification_short_label))
             .setContentText(summary)
             .setNumber(totalCount)
@@ -656,9 +656,9 @@ class AppTraceNotificationService(
                 val isIssue = latestEvent.type == TraceEventType.CRASH ||
                     latestEvent.type == TraceEventType.ANR
                 val shortTitle = latestEvent.title.replace(oldValue = "\n", newValue = " ").trim().take(n = 28)
-                line1 = "● ${latestEvent.type.badgeLabel} $shortTitle"
+                line1 = "$BUBBLE_PEEK_PREFIX${latestEvent.type.badgeLabel} $shortTitle"
                 line1Color = (if (isIssue) "#BA1A1A" else "#0369A1").toColorInt()
-                line2 = "Tap to inspect"
+                line2 = formatBubblePeekSubtitle(durationMs = null)
             }
             latestLog != null -> {
                 val status = latestLog.statusCode?.toString() ?: if (latestLog.error != null) {
@@ -669,13 +669,9 @@ class AppTraceNotificationService(
                 val isError = (latestLog.statusCode ?: 0) >= 400 || latestLog.error != null
                 val path = latestLog.path.ifBlank { "/" }.replace(oldValue = "\n", newValue = " ").trim()
                 val shortPath = if (path.length > 24) "${path.take(23)}…" else path
-                line1 = "● $status ${latestLog.method} $shortPath"
+                line1 = "$BUBBLE_PEEK_PREFIX$status ${latestLog.method} $shortPath"
                 line1Color = (if (isError) "#BA1A1A" else "#004CCD").toColorInt()
-                line2 = if (latestLog.durationMs != null) {
-                    "  ${latestLog.durationMs} ms • Tap to inspect"
-                } else {
-                    "Tap to inspect"
-                }
+                line2 = formatBubblePeekSubtitle(durationMs = latestLog.durationMs)
             }
             else -> return fallbackTitle to "Tap to inspect"
         }
@@ -696,14 +692,26 @@ class AppTraceNotificationService(
         }
         val styledSubtitle = SpannableStringBuilder(line2).apply {
             setSpan(
-                ForegroundColorSpan("#424656".toColorInt()),
+                ForegroundColorSpan(Color.TRANSPARENT),
                 0,
+                BUBBLE_PEEK_PREFIX.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            setSpan(
+                TypefaceSpan("monospace"),
+                0,
+                BUBBLE_PEEK_PREFIX.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+            setSpan(
+                ForegroundColorSpan("#424656".toColorInt()),
+                BUBBLE_PEEK_PREFIX.length,
                 line2.length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
             setSpan(
                 RelativeSizeSpan(0.9f),
-                0,
+                BUBBLE_PEEK_PREFIX.length,
                 line2.length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
@@ -776,5 +784,12 @@ class AppTraceNotificationService(
         const val ACTION_BUBBLE_COLLAPSED = "com.apptrace.ACTION_BUBBLE_COLLAPSED"
         const val EXTRA_FROM_BUBBLE = "apptrace_from_bubble"
         internal const val SUMMARY_NOTIFICATION_AUTO_CANCEL = false
+        internal const val BUBBLE_PEEK_PREFIX = "● "
+
+        internal fun formatBubblePeekSubtitle(durationMs: Long?): String = if (durationMs != null) {
+            "$BUBBLE_PEEK_PREFIX$durationMs ms • Tap to inspect"
+        } else {
+            "${BUBBLE_PEEK_PREFIX}Tap to inspect"
+        }
     }
 }

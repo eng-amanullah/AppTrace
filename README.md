@@ -44,7 +44,7 @@ dependencyResolutionManagement {
 Add dependencies in your app module:
 
 ```kotlin
-val appTraceVersion = "1.0.5"
+val appTraceVersion = "1.0.6"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -58,7 +58,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.5"
+apptrace = "1.0.6"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -114,10 +114,10 @@ All Device Studio tabs are bundled in `apptrace` — no extra dependencies requi
 All Tools features work out of the box except two optional registries that stay empty until your app forwards data to them (zero extra dependencies required):
 
 ```kotlin
-import com.apptrace.feature.inspector.devtools.BackgroundJobRecord
-import com.apptrace.feature.inspector.devtools.BackgroundJobStatus
-import com.apptrace.feature.inspector.devtools.BackgroundJobsRegistry
-import com.apptrace.feature.inspector.devtools.FeatureFlagRegistry
+import com.apptrace.feature.tools.devtools.BackgroundJobRecord
+import com.apptrace.feature.tools.devtools.BackgroundJobStatus
+import com.apptrace.feature.tools.devtools.BackgroundJobsRegistry
+import com.apptrace.feature.tools.devtools.FeatureFlagRegistry
 
 // 1) Feature Flags / Remote Config Overrides
 FeatureFlagRegistry.registerBoolean("new_checkout", defaultValue = false)
@@ -164,7 +164,7 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.5"
+    id("com.apptrace.compose-tracker") version "1.0.6"
 }
 ```
 
