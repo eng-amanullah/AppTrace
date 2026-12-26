@@ -34,5 +34,3 @@ data class PreferenceValueDetailRoute(
 ) : InspectorRoute
 
 data object DeviceStudioRoute : InspectorRoute
-
-data object SecurityPermissionsRoute : InspectorRoute

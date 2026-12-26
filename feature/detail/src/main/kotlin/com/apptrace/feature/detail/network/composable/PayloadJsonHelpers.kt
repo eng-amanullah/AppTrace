@@ -103,7 +103,7 @@ internal fun parseJsonIfValid(raw: String?): JsonElement? {
     return runCatching {
         prettyJsonFormatter.decodeFromString(
             deserializer = JsonElement.serializer(),
-            string = trimmed
+            string = trimmed,
         )
     }.getOrNull()
 }

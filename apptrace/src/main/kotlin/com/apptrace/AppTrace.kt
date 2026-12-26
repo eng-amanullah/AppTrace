@@ -72,12 +72,10 @@ import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
 import com.apptrace.feature.inspector.navigation.EventDetailRoute
 import com.apptrace.feature.inspector.navigation.MockEditorRoute
 import com.apptrace.feature.inspector.navigation.NetworkDetailRoute
-import com.apptrace.feature.inspector.navigation.SecurityPermissionsRoute
 import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 import com.apptrace.feature.mock.ui.MockRuleEditorScreen
 import com.apptrace.feature.mock.ui.MocksTab
 import com.apptrace.feature.settings.ui.SettingsTab
-import com.apptrace.feature.settings.ui.SecurityPermissionsContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -155,7 +153,7 @@ object AppTrace {
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
 
-    const val NOTIFICATION_PERMISSION_REQUEST_CODE = 77102
+    const val NOTIFICATION_PERMISSION_REQUEST_CODE = 7102
     private const val LAUNCHER_SHORTCUT_ID = AppTraceNotificationService.BUBBLE_SHORTCUT_ID
     private const val LEGACY_LAUNCHER_SHORTCUT_ID = "apptrace_launcher_shortcut"
 
@@ -316,18 +314,6 @@ object AppTrace {
                     palette = palette,
                     onBack = { onIntent(InspectorIntent.PopRoute) },
                     onIntent = onIntent,
-                )
-            }
-            register(SecurityPermissionsRoute::class) { _, _, palette, onIntent ->
-                SecurityPermissionsContent(
-                    palette = palette,
-                    notificationGranted = AppTracePermissionUtils.hasNotificationPermission(appContext),
-                    overlayGranted = AppTracePermissionUtils.canDrawOverlays(appContext),
-                    onBack = { onIntent(InspectorIntent.PopRoute) },
-                    onUnlock = { onIntent(InspectorIntent.PopRoute) },
-                    onOpenOverlaySettings = {
-                        AppTracePermissionUtils.openOverlaySettings(appContext)
-                    },
                 )
             }
         }
@@ -618,7 +604,7 @@ object AppTrace {
         }
         activity.requestPermissions(
             arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-            requestCode,
+            requestCode and 0xFFFF,
         )
     }
 

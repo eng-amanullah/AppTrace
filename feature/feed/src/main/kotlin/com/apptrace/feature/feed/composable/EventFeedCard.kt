@@ -175,7 +175,7 @@ fun EventFeedCard(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 3,
+                    maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
                 )
 
@@ -213,6 +213,8 @@ fun EventFeedCard(
                         text = AppTraceFormat.time(epochMillis = event.timestampMillis),
                         color = palette.onSurfaceVariant,
                         fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .then(other = if (event.blockedMs?.let { true } == true) Modifier.weight(weight = 1f) else Modifier),
                     )
@@ -222,6 +224,8 @@ fun EventFeedCard(
                             text = "$it ms",
                             color = palette.onSurfaceVariant,
                             fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .then(other = if (event.meta.isNotEmpty()) Modifier else Modifier.weight(weight = 1f)),

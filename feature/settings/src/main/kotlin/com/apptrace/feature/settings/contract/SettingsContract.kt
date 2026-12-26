@@ -9,7 +9,9 @@ data class SettingsState(
     val notifGranted: Boolean = false,
     val overlayGranted: Boolean = false,
     val notifDeniedOnce: Boolean = false,
+    val showNotificationPermissionSheet: Boolean = false,
     val showOverlayPermissionSheet: Boolean = false,
+    val pendingEnableNotification: Boolean = false,
     val pendingEnableBubble: Boolean = false,
 )
 
@@ -29,6 +31,8 @@ sealed interface SettingsEvent {
     ) : SettingsEvent
 
     data object MarkPendingEnableBubble : SettingsEvent
+    data object OpenNotificationPermissionSheet : SettingsEvent
+    data object DismissNotificationPermissionSheet : SettingsEvent
     data object OpenOverlayPermissionSheet : SettingsEvent
     data object DismissOverlayPermissionSheet : SettingsEvent
 
@@ -36,9 +40,6 @@ sealed interface SettingsEvent {
         val enable: Boolean,
         val hasNotifPermission: Boolean,
         val hasOverlayPermission: Boolean,
-        val canRequestNotifInApp: Boolean,
-        val onRequestNotifInApp: () -> Unit,
-        val onOpenNotifSettings: () -> Unit,
         val onIntent: (intent: InspectorIntent) -> Unit,
     ) : SettingsEvent
 }

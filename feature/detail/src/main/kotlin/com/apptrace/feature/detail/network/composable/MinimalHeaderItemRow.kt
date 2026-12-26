@@ -61,20 +61,21 @@ internal fun MinimalHeaderItemRow(
             verticalArrangement = Arrangement.spacedBy(space = 4.dp),
             modifier = modifier
                 .fillMaxWidth()
-                .combinedClickable(
-                    onClick = {
-                        if (canToggle) {
-                            onToggleExpanded()
-                        }
-                    },
-                    onLongClick = onLongClick,
-                )
-                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        onClick = {
+                            if (canToggle) {
+                                onToggleExpanded()
+                            }
+                        },
+                        onLongClick = onLongClick,
+                    )
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(
                     text = name,
@@ -113,6 +114,12 @@ internal fun MinimalHeaderItemRow(
                 }
             }
             Text(
+                modifier = Modifier
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 8.dp
+                    ),
                 text = value,
                 fontSize = 12.sp,
                 fontFamily = FontFamily.Monospace,

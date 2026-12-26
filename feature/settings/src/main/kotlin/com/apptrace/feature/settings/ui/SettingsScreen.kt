@@ -2,15 +2,18 @@ package com.apptrace.feature.settings.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ContextWrapper
 import android.os.Build
 import com.apptrace.core.ui.common.AppTraceMessageBus
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -22,6 +25,13 @@ import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorState
 import com.apptrace.feature.settings.contract.SettingsEvent
+
+private const val SETTINGS_NOTIFICATION_REQUEST_CODE = 7102
+
+private fun findActivity(context: android.content.Context): Activity? =
+    generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+        .filterIsInstance<Activity>()
+        .firstOrNull()
 
 /**
  * Stateful Route for the Settings tab.
@@ -48,24 +58,52 @@ fun SettingsTab(
         )
     }
 
-    val notifLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        viewModel.onEvent(
-            event = SettingsEvent.NotificationPermissionResult(
-                granted = granted,
-                systemEnabled = AppTracePermissionUtils.hasNotificationPermission(context = context),
-            ),
-        )
+    var lastNotifRequestAtMs by remember {
+        mutableLongStateOf(value = 0L)
+    }
+
+    val requestNotifPermission: () -> Unit = {
+        val activity = findActivity(context = context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity != null) {
+            lastNotifRequestAtMs = System.currentTimeMillis()
+            runCatching {
+                activity.requestPermissions(
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                    SETTINGS_NOTIFICATION_REQUEST_CODE,
+                )
+            }.onFailure {
+                lastNotifRequestAtMs = 0L
+                AppTracePermissionUtils.openNotificationSettings(context = context)
+            }
+        } else {
+            AppTracePermissionUtils.openNotificationSettings(context = context)
+        }
     }
 
     DisposableEffect(key1 = lifecycleOwner, key2 = context) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                val notifGranted = AppTracePermissionUtils.hasNotificationPermission(context = context)
+                val overlayGranted = AppTracePermissionUtils.canDrawOverlays(context = context)
+                if (lastNotifRequestAtMs > 0L) {
+                    val elapsedMs = System.currentTimeMillis() - lastNotifRequestAtMs
+                    lastNotifRequestAtMs = 0L
+                    viewModel.onEvent(
+                        event = SettingsEvent.NotificationPermissionResult(
+                            granted = notifGranted,
+                            systemEnabled = notifGranted,
+                        ),
+                    )
+                    // If Android returned immediately without displaying a dialog, permission is
+                    // permanently denied — take the user directly to system notification settings.
+                    if (!notifGranted && elapsedMs < 500L) {
+                        AppTracePermissionUtils.openNotificationSettings(context = context)
+                    }
+                }
                 viewModel.onEvent(
                     event = SettingsEvent.SyncPermissions(
-                        notifGranted = AppTracePermissionUtils.hasNotificationPermission(context = context),
-                        overlayGranted = AppTracePermissionUtils.canDrawOverlays(context = context),
+                        notifGranted = notifGranted,
+                        overlayGranted = overlayGranted,
                         onIntent = onIntent,
                     ),
                 )
@@ -79,6 +117,12 @@ fun SettingsTab(
         settings = state.settings,
         uiState = uiState,
         palette = palette,
+        initialScrollIndex = viewModel.scrollIndex,
+        initialScrollOffset = viewModel.scrollOffset,
+        onScrollChanged = { index, offset ->
+            viewModel.scrollIndex = index
+            viewModel.scrollOffset = offset
+        },
         onEvent = viewModel::onEvent,
         onIntent = onIntent,
         onToggleBubble = { enable ->
@@ -87,9 +131,6 @@ fun SettingsTab(
                     enable = enable,
                     hasNotifPermission = AppTracePermissionUtils.hasNotificationPermission(context = context),
                     hasOverlayPermission = AppTracePermissionUtils.canDrawOverlays(context = context),
-                    canRequestNotifInApp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
-                    onRequestNotifInApp = { notifLauncher.launch(input = Manifest.permission.POST_NOTIFICATIONS) },
-                    onOpenNotifSettings = { AppTracePermissionUtils.openNotificationSettings(context = context) },
                     onIntent = onIntent,
                 ),
             )
@@ -139,17 +180,28 @@ fun SettingsTab(
             }
         },
         onNotificationAction = {
+            viewModel.onEvent(event = SettingsEvent.DismissNotificationPermissionSheet)
             when {
-                uiState.notifGranted -> AppTracePermissionUtils.openNotificationSettings(context = context)
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !uiState.notifDeniedOnce ->
-                    notifLauncher.launch(input = Manifest.permission.POST_NOTIFICATIONS)
+                    requestNotifPermission()
                 else -> AppTracePermissionUtils.openNotificationSettings(context = context)
             }
         },
         onOpenOverlaySettings = {
             viewModel.onEvent(event = SettingsEvent.MarkPendingEnableBubble)
             viewModel.onEvent(event = SettingsEvent.DismissOverlayPermissionSheet)
-            AppTracePermissionUtils.openOverlaySettings(context = context)
+            val hasOverlay = AppTracePermissionUtils.canDrawOverlays(context = context)
+            val hasNotif = AppTracePermissionUtils.hasNotificationPermission(context = context)
+            when {
+                !hasOverlay -> AppTracePermissionUtils.openOverlaySettings(context = context)
+                !hasNotif -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !uiState.notifDeniedOnce) {
+                        requestNotifPermission()
+                    } else {
+                        AppTracePermissionUtils.openNotificationSettings(context = context)
+                    }
+                }
+            }
         },
     )
 }

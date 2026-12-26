@@ -22,4 +22,16 @@ class AppTraceNotificationServiceTest {
             AppTraceNotificationService.formatBubblePeekSubtitle(durationMs = null),
         )
     }
+
+    @Test
+    fun bubblePeekColors_usesHighContrastPaletteInDarkMode() {
+        val light = AppTraceNotificationService.bubblePeekColors(isDarkMode = false)
+        val dark = AppTraceNotificationService.bubblePeekColors(isDarkMode = true)
+        assertEquals("#004CCD", light.primaryHex)
+        assertEquals("#424656", light.subtitleHex)
+        assertEquals("#93C5FD", dark.primaryHex)
+        assertEquals("#FCA5A5", dark.issueHex)
+        assertEquals("#7DD3FC", dark.infoHex)
+        assertEquals("#CBD5E1", dark.subtitleHex)
+    }
 }

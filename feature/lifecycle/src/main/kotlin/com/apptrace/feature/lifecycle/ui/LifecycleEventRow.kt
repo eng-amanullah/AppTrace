@@ -1,7 +1,8 @@
 package com.apptrace.feature.lifecycle.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,11 +25,13 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun LifecycleEventRow(
     entry: LifecycleEventEntry,
     formattedTime: String,
     palette: AppTracePalette,
+    onClick: () -> Unit = {},
     onCopy: () -> Unit,
 ) {
     val badgeColor = when (entry.event) {
@@ -43,15 +46,19 @@ internal fun LifecycleEventRow(
         horizontalArrangement = Arrangement.spacedBy(space = 10.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onCopy)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onCopy,
+            )
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(
-            text = entry.event.take(n = 3),
+            text = entry.event,
             fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
+            fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             color = badgeColor,
+            maxLines = 1,
             modifier = Modifier
                 .background(
                     color = badgeColor.copy(alpha = 0.12f),
@@ -68,12 +75,31 @@ internal fun LifecycleEventRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                val kindLabel = when (entry.kind) {
+                    LifecycleEventEntry.KIND_FRAGMENT -> "FRG"
+                    LifecycleEventEntry.KIND_SCREEN -> "SCR"
+                    else -> "ACT"
+                }
+                Text(
+                    text = kindLabel,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = palette.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(end = 6.dp)
+                        .background(
+                            color = palette.outlineVariant.copy(alpha = 0.35f),
+                            shape = CircleShape,
+                        )
+                        .padding(horizontal = 6.dp, vertical = 1.dp),
+                )
                 Text(
                     text = entry.activityName,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(weight = 1f)
@@ -96,7 +122,7 @@ internal fun LifecycleEventRow(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     color = palette.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(weight = 1f)

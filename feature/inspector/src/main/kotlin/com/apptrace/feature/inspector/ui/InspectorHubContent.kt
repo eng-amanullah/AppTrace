@@ -49,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -101,16 +103,30 @@ fun InspectorHubContent(
     val clampedTab = state.activeHubTab.coerceIn(minimumValue = 0, maximumValue = tabCount - 1)
     val hubPagerState = rememberPagerState(initialPage = clampedTab, pageCount = { tabCount })
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val headerIconTint = if (palette.isDark) palette.onSurfaceVariant else palette.onPrimary
     var showFeedSearch by remember { mutableStateOf(value = false) }
     LaunchedEffect(key1 = showFeedSearch) {
-        if (!showFeedSearch && state.feedSearch.isNotEmpty()) {
-            onIntent(InspectorIntent.UpdateFeedSearch(query = ""))
+        if (!showFeedSearch) {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+            if (state.feedSearch.isNotEmpty()) {
+                onIntent(InspectorIntent.UpdateFeedSearch(query = ""))
+            }
         }
     }
     LaunchedEffect(key1 = clampedTab) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
         if (clampedTab != 0 && showFeedSearch) {
             showFeedSearch = false
+        }
+    }
+    LaunchedEffect(key1 = hubPagerState.isScrollInProgress) {
+        if (hubPagerState.isScrollInProgress) {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
         }
     }
 
@@ -240,7 +256,7 @@ fun InspectorHubContent(
 
                 else -> {
                     Text(
-                        text = "v1.0.6",
+                        text = "v1.0.7",
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,

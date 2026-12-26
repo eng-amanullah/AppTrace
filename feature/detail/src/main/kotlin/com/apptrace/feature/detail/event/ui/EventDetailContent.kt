@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,15 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -44,14 +40,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
@@ -75,63 +68,6 @@ import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-private val systemFramePrefixes = listOf(
-    "at android.",
-    "at androidx.",
-    "at java.",
-    "at javax.",
-    "at dalvik.",
-    "at kotlin.",
-    "at kotlinx.",
-    "at com.android.",
-    "at sun.",
-)
-
-private fun isAppFrame(line: String): Boolean {
-    val trimmed = line.trim()
-    if (!trimmed.startsWith(prefix = "at ")) return false
-    return systemFramePrefixes.none { prefix -> trimmed.startsWith(prefix = prefix) }
-}
-
-private data class ThreadSnapshot(
-    val name: String,
-    val id: Long,
-    val priority: Int,
-    val stateLabel: String,
-    val topFrame: String,
-    val frames: List<String>,
-)
-
-private fun captureThreadsSnapshot(): List<ThreadSnapshot> = runCatching {
-    Thread.getAllStackTraces().entries
-        .map { (thread, stack) ->
-            val stateLabel = when (thread.state) {
-                Thread.State.BLOCKED -> "BLOCKED"
-                Thread.State.RUNNABLE -> "RUNNABLE"
-                Thread.State.WAITING, Thread.State.TIMED_WAITING -> "WAITING"
-                Thread.State.NEW -> "NEW"
-                Thread.State.TERMINATED -> "TERMINATED"
-            }
-            val frames = stack.take(n = 8).map { el -> "at $el" }
-            ThreadSnapshot(
-                name = thread.name,
-                id = thread.id,
-                priority = thread.priority,
-                stateLabel = stateLabel,
-                topFrame = stack.firstOrNull()?.let { "${it.className.substringAfterLast('.')}.${it.methodName} (${it.fileName ?: "Unknown"}:${it.lineNumber})" }.orEmpty(),
-                frames = frames,
-            )
-        }
-        .sortedWith(
-            compareBy<ThreadSnapshot>(
-                { it.name != "main" },
-                { it.stateLabel != "BLOCKED" },
-                { it.stateLabel != "RUNNABLE" },
-                { it.name.lowercase(locale = Locale.US) },
-            ),
-        )
-}.getOrDefault(defaultValue = emptyList())
 
 /**
  * Pure stateless UI for the ANR, Crash, and Event Detail screen matching
@@ -198,6 +134,7 @@ fun EventDetailContent(
                 .filter { line -> line.startsWith(prefix = "at ") }
                 .take(n = 2)
                 .joinToString(separator = "\n")
+
             !event.details.isNullOrBlank() -> event.details.orEmpty()
             else -> ""
         }
@@ -278,96 +215,96 @@ fun EventDetailContent(
                             verticalArrangement = Arrangement.spacedBy(space = 16.dp),
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                    item(key = "event_summary_grid") {
-                        Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
-                            SummaryGridRow(
-                                label = "Type",
-                                value = typeLabel,
-                                palette = palette,
-                                valueColor = typeColor,
-                                valueBold = true,
-                            )
-                            SummaryGridRow(
-                                label = "Reason",
-                                value = event.title,
-                                palette = palette,
-                            )
-                            if (event.subtitle.isNotBlank()) {
-                                SummaryGridRow(
-                                    label = "Screen",
-                                    value = event.subtitle,
-                                    palette = palette,
-                                    useMonospace = true,
-                                )
+                            item(key = "event_summary_grid") {
+                                Column(verticalArrangement = Arrangement.spacedBy(space = 8.dp)) {
+                                    SummaryGridRow(
+                                        label = "Type",
+                                        value = typeLabel,
+                                        palette = palette,
+                                        valueColor = typeColor,
+                                        valueBold = true,
+                                    )
+                                    SummaryGridRow(
+                                        label = "Reason",
+                                        value = event.title,
+                                        palette = palette,
+                                    )
+                                    if (event.subtitle.isNotBlank()) {
+                                        SummaryGridRow(
+                                            label = "Screen",
+                                            value = event.subtitle,
+                                            palette = palette,
+                                            useMonospace = true,
+                                        )
+                                    }
+                                    if (event.meta.isNotBlank()) {
+                                        SummaryGridRow(
+                                            label = "Thread",
+                                            value = event.meta,
+                                            palette = palette,
+                                        )
+                                    }
+                                    event.blockedMs?.let { blockedMs ->
+                                        val formatted = NumberFormat.getIntegerInstance(Locale.US)
+                                            .format(blockedMs)
+                                        SummaryGridRow(
+                                            label = "Blocked For",
+                                            value = "$formatted ms",
+                                            palette = palette,
+                                            topPadding = 8.dp,
+                                        )
+                                    }
+                                    SummaryGridRow(
+                                        label = "Timestamp",
+                                        value = formattedTimestamp,
+                                        palette = palette,
+                                        topPadding = if (event.blockedMs == null) 8.dp else 0.dp,
+                                    )
+                                    SummaryGridRow(
+                                        label = "Memory",
+                                        value = heapSummary,
+                                        palette = palette,
+                                        topPadding = 8.dp,
+                                    )
+                                }
                             }
-                            if (event.meta.isNotBlank()) {
-                                SummaryGridRow(
-                                    label = "Thread",
-                                    value = event.meta,
-                                    palette = palette,
-                                )
-                            }
-                            event.blockedMs?.let { blockedMs ->
-                                val formatted = NumberFormat.getIntegerInstance(Locale.US)
-                                    .format(blockedMs)
-                                SummaryGridRow(
-                                    label = "Blocked For",
-                                    value = "$formatted ms",
-                                    palette = palette,
-                                    topPadding = 8.dp,
-                                )
-                            }
-                            SummaryGridRow(
-                                label = "Timestamp",
-                                value = formattedTimestamp,
-                                palette = palette,
-                                topPadding = if (event.blockedMs == null) 8.dp else 0.dp,
-                            )
-                            SummaryGridRow(
-                                label = "Memory",
-                                value = heapSummary,
-                                palette = palette,
-                                topPadding = 8.dp,
-                            )
-                        }
-                    }
 
-                    if (topFrames.isNotEmpty()) {
-                        item(key = "event_top_frame") {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(space = 6.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                HorizontalDivider(
-                                    thickness = 1.dp,
-                                    color = palette.outlineVariant,
-                                )
-                                Text(
-                                    text = if (event.type == TraceEventType.EVENT) {
-                                        "Details"
-                                    } else {
-                                        "Top Blocking Frame"
-                                    },
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = palette.onSurface,
-                                    modifier = Modifier.padding(top = 6.dp),
-                                )
-                                Text(
-                                    text = topFrames,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.sp,
-                                    lineHeight = 18.sp,
-                                    color = if (event.type == TraceEventType.EVENT) {
-                                        palette.onSurfaceVariant
-                                    } else {
-                                        typeColor
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
+                            if (topFrames.isNotEmpty()) {
+                                item(key = "event_top_frame") {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(space = 6.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        HorizontalDivider(
+                                            thickness = 1.dp,
+                                            color = palette.outlineVariant,
+                                        )
+                                        Text(
+                                            text = if (event.type == TraceEventType.EVENT) {
+                                                "Details"
+                                            } else {
+                                                "Top Blocking Frame"
+                                            },
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = palette.onSurface,
+                                            modifier = Modifier.padding(top = 6.dp),
+                                        )
+                                        Text(
+                                            text = topFrames,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 12.sp,
+                                            lineHeight = 18.sp,
+                                            color = if (event.type == TraceEventType.EVENT) {
+                                                palette.onSurfaceVariant
+                                            } else {
+                                                typeColor
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                }
                             }
-                        }
-                    }
                         }
                     }
                 }
@@ -383,182 +320,187 @@ fun EventDetailContent(
                             verticalArrangement = Arrangement.spacedBy(space = 12.dp),
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                        item(key = "stack_toolbar") {
-                            Column(verticalArrangement = Arrangement.spacedBy(space = 10.dp)) {
+                            item(key = "stack_toolbar") {
+                                Column(verticalArrangement = Arrangement.spacedBy(space = 10.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(space = 6.dp)) {
+                                            FilterPillButton(
+                                                label = "All Frames (${allStackLines.size})",
+                                                active = !appFramesOnly,
+                                                palette = palette,
+                                                onClick = { appFramesOnly = false },
+                                            )
+                                            FilterPillButton(
+                                                label = "App Only (${appStackLines.size})",
+                                                active = appFramesOnly,
+                                                palette = palette,
+                                                onClick = { appFramesOnly = true },
+                                            )
+                                        }
+                                        TextButton(
+                                            onClick = {
+                                                onEvent(
+                                                    EventDetailEvent.CopyStackTrace(
+                                                        stackTrace = displayedLines.joinToString(
+                                                            separator = "\n"
+                                                        ),
+                                                        onIntent = onIntent,
+                                                    ),
+                                                )
+                                            },
+                                            contentPadding = PaddingValues(
+                                                horizontal = 8.dp,
+                                                vertical = 4.dp
+                                            ),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.ContentCopy,
+                                                contentDescription = null,
+                                                tint = palette.primary,
+                                                modifier = Modifier
+                                                    .padding(end = 4.dp)
+                                                    .size(size = 16.dp),
+                                            )
+                                            Text(
+                                                text = "Copy",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = palette.primary,
+                                            )
+                                        }
+                                    }
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = palette.outlineVariant.copy(alpha = 0.6f),
+                                    )
+                                }
+                            }
+
+                            item(key = "stack_thread_header") {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(space = 6.dp)) {
-                                        FilterPillButton(
-                                            label = "All Frames (${allStackLines.size})",
-                                            active = !appFramesOnly,
-                                            palette = palette,
-                                            onClick = { appFramesOnly = false },
-                                        )
-                                        FilterPillButton(
-                                            label = "App Only (${appStackLines.size})",
-                                            active = appFramesOnly,
-                                            palette = palette,
-                                            onClick = { appFramesOnly = true },
-                                        )
-                                    }
-                                    TextButton(
-                                        onClick = {
-                                            onEvent(
-                                                EventDetailEvent.CopyStackTrace(
-                                                    stackTrace = displayedLines.joinToString(separator = "\n"),
-                                                    onIntent = onIntent,
-                                                ),
-                                            )
-                                        },
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.ContentCopy,
-                                            contentDescription = null,
-                                            tint = palette.primary,
-                                            modifier = Modifier
-                                                .padding(end = 4.dp)
-                                                .size(size = 16.dp),
-                                        )
-                                        Text(
-                                            text = "Copy",
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = palette.primary,
-                                        )
-                                    }
-                                }
-                                HorizontalDivider(
-                                    thickness = 1.dp,
-                                    color = palette.outlineVariant.copy(alpha = 0.6f),
-                                )
-                            }
-                        }
-
-                        item(key = "stack_thread_header") {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = event.meta.ifBlank { "\"main\" Runnable" },
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 12.sp,
-                                    color = palette.onSurface,
-                                )
-                                Text(
-                                    text = when (event.type) {
-                                        TraceEventType.ANR -> "BLOCKED"
-                                        TraceEventType.CRASH -> "CRASH"
-                                        TraceEventType.EVENT -> "EVENT"
-                                    },
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = typeColor,
-                                )
-                            }
-                        }
-
-                        item(key = "stack_body") {
-                            Surface(
-                                shape = RoundedCornerShape(size = 8.dp),
-                                color = palette.surfaceContainerLow,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                if (displayedLines.isEmpty()) {
-                                    CommonEmptyState(
-                                        icon = Icons.Rounded.BugReport,
-                                        title = if (appFramesOnly) {
-                                            "No app frames found"
-                                        } else {
-                                            "No stack trace available"
-                                        },
-                                        subtitle = if (appFramesOnly) {
-                                            "Switch to All Frames to inspect the full trace."
-                                        } else {
-                                            "No stack trace was captured for this event."
-                                        },
-                                        palette = palette,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(all = 16.dp),
+                                    Text(
+                                        text = event.meta.ifBlank { "\"main\" Runnable" },
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                        color = palette.onSurface,
                                     )
-                                } else {
-                                    SelectionContainer {
-                                        Column(
-                                            verticalArrangement = Arrangement.spacedBy(space = 2.dp),
+                                    Text(
+                                        text = when (event.type) {
+                                            TraceEventType.ANR -> "BLOCKED"
+                                            TraceEventType.CRASH -> "CRASH"
+                                            TraceEventType.EVENT -> "EVENT"
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = typeColor,
+                                    )
+                                }
+                            }
+
+                            item(key = "stack_body") {
+                                Surface(
+                                    shape = RoundedCornerShape(size = 8.dp),
+                                    color = palette.surfaceContainerLow,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    if (displayedLines.isEmpty()) {
+                                        CommonEmptyState(
+                                            icon = Icons.Rounded.BugReport,
+                                            title = if (appFramesOnly) {
+                                                "No app frames found"
+                                            } else {
+                                                "No stack trace available"
+                                            },
+                                            subtitle = if (appFramesOnly) {
+                                                "Switch to All Frames to inspect the full trace."
+                                            } else {
+                                                "No stack trace was captured for this event."
+                                            },
+                                            palette = palette,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(all = 12.dp),
-                                        ) {
-                                            displayedLines.forEach { line ->
-                                                val highlighted = isAppFrame(line = line)
-                                                Text(
-                                                    text = line.trim(),
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontSize = 12.sp,
-                                                    lineHeight = 18.sp,
-                                                    fontWeight = if (highlighted) {
-                                                        FontWeight.SemiBold
-                                                    } else {
-                                                        FontWeight.Normal
-                                                    },
-                                                    color = if (highlighted) {
-                                                        typeColor
-                                                    } else {
-                                                        palette.onSurfaceVariant
-                                                    },
-                                                )
+                                                .padding(all = 16.dp),
+                                        )
+                                    } else {
+                                        SelectionContainer {
+                                            Column(
+                                                verticalArrangement = Arrangement.spacedBy(space = 2.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(all = 12.dp),
+                                            ) {
+                                                displayedLines.forEach { line ->
+                                                    val highlighted = isAppFrame(line = line)
+                                                    Text(
+                                                        text = line.trim(),
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontSize = 12.sp,
+                                                        lineHeight = 18.sp,
+                                                        fontWeight = if (highlighted) {
+                                                            FontWeight.SemiBold
+                                                        } else {
+                                                            FontWeight.Normal
+                                                        },
+                                                        color = if (highlighted) {
+                                                            typeColor
+                                                        } else {
+                                                            palette.onSurfaceVariant
+                                                        },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        if (!event.details.isNullOrBlank()) {
-                            item(key = "stack_lock_info") {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(space = 6.dp),
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    HorizontalDivider(
-                                        thickness = 1.dp,
-                                        color = palette.outlineVariant.copy(alpha = 0.6f),
-                                    )
-                                    Text(
-                                        text = "WAITING ON / LOCK INFO",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = 0.6.sp,
-                                        color = palette.onSurfaceVariant,
-                                        modifier = Modifier.padding(top = 6.dp),
-                                    )
-                                    Surface(
-                                        shape = RoundedCornerShape(size = 8.dp),
-                                        color = palette.error.copy(alpha = 0.08f),
-                                        border = BorderStroke(
-                                            width = 1.dp,
-                                            color = palette.error.copy(alpha = 0.3f),
-                                        ),
+                            if (!event.details.isNullOrBlank()) {
+                                item(key = "stack_lock_info") {
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(space = 6.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
-                                        Text(
-                                            text = event.details.orEmpty(),
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 12.sp,
-                                            color = palette.error,
-                                            modifier = Modifier.padding(all = 12.dp),
+                                        HorizontalDivider(
+                                            thickness = 1.dp,
+                                            color = palette.outlineVariant.copy(alpha = 0.6f),
                                         )
+                                        Text(
+                                            text = "WAITING ON / LOCK INFO",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            letterSpacing = 0.6.sp,
+                                            color = palette.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = 6.dp),
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(size = 8.dp),
+                                            color = palette.error.copy(alpha = 0.08f),
+                                            border = BorderStroke(
+                                                width = 1.dp,
+                                                color = palette.error.copy(alpha = 0.3f),
+                                            ),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(
+                                                text = event.details.orEmpty(),
+                                                fontFamily = FontFamily.Monospace,
+                                                fontSize = 12.sp,
+                                                color = palette.error,
+                                                modifier = Modifier.padding(all = 12.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
                     }
                 }
 
@@ -581,158 +523,162 @@ fun EventDetailContent(
                             contentPadding = PaddingValues(all = 0.dp),
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                        item(key = "threads_header") {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(space = 8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                            ) {
-                                Text(
-                                    text = "${threads.size} Threads • $blockedCount Blocked • $runnableCount Runnable • $waitingCount Waiting",
-                                    fontSize = 12.sp,
-                                    color = palette.onSurfaceVariant,
-                                )
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
-                                    modifier = Modifier.horizontalScroll(state = rememberScrollState()),
-                                ) {
-                                    FilterPillButton(
-                                        label = "All (${threads.size})",
-                                        active = threadFilter == 0,
-                                        palette = palette,
-                                        onClick = { threadFilter = 0 },
-                                    )
-                                    FilterPillButton(
-                                        label = "Blocked ($blockedCount)",
-                                        active = threadFilter == 1,
-                                        palette = palette,
-                                        onClick = { threadFilter = 1 },
-                                    )
-                                    FilterPillButton(
-                                        label = "Runnable ($runnableCount)",
-                                        active = threadFilter == 2,
-                                        palette = palette,
-                                        onClick = { threadFilter = 2 },
-                                    )
-                                }
-                            }
-                            HorizontalDivider(thickness = 1.dp, color = dividerColor)
-                        }
-
-                        itemsIndexed(
-                            items = filteredThreads,
-                            key = { _, thread -> "thread_${thread.id}" },
-                        ) { _, thread ->
-                            val isExpanded = thread.id == activeExpandedThreadId
-                            val statusColor = when (thread.stateLabel) {
-                                "BLOCKED" -> palette.error
-                                "RUNNABLE" -> palette.success
-                                else -> palette.onSurfaceVariant
-                            }
-                            val titleColor = if (thread.stateLabel == "BLOCKED") {
-                                palette.error
-                            } else {
-                                palette.onSurface
-                            }
-
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(space = 8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
-                                        color = if (isExpanded) {
-                                            palette.surfaceContainerLow.copy(alpha = 0.6f)
-                                        } else {
-                                            palette.surface
-                                        },
-                                    )
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                            item(key = "threads_header") {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(space = 8.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            expandedThreadId = if (isExpanded) -1L else thread.id
-                                        }
-                                        .padding(
-                                            horizontal = 16.dp,
-                                            vertical = 12.dp
-                                        ),
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
                                 ) {
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(space = 2.dp),
-                                        modifier = Modifier
-                                            .weight(weight = 1f)
-                                            .padding(end = 12.dp),
-                                    ) {
-                                        Text(
-                                            text = "${thread.name} (tid=${thread.id}, prio=${thread.priority})",
-                                            fontSize = 14.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = titleColor,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        if (thread.topFrame.isNotEmpty()) {
-                                            Text(
-                                                text = thread.topFrame,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
-                                                color = palette.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-                                    }
                                     Text(
-                                        text = thread.stateLabel,
+                                        text = "${threads.size} Threads • $blockedCount Blocked • $runnableCount Runnable • $waitingCount Waiting",
                                         fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = statusColor,
+                                        color = palette.onSurfaceVariant,
                                     )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
+                                        modifier = Modifier.horizontalScroll(state = rememberScrollState()),
+                                    ) {
+                                        FilterPillButton(
+                                            label = "All (${threads.size})",
+                                            active = threadFilter == 0,
+                                            palette = palette,
+                                            onClick = { threadFilter = 0 },
+                                        )
+                                        FilterPillButton(
+                                            label = "Blocked ($blockedCount)",
+                                            active = threadFilter == 1,
+                                            palette = palette,
+                                            onClick = { threadFilter = 1 },
+                                        )
+                                        FilterPillButton(
+                                            label = "Runnable ($runnableCount)",
+                                            active = threadFilter == 2,
+                                            palette = palette,
+                                            onClick = { threadFilter = 2 },
+                                        )
+                                    }
+                                }
+                                HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                            }
+
+                            itemsIndexed(
+                                items = filteredThreads,
+                                key = { _, thread -> "thread_${thread.id}" },
+                            ) { _, thread ->
+                                val isExpanded = thread.id == activeExpandedThreadId
+                                val statusColor = when (thread.stateLabel) {
+                                    "BLOCKED" -> palette.error
+                                    "RUNNABLE" -> palette.success
+                                    else -> palette.onSurfaceVariant
+                                }
+                                val titleColor = if (thread.stateLabel == "BLOCKED") {
+                                    palette.error
+                                } else {
+                                    palette.onSurface
                                 }
 
-                                if (isExpanded && thread.frames.isNotEmpty()) {
-                                    Surface(
-                                        shape = RoundedCornerShape(size = 8.dp),
-                                        color = palette.surface,
-                                        border = BorderStroke(width = 1.dp, color = dividerColor),
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            color = if (isExpanded) {
+                                                palette.surfaceContainerLow.copy(alpha = 0.6f)
+                                            } else {
+                                                palette.surface
+                                            },
+                                        )
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .clickable {
+                                                expandedThreadId =
+                                                    if (isExpanded) -1L else thread.id
+                                            }
                                             .padding(
-                                                start = 16.dp,
-                                                end = 16.dp,
-                                                bottom = 12.dp
+                                                horizontal = 16.dp,
+                                                vertical = 12.dp
                                             ),
                                     ) {
                                         Column(
                                             verticalArrangement = Arrangement.spacedBy(space = 2.dp),
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(all = 8.dp),
+                                                .weight(weight = 1f)
+                                                .padding(end = 12.dp),
                                         ) {
-                                            thread.frames.forEach { frame ->
-                                                val isApp = isAppFrame(line = frame)
+                                            Text(
+                                                text = "${thread.name} (tid=${thread.id}, prio=${thread.priority})",
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = titleColor,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            if (thread.topFrame.isNotEmpty()) {
                                                 Text(
-                                                    text = frame,
+                                                    text = thread.topFrame,
                                                     fontFamily = FontFamily.Monospace,
                                                     fontSize = 12.sp,
-                                                    color = if (isApp) {
-                                                        palette.error
-                                                    } else {
-                                                        palette.onSurfaceVariant
-                                                    },
+                                                    color = palette.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
+                                            }
+                                        }
+                                        Text(
+                                            text = thread.stateLabel,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = statusColor,
+                                        )
+                                    }
+
+                                    if (isExpanded && thread.frames.isNotEmpty()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(size = 8.dp),
+                                            color = palette.surface,
+                                            border = BorderStroke(
+                                                width = 1.dp,
+                                                color = dividerColor
+                                            ),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(
+                                                    start = 16.dp,
+                                                    end = 16.dp,
+                                                    bottom = 12.dp
+                                                ),
+                                        ) {
+                                            Column(
+                                                verticalArrangement = Arrangement.spacedBy(space = 2.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(all = 8.dp),
+                                            ) {
+                                                thread.frames.forEach { frame ->
+                                                    val isApp = isAppFrame(line = frame)
+                                                    Text(
+                                                        text = frame,
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontSize = 12.sp,
+                                                        color = if (isApp) {
+                                                            palette.error
+                                                        } else {
+                                                            palette.onSurfaceVariant
+                                                        },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
                                 }
+                                HorizontalDivider(thickness = 1.dp, color = dividerColor)
                             }
-                            HorizontalDivider(thickness = 1.dp, color = dividerColor)
                         }
-                    }
                     }
                 }
             }

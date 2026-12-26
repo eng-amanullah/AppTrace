@@ -107,6 +107,10 @@ fun LifecycleEventsContent(
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { events.size })
     val scope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf(value = "") }
+    var selectedEntry by remember { mutableStateOf<LifecycleEventEntry?>(value = null) }
+    val timeFormatter = remember {
+        SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+    }
     LaunchedEffect(key1 = searchVisible) {
         if (!searchVisible) searchQuery = ""
     }
@@ -178,9 +182,6 @@ fun LifecycleEventsContent(
                     )
                 }
             } else {
-                val timeFormatter = remember {
-                    SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
-                }
                 val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
                 val listState = rememberLazyListState()
                 CommonScrollJumpBox(listState = listState, palette = palette) {
@@ -197,12 +198,13 @@ fun LifecycleEventsContent(
                                 entry = entry,
                                 formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
                                 palette = palette,
+                                onClick = { selectedEntry = entry },
                                 onCopy = {
                                     val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
                                     onIntent(
                                         InspectorIntent.CopyText(
                                             label = entry.activityName,
-                                            text = "${entry.event} ${entry.fullName}$durationPart",
+                                            text = "${entry.kind} ${entry.event} ${entry.fullName}$durationPart",
                                         ),
                                     )
                                 },
@@ -213,6 +215,24 @@ fun LifecycleEventsContent(
                 }
             }
         }
+    }
+
+    selectedEntry?.let { entry ->
+        LifecycleEventDetailSheet(
+            entry = entry,
+            formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
+            palette = palette,
+            onCopy = {
+                val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
+                onIntent(
+                    InspectorIntent.CopyText(
+                        label = entry.activityName,
+                        text = "${entry.kind} ${entry.event} ${entry.fullName}$durationPart",
+                    ),
+                )
+            },
+            onDismissRequest = { selectedEntry = null },
+        )
     }
 }
 

@@ -36,7 +36,7 @@ class AppTraceNoOpTest {
     @Test
     fun noOpConfigStaysDisabledAndMethodsAreSafe() {
         assertFalse(AppTrace.config.enabled)
-        assertEquals(77102, AppTrace.NOTIFICATION_PERMISSION_REQUEST_CODE)
+        assertEquals(7102, AppTrace.NOTIFICATION_PERMISSION_REQUEST_CODE)
 
         AppTrace.logEvent(title = "tap", subtitle = "home")
         AppTrace.logCrash(throwable = IllegalStateException("boom"))

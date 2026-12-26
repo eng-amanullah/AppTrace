@@ -1,9 +1,10 @@
 package com.apptrace.sample
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +56,7 @@ import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
     private var cachedMaxAgeTimestamp: Long = 0L
     private var cachedMaxAgeBody: String? = null
@@ -637,6 +638,22 @@ class MainActivity : ComponentActivity() {
                                 Text(text = "Cached (max-age=60s)")
                             }
 
+                            OutlinedButton(
+                                onClick = {
+                                    val req = Request.Builder()
+                                        .url("https://api.example.com/demo/auth-profile")
+                                        .header(name = "Authorization", value = "Bearer demo-jwt-token-xyz-987654")
+                                        .header(name = "X-Api-Key", value = "demo-api-key-123456")
+                                        .header(name = "Accept", value = "application/json")
+                                        .get()
+                                        .build()
+                                    triggerDemoRequest(label = "Auth Headers", request = req)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(text = "Auth & API Key Headers (Test Redaction)")
+                            }
+
                             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                             Text(
                                 text = "HTTP Methods & Forms",
@@ -859,12 +876,49 @@ class MainActivity : ComponentActivity() {
                                                         )
                                                         kotlinx.coroutines.delay(timeMillis = 80L)
                                                     }
-                                                    status = "Tracked 12 recompositions — check Device Studio → Compose"
+                                                    status = "Tracked 12 recompositions — check Device Studio → More → Compose"
                                                 }
                                             },
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Text(text = "Simulate Recomposition")
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    val tag = "demo_lifecycle_fragment"
+                                                    val frag = DemoLifecycleFragment()
+                                                    supportFragmentManager.beginTransaction()
+                                                        .add(frag, tag)
+                                                        .commitNow()
+                                                    kotlinx.coroutines.delay(timeMillis = 300L)
+                                                    supportFragmentManager.beginTransaction()
+                                                        .remove(frag)
+                                                        .commitNow()
+                                                    status = "Triggered Fragment lifecycle — check Device Studio → More → Lifecycle"
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(text = "Simulate Fragment Lifecycle")
+                                        }
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    recordDemoScreen(name = "com.apptrace.sample.ui.HomeScreen", event = "RESUMED")
+                                                    kotlinx.coroutines.delay(timeMillis = 120L)
+                                                    recordDemoScreen(
+                                                        name = "com.apptrace.sample.ui.HomeScreen",
+                                                        event = "PAUSED",
+                                                        durationMs = 1_240L,
+                                                    )
+                                                    recordDemoScreen(name = "com.apptrace.sample.ui.CheckoutScreen", event = "RESUMED")
+                                                    status = "Recorded Compose screen events — check Device Studio → More → Lifecycle"
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(text = "Simulate Compose Screen Lifecycle")
                                         }
                                     }
                                     }
@@ -1066,5 +1120,21 @@ private fun LiveRecomposeTickerCard() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
         )
+    }
+}
+
+/** Headless demo fragment used to showcase automatic Fragment lifecycle tracking in Device Studio. */
+class DemoLifecycleFragment : Fragment()
+
+private fun recordDemoScreen(
+    name: String,
+    event: String = "RESUMED",
+    durationMs: Long? = null,
+) {
+    runCatching {
+        val clazz = Class.forName("com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker")
+        val instance = clazz.getField("INSTANCE").get(null)
+        clazz.getMethod("recordScreen", String::class.java, String::class.java, java.lang.Long::class.java)
+            .invoke(instance, name, event, durationMs)
     }
 }

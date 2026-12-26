@@ -258,6 +258,13 @@
     <string name="apptrace_sample_action_open_inspector">Open Inspector Hub</string>
     <!-- Device Studio & Tabs -->
     <string name="apptrace_studio_title">Device Studio</string>
+    <string name="apptrace_studio_tab_logcat">Logcat</string>
+    <string name="apptrace_studio_tab_leaks">Leaks</string>
+    <string name="apptrace_studio_tab_profiler">Profiler</string>
+    <string name="apptrace_studio_tab_compose">Compose</string>
+    <string name="apptrace_studio_tab_lifecycle">Lifecycle</string>
+    <string name="apptrace_studio_tab_tools">Tools</string>
+    <string name="apptrace_studio_tab_more">More</string>
     <string name="apptrace_studio_search">Search</string>
     <string name="apptrace_studio_close_search">Close search</string>
     <string name="apptrace_studio_clear">Clear</string>

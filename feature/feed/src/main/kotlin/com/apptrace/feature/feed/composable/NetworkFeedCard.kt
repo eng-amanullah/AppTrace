@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.R
@@ -193,7 +194,7 @@ fun NetworkFeedCard(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 3,
+                    maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
                 )
 
@@ -254,6 +255,8 @@ fun NetworkFeedCard(
                         text = timeText,
                         color = if (log.isCached && !log.isMocked) palette.info else palette.onSurfaceVariant,
                         fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         fontWeight = if (log.isCached && !log.isMocked) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier
                             .then(
@@ -268,6 +271,8 @@ fun NetworkFeedCard(
                         text = AppTraceFormat.duration(durationMs = log.durationMs),
                         color = palette.onSurfaceVariant,
                         fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(weight = 1f),
                         textAlign = TextAlign.Center
                     )
@@ -275,6 +280,8 @@ fun NetworkFeedCard(
                         text = AppTraceFormat.bytes(size = log.totalSizeBytes),
                         color = palette.onSurfaceVariant,
                         fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.End,
                         modifier = Modifier.weight(weight = 1f)
                     )

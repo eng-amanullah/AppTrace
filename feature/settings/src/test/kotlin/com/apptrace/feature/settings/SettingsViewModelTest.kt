@@ -13,10 +13,8 @@ import org.junit.Test
 class SettingsViewModelTest {
 
     @Test
-    fun toggleBubbleGatesOnNotificationThenOverlayThenEnables() {
+    fun toggleBubbleShowsBottomSheetFirstWhenPermissionsMissingThenEnables() {
         val vm = SettingsViewModel()
-        var requestedNotif = 0
-        var openedNotifSettings = 0
         var currentSettings = AppTraceSettings(floatingBubbleEnabled = false)
 
         val applyIntent: (InspectorIntent) -> Unit = { intent ->
@@ -25,40 +23,30 @@ class SettingsViewModelTest {
             }
         }
 
-        // 1. Missing notification permission triggers in-app request first.
+        // 1. Missing both permissions opens the rationale bottom sheet first and marks pending.
         vm.onToggleBubble(
             enable = true,
             hasNotifPermission = false,
             hasOverlayPermission = false,
-            canRequestNotifInApp = true,
-            onRequestNotifInApp = { requestedNotif++ },
-            onOpenNotifSettings = { openedNotifSettings++ },
             onIntent = applyIntent,
         )
-        assertEquals(1, requestedNotif)
+        assertTrue(vm.state.value.showOverlayPermissionSheet)
         assertTrue(vm.state.value.pendingEnableBubble)
+        assertFalse(currentSettings.floatingBubbleEnabled)
+        vm.onEvent(SettingsEvent.DismissOverlayPermissionSheet)
+        assertFalse(vm.state.value.showOverlayPermissionSheet)
 
-        // 2. Denied once sends subsequent attempt to system settings.
-        vm.onNotificationPermissionResult(granted = false, systemEnabled = false)
-        vm.onToggleBubble(
-            enable = true,
-            hasNotifPermission = false,
-            hasOverlayPermission = false,
-            canRequestNotifInApp = true,
-            onRequestNotifInApp = { requestedNotif++ },
-            onOpenNotifSettings = { openedNotifSettings++ },
-            onIntent = applyIntent,
-        )
-        assertEquals(1, openedNotifSettings)
+        // 2. Notification permission sheet open/dismiss works.
+        vm.onEvent(SettingsEvent.OpenNotificationPermissionSheet)
+        assertTrue(vm.state.value.showNotificationPermissionSheet)
+        vm.onEvent(SettingsEvent.DismissNotificationPermissionSheet)
+        assertFalse(vm.state.value.showNotificationPermissionSheet)
 
-        // 3. Notification granted, overlay missing opens overlay permission sheet.
+        // 3. Notification granted, overlay missing still opens bottom sheet.
         vm.onToggleBubble(
             enable = true,
             hasNotifPermission = true,
             hasOverlayPermission = false,
-            canRequestNotifInApp = true,
-            onRequestNotifInApp = {},
-            onOpenNotifSettings = {},
             onIntent = applyIntent,
         )
         assertTrue(vm.state.value.showOverlayPermissionSheet)
@@ -83,9 +71,6 @@ class SettingsViewModelTest {
             enable = false,
             hasNotifPermission = true,
             hasOverlayPermission = true,
-            canRequestNotifInApp = true,
-            onRequestNotifInApp = {},
-            onOpenNotifSettings = {},
             onIntent = applyIntent,
         )
         assertFalse(currentSettings.floatingBubbleEnabled)

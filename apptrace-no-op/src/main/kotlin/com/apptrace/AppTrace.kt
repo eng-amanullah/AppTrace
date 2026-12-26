@@ -18,7 +18,7 @@ object AppTrace {
     var config: AppTraceConfig = AppTraceConfig(enabled = false)
         private set
 
-    const val NOTIFICATION_PERMISSION_REQUEST_CODE = 77102
+    const val NOTIFICATION_PERMISSION_REQUEST_CODE = 7102
 
     fun init(
         context: Context,

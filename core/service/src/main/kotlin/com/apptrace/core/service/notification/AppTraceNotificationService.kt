@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -647,6 +648,10 @@ class AppTraceNotificationService(
         val useEvent = latestEvent != null &&
             (latestLog == null || latestEvent.timestampMillis >= latestLog.requestTimeMillis)
 
+        val isDarkMode = (appContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val colors = bubblePeekColors(isDarkMode = isDarkMode)
+
         val line1: String
         val line1Color: Int
         val line2: String
@@ -657,7 +662,7 @@ class AppTraceNotificationService(
                     latestEvent.type == TraceEventType.ANR
                 val shortTitle = latestEvent.title.replace(oldValue = "\n", newValue = " ").trim().take(n = 28)
                 line1 = "$BUBBLE_PEEK_PREFIX${latestEvent.type.badgeLabel} $shortTitle"
-                line1Color = (if (isIssue) "#BA1A1A" else "#0369A1").toColorInt()
+                line1Color = (if (isIssue) colors.issueHex else colors.infoHex).toColorInt()
                 line2 = formatBubblePeekSubtitle(durationMs = null)
             }
             latestLog != null -> {
@@ -670,7 +675,7 @@ class AppTraceNotificationService(
                 val path = latestLog.path.ifBlank { "/" }.replace(oldValue = "\n", newValue = " ").trim()
                 val shortPath = if (path.length > 24) "${path.take(23)}…" else path
                 line1 = "$BUBBLE_PEEK_PREFIX$status ${latestLog.method} $shortPath"
-                line1Color = (if (isError) "#BA1A1A" else "#004CCD").toColorInt()
+                line1Color = (if (isError) colors.issueHex else colors.primaryHex).toColorInt()
                 line2 = formatBubblePeekSubtitle(durationMs = latestLog.durationMs)
             }
             else -> return fallbackTitle to "Tap to inspect"
@@ -704,7 +709,7 @@ class AppTraceNotificationService(
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
             )
             setSpan(
-                ForegroundColorSpan("#424656".toColorInt()),
+                ForegroundColorSpan(colors.subtitleHex.toColorInt()),
                 BUBBLE_PEEK_PREFIX.length,
                 line2.length,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
@@ -790,6 +795,29 @@ class AppTraceNotificationService(
             "$BUBBLE_PEEK_PREFIX$durationMs ms • Tap to inspect"
         } else {
             "${BUBBLE_PEEK_PREFIX}Tap to inspect"
+        }
+
+        internal data class BubblePeekColors(
+            val primaryHex: String,
+            val issueHex: String,
+            val infoHex: String,
+            val subtitleHex: String,
+        )
+
+        internal fun bubblePeekColors(isDarkMode: Boolean): BubblePeekColors = if (isDarkMode) {
+            BubblePeekColors(
+                primaryHex = "#93C5FD",
+                issueHex = "#FCA5A5",
+                infoHex = "#7DD3FC",
+                subtitleHex = "#CBD5E1",
+            )
+        } else {
+            BubblePeekColors(
+                primaryHex = "#004CCD",
+                issueHex = "#BA1A1A",
+                infoHex = "#0369A1",
+                subtitleHex = "#424656",
+            )
         }
     }
 }

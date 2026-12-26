@@ -258,6 +258,13 @@
     <string name="apptrace_sample_action_open_inspector">ইনস্পেক্টর হাব খুলুন</string>
     <!-- Device Studio & Tabs -->
     <string name="apptrace_studio_title">ডিভাইস স্টুডিও</string>
+    <string name="apptrace_studio_tab_logcat">লগক্যাট</string>
+    <string name="apptrace_studio_tab_leaks">লিকস</string>
+    <string name="apptrace_studio_tab_profiler">প্রোফাইলার</string>
+    <string name="apptrace_studio_tab_compose">কম্পোজ</string>
+    <string name="apptrace_studio_tab_lifecycle">লাইফসাইকেল</string>
+    <string name="apptrace_studio_tab_tools">টুলস</string>
+    <string name="apptrace_studio_tab_more">আরও</string>
     <string name="apptrace_studio_search">খুঁজুন</string>
     <string name="apptrace_studio_close_search">সার্চ বন্ধ করুন</string>
     <string name="apptrace_studio_clear">মুছুন</string>

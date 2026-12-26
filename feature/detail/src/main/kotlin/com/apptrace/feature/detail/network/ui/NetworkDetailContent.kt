@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
@@ -59,6 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -85,10 +86,12 @@ import com.apptrace.domain.export.HarFormatter
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 import com.apptrace.domain.model.NetworkLog
+import com.apptrace.feature.detail.network.composable.DetailFetchProgressBar
 import com.apptrace.feature.detail.network.composable.DetailMockHeaderCard
+import com.apptrace.feature.detail.network.composable.DetailMockSaveBar
 import com.apptrace.feature.detail.network.composable.DetailMockTabContent
 import com.apptrace.feature.detail.network.composable.PayloadTabScreen
-import com.apptrace.feature.detail.network.composable.ReplayEditSheet
+import com.apptrace.feature.detail.network.composable.ReplayTabContent
 import com.apptrace.feature.detail.network.composable.overviewTabContent
 import com.apptrace.feature.detail.network.contract.NetworkDetailEvent
 import com.apptrace.feature.detail.network.contract.NetworkDetailState
@@ -129,6 +132,7 @@ fun NetworkDetailContent(
         } else {
             stringResource(id = R.string.apptrace_detail_tab_mock)
         },
+        "Replay",
     )
     val resBodyKey = log.responseBody?.length ?: -1
     var responsePayloadLoading by remember(key1 = log.id, key2 = resBodyKey) {
@@ -147,15 +151,52 @@ fun NetworkDetailContent(
     val isMockTabLocked = (isLoadingBodies && log.responseBody == null) ||
         responsePayloadLoading ||
         isResponsePaginating
+    val reqBodyKey = log.requestBody?.length ?: -1
+    var requestPayloadLoading by remember(key1 = log.id, key2 = reqBodyKey) {
+        mutableStateOf(value = false)
+    }
+    var requestTreePagination by remember(key1 = log.id, key2 = reqBodyKey) {
+        mutableStateOf(value = 0 to 0)
+    }
+    var requestRawPagination by remember(key1 = log.id, key2 = reqBodyKey) {
+        mutableStateOf(value = 0 to 0)
+    }
+    val isRequestPaginating =
+        (requestTreePagination.second > 0 && requestTreePagination.first < requestTreePagination.second) ||
+            (requestRawPagination.second > 0 && requestRawPagination.first < requestRawPagination.second)
+    val isReplayTabLocked = (isLoadingBodies && log.requestBody == null) ||
+        requestPayloadLoading ||
+        isRequestPaginating
+    val enabledTabIndices = remember(key1 = isMockTabLocked, key2 = isReplayTabLocked) {
+        buildList {
+            add(0)
+            add(1)
+            add(2)
+            if (!isMockTabLocked) add(3)
+            if (!isReplayTabLocked) add(4)
+        }
+    }
+    val initialPagerPage = enabledTabIndices.indexOf(initialTabIndex).takeIf { it >= 0 } ?: 0
     val pagerState = rememberPagerState(
-        initialPage = initialTabIndex.coerceIn(
-            minimumValue = 0,
-            maximumValue = if (isMockTabLocked) 2 else tabs.lastIndex,
-        ),
-        pageCount = { if (isMockTabLocked) 3 else tabs.size },
+        initialPage = initialPagerPage,
+        pageCount = { enabledTabIndices.size },
     )
-    LaunchedEffect(key1 = pagerState.currentPage) {
-        onTabChanged(pagerState.currentPage)
+    val currentTabIndex = enabledTabIndices.getOrElse(pagerState.currentPage) { 0 }
+    var lastShownTabIndex by remember(key1 = log.id) { mutableIntStateOf(value = currentTabIndex) }
+    // When a newly unlocked tab (e.g. Mock) is inserted before Replay, keep the user on the same logical tab.
+    LaunchedEffect(key1 = enabledTabIndices) {
+        val targetPage = enabledTabIndices.indexOf(lastShownTabIndex)
+        if (targetPage >= 0 && targetPage != pagerState.currentPage && !pagerState.isScrollInProgress) {
+            pagerState.scrollToPage(page = targetPage)
+        }
+    }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(key1 = currentTabIndex) {
+        lastShownTabIndex = currentTabIndex
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+        onTabChanged(currentTabIndex)
     }
     val scope = rememberCoroutineScope()
     val existingEndpointRule = remember(key1 = endpointMocks) {
@@ -171,20 +212,13 @@ fun NetworkDetailContent(
         mutableStateOf<Triple<MockRule, List<MockRule>, Boolean>?>(value = null)
     }
     val rawCharStep = 6_000
-    val reqBodyKey = log.requestBody?.length ?: -1
     var requestRawVisibleChars by remember(key1 = log.id, key2 = reqBodyKey) {
         mutableIntStateOf(value = rawCharStep)
-    }
-    var requestRawPagination by remember(key1 = log.id, key2 = reqBodyKey) {
-        mutableStateOf(value = 0 to 0)
     }
     var responseRawVisibleChars by remember(key1 = log.id, key2 = resBodyKey) {
         mutableIntStateOf(value = rawCharStep)
     }
     var responseRawPagination by remember(key1 = log.id, key2 = resBodyKey) {
-        mutableStateOf(value = 0 to 0)
-    }
-    var requestTreePagination by remember(key1 = log.id, key2 = reqBodyKey) {
         mutableStateOf(value = 0 to 0)
     }
     var requestTreeLoadMoreTrigger by remember(key1 = log.id, key2 = reqBodyKey) {
@@ -204,9 +238,6 @@ fun NetworkDetailContent(
     }
     var responseIsTreeMode by remember(key1 = log.id, key2 = resBodyKey) {
         mutableStateOf(value = true)
-    }
-    var requestPayloadLoading by remember(key1 = log.id, key2 = reqBodyKey) {
-        mutableStateOf(value = false)
     }
     // Continuously auto-paginate BOTH Request and Response immediately when opening Details,
     // pausing only during the swipe gesture so tab switches stay 60fps butter smooth.
@@ -288,26 +319,6 @@ fun NetworkDetailContent(
         onBackClick = { onIntent(InspectorIntent.PopRoute) },
         actions = {
             val actionTint = if (isTabLocked) headerIconTint.copy(alpha = 0.4f) else headerIconTint
-            var showReplaySheet by remember(key1 = log.id) { mutableStateOf(value = false) }
-            IconButton(
-                onClick = { showReplaySheet = true },
-                enabled = !isTabLocked,
-                modifier = Modifier.size(size = 40.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Replay,
-                    contentDescription = "Replay and edit request",
-                    tint = actionTint,
-                    modifier = Modifier.size(size = 20.dp),
-                )
-            }
-            if (showReplaySheet) {
-                ReplayEditSheet(
-                    log = log,
-                    palette = palette,
-                    onDismiss = { showReplaySheet = false },
-                )
-            }
             IconButton(
                 onClick = { onEvent(NetworkDetailEvent.ToggleSearch) },
                 enabled = !isTabLocked,
@@ -350,72 +361,53 @@ fun NetworkDetailContent(
                 tabs = tabs.mapIndexed { idx, label ->
                     CommonTabItem(
                         label = label,
-                        enabled = !(idx == 3 && isMockTabLocked),
+                        enabled = when (idx) {
+                            3 -> !isMockTabLocked
+                            4 -> !isReplayTabLocked
+                            else -> true
+                        },
                     )
                 },
-                selectedIndex = pagerState.currentPage,
+                selectedIndex = currentTabIndex,
                 palette = palette,
                 onTabSelected = { idx ->
-                    if (idx == 3 && isMockTabLocked) return@CommonTabBar
-                    scope.launch { pagerState.scrollToPage(page = idx) }
+                    val targetPage = enabledTabIndices.indexOf(idx)
+                    if (targetPage < 0) return@CommonTabBar
+                    scope.launch { pagerState.scrollToPage(page = targetPage) }
                 },
             )
         },
         bottomBar = {
-            if (pagerState.currentPage == 3 && endpointMocks.isEmpty() && inlineMockEnabled) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(insets = WindowInsets.navigationBars.union(insets = WindowInsets.ime))
-                        .background(color = palette.surface),
-                ) {
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = palette.outlineVariant,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Button(
-                            onClick = {
-                                mockDraft?.let { rule ->
-                                    if (rule.enabled) {
-                                        val conflicts = findConflictingActiveMocks(
-                                            target = rule,
-                                            allRules = endpointMocks,
-                                        )
-                                        if (conflicts.isNotEmpty()) {
-                                            pendingMockConflict = Triple(rule, conflicts, true)
-                                        } else {
-                                            onIntent(InspectorIntent.AddMockRule(rule = rule))
-                                        }
-                                    } else {
-                                        onIntent(InspectorIntent.AddMockRule(rule = rule))
-                                    }
+            if (currentTabIndex == 3 && endpointMocks.isEmpty() && inlineMockEnabled) {
+                val canSave = mockDraft?.let { rule ->
+                    rule.pathPattern.isNotBlank() &&
+                        rule.method.isNotBlank() &&
+                        rule.statusCode in 100..599 &&
+                        rule.delayMs >= 0L
+                } == true
+                DetailMockSaveBar(
+                    enabled = canSave,
+                    palette = palette,
+                    onSaveClick = {
+                        mockDraft?.let { rule ->
+                            if (rule.enabled) {
+                                val conflicts = findConflictingActiveMocks(
+                                    target = rule,
+                                    allRules = endpointMocks,
+                                )
+                                if (conflicts.isNotEmpty()) {
+                                    pendingMockConflict = Triple(rule, conflicts, true)
+                                } else {
+                                    onIntent(InspectorIntent.AddMockRule(rule = rule))
                                 }
-                            },
-                            enabled = mockDraft?.let { rule ->
-                                rule.pathPattern.isNotBlank() &&
-                                        rule.method.isNotBlank() &&
-                                        rule.statusCode in 100..599 &&
-                                        rule.delayMs >= 0L
-                            } == true,
-                            shape = RoundedCornerShape(size = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = palette.primary,
-                                contentColor = palette.onPrimary,
-                            ),
-                            contentPadding = PaddingValues(vertical = 10.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(text = stringResource(id = R.string.apptrace_save_rule))
+                            } else {
+                                onIntent(InspectorIntent.AddMockRule(rule = rule))
+                            }
                         }
-                    }
-                }
-            } else if (pagerState.currentPage == 1 || pagerState.currentPage == 2) {
-                val isRequest = pagerState.currentPage == 1
+                    },
+                )
+            } else if (currentTabIndex == 1 || currentTabIndex == 2) {
+                val isRequest = currentTabIndex == 1
                 val isTree = if (isRequest) requestIsTreeMode else responseIsTreeMode
                 val (shown, total) = if (isTree) {
                     if (isRequest) requestTreePagination else responseTreePagination
@@ -426,30 +418,12 @@ fun NetworkDetailContent(
                     val shownLabel = if (isTree) "$shown" else AppTraceFormat.bytes(size = shown.toLong())
                     val totalLabel = if (isTree) "$total items" else AppTraceFormat.bytes(size = total.toLong())
                     val progress = (shown.toFloat() / total.toFloat()).coerceIn(0f, 1f)
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(color = palette.surface)
-                            .navigationBarsPadding(),
-                    ) {
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            color = palette.primary,
-                            trackColor = palette.outlineVariant.copy(alpha = 0.35f),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(height = 2.dp),
-                        )
-                        Text(
-                            text = "Fetching… ($shownLabel / $totalLabel)",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.onSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                        )
-                    }
+                    DetailFetchProgressBar(
+                        progress = progress,
+                        shownLabel = shownLabel,
+                        totalLabel = totalLabel,
+                        palette = palette,
+                    )
                 }
             }
         },
@@ -462,7 +436,7 @@ fun NetworkDetailContent(
         ) {
             if (state.showSearch) {
                 val trimmedQuery = effectiveSearchQuery.trim()
-                val activeVisibleCharCap = when (pagerState.currentPage) {
+                val activeVisibleCharCap = when (currentTabIndex) {
                     1 -> requestRawVisibleChars
                     2 -> responseRawVisibleChars
                     else -> Int.MAX_VALUE
@@ -470,7 +444,7 @@ fun NetworkDetailContent(
                 val matchCount by produceState<Int?>(
                     initialValue = if (trimmedQuery.isEmpty()) 0 else null,
                     key1 = log,
-                    key2 = pagerState.currentPage,
+                    key2 = currentTabIndex,
                     key3 = Pair(trimmedQuery, activeVisibleCharCap),
                 ) {
                     if (trimmedQuery.isEmpty()) {
@@ -495,7 +469,7 @@ fun NetworkDetailContent(
                                 this
                             }
                         }
-                        when (pagerState.currentPage) {
+                        when (currentTabIndex) {
                             1 -> {
                                 var total = 0
                                 log.requestHeaders.forEach { (k, v) ->
@@ -522,10 +496,10 @@ fun NetworkDetailContent(
                     }
                 }
                 val resolvedMatchCount = when {
-                    pagerState.currentPage == 1 && requestTreeMatchCount != null -> requestTreeMatchCount
+                    currentTabIndex == 1 && requestTreeMatchCount != null -> requestTreeMatchCount
                         ?: 0
 
-                    pagerState.currentPage == 2 && responseTreeMatchCount != null -> responseTreeMatchCount
+                    currentTabIndex == 2 && responseTreeMatchCount != null -> responseTreeMatchCount
                         ?: 0
 
                     else -> matchCount ?: 0
@@ -634,7 +608,8 @@ fun NetworkDetailContent(
                 userScrollEnabled = true,
                 beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
                 modifier = Modifier.weight(weight = 1f),
-            ) { page ->
+            ) { pagerPage ->
+                val page = enabledTabIndices.getOrElse(pagerPage) { 0 }
                 if (page == 1 || page == 2) {
                     val isRequest = page == 1
                     PayloadTabScreen(
@@ -713,8 +688,9 @@ fun NetworkDetailContent(
                             )
 
                             3 -> {
-                                item(key = "detail_mock_editor") {
-                                    DetailMockTabContent(
+                                if (!isMockTabLocked) {
+                                    item(key = "detail_mock_editor") {
+                                        DetailMockTabContent(
                                         log = log,
                                         endpointPath = endpointPath,
                                         existingRule = existingEndpointRule,
@@ -777,63 +753,16 @@ fun NetworkDetailContent(
                                         },
                                     )
                                 }
+                                }
                             }
 
                             4 -> {
-                                item {
-                                    DetailMockHeaderCard(
-                                        method = log.method,
-                                        endpointPath = endpointPath,
-                                        totalCount = endpointMocks.size,
-                                        activeCount = activeMockCount,
-                                        palette = palette,
-                                        onCreateMock = {
-                                            onEvent(
-                                                NetworkDetailEvent.CreateMockFromResponse(
-                                                    log = log,
-                                                    onIntent = onIntent
-                                                )
-                                            )
-                                        },
-                                    )
-                                }
-                                groupedMocks.forEach { rules ->
-                                    val matchesThisRequest = rules.any {
-                                        it.matches(requestMethod = log.method, requestUrl = log.url)
-                                    }
-                                    item(
-                                        key = "mock_group_${
-                                            rules.first().pathPattern.trim().lowercase()
-                                        }",
-                                    ) {
-                                        MockRuleGroupCard(
-                                            rules = rules,
+                                if (!isReplayTabLocked) {
+                                    item(key = "detail_replay_tab") {
+                                        ReplayTabContent(
+                                            log = log,
                                             palette = palette,
-                                            highlightMatch = matchesThisRequest,
-                                            onEdit = {
-                                                onEvent(
-                                                    NetworkDetailEvent.EditMock(
-                                                        rule = it,
-                                                        onIntent = onIntent
-                                                    )
-                                                )
-                                            },
-                                            onToggle = { id ->
-                                                onEvent(
-                                                    NetworkDetailEvent.ToggleMock(
-                                                        id = id,
-                                                        onIntent = onIntent
-                                                    )
-                                                )
-                                            },
-                                            onDelete = { id ->
-                                                onEvent(
-                                                    NetworkDetailEvent.DeleteMock(
-                                                        id = id,
-                                                        onIntent = onIntent
-                                                    )
-                                                )
-                                            },
+                                            modifier = Modifier.fillParentMaxHeight(),
                                         )
                                     }
                                 }

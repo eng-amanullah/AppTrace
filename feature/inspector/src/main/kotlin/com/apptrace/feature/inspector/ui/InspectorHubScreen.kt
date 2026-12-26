@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apptrace.core.ui.R
@@ -58,6 +60,8 @@ fun InspectorHubScreen(
     val state by store.state.collectAsState()
     val hubState by viewModel.state.collectAsState()
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     // Isolated navigation state for the OS Bubble so it always starts on Activity
     // and never mirrors or mutates the full-screen AppTrace activity's tab or back stack.
@@ -103,7 +107,18 @@ fun InspectorHubScreen(
     }
 
     BackHandler(enabled = effectiveState.currentRoute != null) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
         dispatch(InspectorIntent.PopRoute)
+    }
+
+    LaunchedEffect(
+        key1 = effectiveState.currentRoute,
+        key2 = effectiveState.activeHubTab,
+        key3 = effectiveState.activeFeedPageIndex to effectiveState.activeDbTab,
+    ) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
     }
 
     LaunchedEffect(key1 = store) {

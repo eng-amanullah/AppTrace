@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.update
  * for [com.apptrace.feature.settings.Settings Tab].
  */
 class SettingsViewModel : ViewModel() {
+    var scrollIndex: Int = 0
+    var scrollOffset: Int = 0
     private val _state = MutableStateFlow(value = SettingsState())
     val state: StateFlow<SettingsState> = _state.asStateFlow()
 
@@ -32,15 +34,14 @@ class SettingsViewModel : ViewModel() {
             )
 
             SettingsEvent.MarkPendingEnableBubble -> markPendingEnableBubble()
+            SettingsEvent.OpenNotificationPermissionSheet -> openNotificationPermissionSheet()
+            SettingsEvent.DismissNotificationPermissionSheet -> dismissNotificationPermissionSheet()
             SettingsEvent.OpenOverlayPermissionSheet -> openOverlayPermissionSheet()
             SettingsEvent.DismissOverlayPermissionSheet -> dismissOverlayPermissionSheet()
             is SettingsEvent.ToggleBubble -> onToggleBubble(
                 enable = event.enable,
                 hasNotifPermission = event.hasNotifPermission,
                 hasOverlayPermission = event.hasOverlayPermission,
-                canRequestNotifInApp = event.canRequestNotifInApp,
-                onRequestNotifInApp = event.onRequestNotifInApp,
-                onOpenNotifSettings = event.onOpenNotifSettings,
                 onIntent = event.onIntent,
             )
         }
@@ -51,20 +52,24 @@ class SettingsViewModel : ViewModel() {
         overlayGranted: Boolean,
         onIntent: ((intent: InspectorIntent) -> Unit)? = null,
     ) {
-        val shouldAutoEnable = _state.value.pendingEnableBubble && notifGranted && overlayGranted
+        val shouldAutoEnableNotif = _state.value.pendingEnableNotification && notifGranted
+        val shouldAutoEnableBubble = _state.value.pendingEnableBubble && notifGranted && overlayGranted
         _state.update {
             it.copy(
                 notifGranted = notifGranted,
                 overlayGranted = overlayGranted,
-                pendingEnableBubble = !shouldAutoEnable && it.pendingEnableBubble,
+                notifDeniedOnce = if (notifGranted) false else it.notifDeniedOnce,
+                pendingEnableNotification = !shouldAutoEnableNotif && it.pendingEnableNotification,
+                pendingEnableBubble = !shouldAutoEnableBubble && it.pendingEnableBubble,
             )
         }
-        if (shouldAutoEnable && onIntent != null) {
+        if (onIntent != null && (shouldAutoEnableNotif || shouldAutoEnableBubble)) {
             onIntent(
                 InspectorIntent.UpdateSettings { cur ->
                     cur.copy(
-                        floatingBubbleEnabled = true,
-                        floatingMode = FloatingMode.SYSTEM_BUBBLE,
+                        persistentNotificationEnabled = if (shouldAutoEnableNotif) true else cur.persistentNotificationEnabled,
+                        floatingBubbleEnabled = if (shouldAutoEnableBubble) true else cur.floatingBubbleEnabled,
+                        floatingMode = if (shouldAutoEnableBubble) FloatingMode.SYSTEM_BUBBLE else cur.floatingMode,
                     )
                 },
             )
@@ -84,6 +89,19 @@ class SettingsViewModel : ViewModel() {
         }
     }
 
+    fun openNotificationPermissionSheet() {
+        _state.update {
+            it.copy(
+                showNotificationPermissionSheet = true,
+                pendingEnableNotification = true,
+            )
+        }
+    }
+
+    fun dismissNotificationPermissionSheet() {
+        _state.update { it.copy(showNotificationPermissionSheet = false) }
+    }
+
     fun openOverlayPermissionSheet() {
         _state.update { it.copy(showOverlayPermissionSheet = true) }
     }
@@ -96,9 +114,6 @@ class SettingsViewModel : ViewModel() {
         enable: Boolean,
         hasNotifPermission: Boolean,
         hasOverlayPermission: Boolean,
-        canRequestNotifInApp: Boolean,
-        onRequestNotifInApp: () -> Unit,
-        onOpenNotifSettings: () -> Unit,
         onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         if (!enable) {
@@ -106,32 +121,31 @@ class SettingsViewModel : ViewModel() {
             onIntent(InspectorIntent.UpdateSettings { cur -> cur.copy(floatingBubbleEnabled = false) })
             return
         }
-        when {
-            !hasNotifPermission -> {
-                _state.update { it.copy(pendingEnableBubble = true) }
-                if (canRequestNotifInApp && !_state.value.notifDeniedOnce) {
-                    onRequestNotifInApp()
-                } else {
-                    onOpenNotifSettings()
-                }
-            }
-
-            !hasOverlayPermission -> {
-                _state.update { it.copy(pendingEnableBubble = true) }
-                openOverlayPermissionSheet()
-            }
-
-            else -> {
-                _state.update { it.copy(pendingEnableBubble = false) }
-                onIntent(
-                    InspectorIntent.UpdateSettings { cur ->
-                        cur.copy(
-                            floatingBubbleEnabled = true,
-                            floatingMode = FloatingMode.SYSTEM_BUBBLE,
-                        )
-                    },
+        if (!hasNotifPermission || !hasOverlayPermission) {
+            _state.update {
+                it.copy(
+                    notifGranted = hasNotifPermission,
+                    overlayGranted = hasOverlayPermission,
+                    pendingEnableBubble = true,
+                    showOverlayPermissionSheet = true,
                 )
             }
+        } else {
+            _state.update {
+                it.copy(
+                    notifGranted = true,
+                    overlayGranted = true,
+                    pendingEnableBubble = false,
+                )
+            }
+            onIntent(
+                InspectorIntent.UpdateSettings { cur ->
+                    cur.copy(
+                        floatingBubbleEnabled = true,
+                        floatingMode = FloatingMode.SYSTEM_BUBBLE,
+                    )
+                },
+            )
         }
     }
 }

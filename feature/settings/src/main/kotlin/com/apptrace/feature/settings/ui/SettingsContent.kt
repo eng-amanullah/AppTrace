@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +49,8 @@ import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceSettings
 import com.apptrace.feature.settings.composable.ChoiceChipButton
 import com.apptrace.feature.settings.composable.SegmentedSelector
+import com.apptrace.feature.settings.composable.PermissionRationaleItem
+import com.apptrace.feature.settings.composable.PermissionRequestBottomSheet
 import com.apptrace.feature.settings.composable.SettingsActionRow
 import com.apptrace.feature.settings.composable.SettingsSection
 import com.apptrace.feature.settings.composable.SettingsSwitchRow
@@ -55,7 +59,6 @@ import com.apptrace.domain.model.BubbleSize
 import com.apptrace.domain.model.NetworkSimulationMode
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
-import com.apptrace.feature.inspector.navigation.SecurityPermissionsRoute
 import com.apptrace.feature.settings.contract.SettingsEvent
 import com.apptrace.feature.settings.contract.SettingsState
 import java.util.Locale
@@ -107,6 +110,9 @@ fun SettingsContent(
     settings: AppTraceSettings,
     uiState: SettingsState,
     palette: AppTracePalette,
+    initialScrollIndex: Int = 0,
+    initialScrollOffset: Int = 0,
+    onScrollChanged: (index: Int, offset: Int) -> Unit = { _, _ -> },
     onEvent: (event: SettingsEvent) -> Unit,
     onIntent: (intent: InspectorIntent) -> Unit,
     onToggleBubble: (enabled: Boolean) -> Unit,
@@ -115,8 +121,21 @@ fun SettingsContent(
     onOpenOverlaySettings: () -> Unit,
 ) {
     val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = initialScrollIndex,
+        initialFirstVisibleItemScrollOffset = initialScrollOffset,
+    )
+    DisposableEffect(key1 = listState) {
+        onDispose {
+            onScrollChanged(
+                listState.firstVisibleItemIndex,
+                listState.firstVisibleItemScrollOffset,
+            )
+        }
+    }
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(bottom = 24.dp),
         modifier = Modifier
             .fillMaxSize()
@@ -206,24 +225,18 @@ fun SettingsContent(
                         stringResource(id = R.string.apptrace_perm_off).uppercase(locale = Locale.US)
                     },
                     statusIsPositive = uiState.notifGranted,
-                    actionLinkLabel = if (!uiState.notifGranted) {
-                        if (uiState.notifDeniedOnce) {
-                            stringResource(id = R.string.apptrace_action_open_settings)
-                        } else {
-                            stringResource(id = R.string.apptrace_action_allow)
-                        }
-                    } else {
-                        null
-                    },
-                    onActionLinkClick = onNotificationAction,
-                    checked = settings.persistentNotificationEnabled,
+                    checked = settings.persistentNotificationEnabled && uiState.notifGranted,
                     palette = palette,
                     onCheckedChange = { enabled ->
-                        onIntent(
-                            InspectorIntent.UpdateSettings(
-                                transform = { cur -> cur.copy(persistentNotificationEnabled = enabled) },
-                            ),
-                        )
+                        if (enabled && !uiState.notifGranted) {
+                            onEvent(SettingsEvent.OpenNotificationPermissionSheet)
+                        } else {
+                            onIntent(
+                                InspectorIntent.UpdateSettings(
+                                    transform = { cur -> cur.copy(persistentNotificationEnabled = enabled) },
+                                ),
+                            )
+                        }
                     },
                 )
 
@@ -233,24 +246,18 @@ fun SettingsContent(
                         .any { it.javaClass.simpleName == "AppTraceBubbleActivity" }
                 }
                 if (!isInBubble) {
+                val bubbleReady = uiState.notifGranted && uiState.overlayGranted
                 SettingsSwitchRow(
                     title = stringResource(id = R.string.apptrace_settings_bubble),
                     subtitle = "Display over other apps (SYSTEM_ALERT_WINDOW)",
-                    statusLabel = if (uiState.overlayGranted) {
-                        stringResource(id = R.string.apptrace_perm_allowed).uppercase(locale = Locale.US)
-                    } else {
-                        "NEEDS OVERLAY"
+                    statusLabel = when {
+                        bubbleReady -> stringResource(id = R.string.apptrace_perm_allowed).uppercase(locale = Locale.US)
+                        !uiState.notifGranted && !uiState.overlayGranted -> "NEEDS PERMISSIONS"
+                        !uiState.notifGranted -> "NEEDS NOTIFICATION"
+                        else -> "NEEDS OVERLAY"
                     },
-                    statusIsPositive = uiState.overlayGranted,
-                    actionLinkLabel = if (!uiState.overlayGranted) {
-                        "Grant overlay permission"
-                    } else {
-                        null
-                    },
-                    onActionLinkClick = {
-                        onIntent(InspectorIntent.PushRoute(SecurityPermissionsRoute))
-                    },
-                    checked = settings.floatingBubbleEnabled,
+                    statusIsPositive = bubbleReady,
+                    checked = settings.floatingBubbleEnabled && bubbleReady,
                     palette = palette,
                     onCheckedChange = onToggleBubble,
                 )
@@ -642,46 +649,51 @@ fun SettingsContent(
         }
     }
 
-    if (uiState.showOverlayPermissionSheet) {
-        CommonBottomSheet(
-            title = stringResource(id = R.string.apptrace_perm_overlay),
-            subtitle = stringResource(id = R.string.apptrace_perm_overlay_sheet_subtitle),
+    if (uiState.showNotificationPermissionSheet) {
+        PermissionRequestBottomSheet(
+            title = stringResource(id = R.string.apptrace_perm_notifications),
+            subtitle = "Required to show live network, crash, and ANR summaries",
+            permissions = listOf(
+                PermissionRationaleItem(
+                    title = "Notifications (POST_NOTIFICATIONS)",
+                    description = "Keeps a silent summary notification in the system tray so you can open AppTrace anytime.",
+                ),
+            ),
+            actionLabel = stringResource(id = R.string.apptrace_action_allow),
             palette = palette,
-            onDismissRequest = { onEvent(SettingsEvent.DismissOverlayPermissionSheet) },
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(space = 10.dp)) {
-                Text(
-                    text = stringResource(id = R.string.apptrace_perm_overlay_why_title),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = palette.onSurface,
+            onAllowClick = onNotificationAction,
+            onDismissRequest = { onEvent(SettingsEvent.DismissNotificationPermissionSheet) },
+        )
+    }
+
+    if (uiState.showOverlayPermissionSheet) {
+        val neededPermissions = buildList {
+            if (!uiState.notifGranted) {
+                add(
+                    PermissionRationaleItem(
+                        title = "Notifications (POST_NOTIFICATIONS)",
+                        description = "Required to post the persistent floating inspector bubble and live updates.",
+                    ),
                 )
-                Text(
-                    text = stringResource(id = R.string.apptrace_perm_overlay_why_body),
-                    fontSize = 12.sp,
-                    color = palette.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(id = R.string.apptrace_perm_overlay_how_title),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    color = palette.onSurface,
-                )
-                Text(
-                    text = stringResource(id = R.string.apptrace_perm_overlay_how_body),
-                    fontSize = 12.sp,
-                    color = palette.onSurfaceVariant,
-                )
-                CommonButton(
-                    text = stringResource(id = R.string.apptrace_action_open_settings),
-                    palette = palette,
-                    onClick = onOpenOverlaySettings,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
+            }
+            if (!uiState.overlayGranted) {
+                add(
+                    PermissionRationaleItem(
+                        title = stringResource(id = R.string.apptrace_perm_overlay_why_title),
+                        description = stringResource(id = R.string.apptrace_perm_overlay_why_body),
+                    ),
                 )
             }
         }
+        PermissionRequestBottomSheet(
+            title = stringResource(id = R.string.apptrace_perm_overlay),
+            subtitle = stringResource(id = R.string.apptrace_perm_overlay_sheet_subtitle),
+            permissions = neededPermissions,
+            actionLabel = stringResource(id = R.string.apptrace_action_allow),
+            palette = palette,
+            onAllowClick = onOpenOverlaySettings,
+            onDismissRequest = { onEvent(SettingsEvent.DismissOverlayPermissionSheet) },
+        )
     }
 }
 
