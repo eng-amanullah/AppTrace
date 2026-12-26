@@ -269,12 +269,5 @@ class AnalyticsAutoInjectClassVisitor(
             BRAZE_TARGET,
             MOENGAGE_TARGET,
         ).associateBy { it.className }
-
-        fun forMixpanel(api: Int, nextVisitor: ClassVisitor): AnalyticsAutoInjectClassVisitor =
-            AnalyticsAutoInjectClassVisitor(
-                api = api,
-                nextVisitor = nextVisitor,
-                target = MIXPANEL_TARGET,
-            )
     }
 }

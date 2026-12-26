@@ -1,16 +1,25 @@
 package com.apptrace.feature.detail.network.composable
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +43,7 @@ import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.network.NetworkReplayResult
+import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonDropdownField
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
@@ -100,13 +110,15 @@ internal fun ReplayTabContent(
     var isSending by remember { mutableStateOf(value = false) }
     var lastResult by remember { mutableStateOf<NetworkReplayResult?>(value = null) }
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(space = 12.dp),
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(all = 16.dp),
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(space = 12.dp),
+            modifier = Modifier
+                .weight(weight = 1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(all = 16.dp),
+        ) {
         Column(verticalArrangement = Arrangement.spacedBy(space = 2.dp)) {
             Text(
                 text = "Replay & Edit Request",
@@ -231,44 +243,53 @@ internal fun ReplayTabContent(
             }
         }
 
-        Button(
-            onClick = {
-                if (isSending) return@Button
-                focusManager.clearFocus(force = true)
-                keyboardController?.hide()
-                isSending = true
-                scope.launch {
-                    val result = withContext(Dispatchers.IO) {
-                        NetworkReplayClient.replay(
-                            log = log,
-                            overrideUrl = url.trim(),
-                            overrideMethod = method.trim().ifEmpty { log.method },
-                            overrideHeaders = parseHeaderLines(headersText),
-                            overrideBody = if (isLargeBody && useOriginalLargeBody) {
-                                log.requestBody
-                            } else {
-                                body.ifEmpty { null }
-                            },
-                        )
-                    }
-                    lastResult = result
-                    isSending = false
-                }
-            },
-            enabled = !isSending && url.isNotBlank(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = palette.primary,
-                contentColor = palette.onPrimary,
-                disabledContainerColor = palette.disabledContainerColor,
-                disabledContentColor = palette.disabledContentColor,
-            ),
-            modifier = Modifier.fillMaxWidth(),
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(insets = WindowInsets.navigationBars.union(insets = WindowInsets.ime))
+                .background(color = palette.surface),
         ) {
-            Text(
-                text = if (isSending) "Sending..." else "Send Replay",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = palette.outlineVariant,
             )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                CommonButton(
+                    text = if (isSending) "Sending..." else "Send Replay",
+                    palette = palette,
+                    enabled = !isSending && url.isNotBlank(),
+                    onClick = {
+                        if (isSending) return@CommonButton
+                        focusManager.clearFocus(force = true)
+                        keyboardController?.hide()
+                        isSending = true
+                        scope.launch {
+                            val result = withContext(Dispatchers.IO) {
+                                NetworkReplayClient.replay(
+                                    log = log,
+                                    overrideUrl = url.trim(),
+                                    overrideMethod = method.trim().ifEmpty { log.method },
+                                    overrideHeaders = parseHeaderLines(headersText),
+                                    overrideBody = if (isLargeBody && useOriginalLargeBody) {
+                                        log.requestBody
+                                    } else {
+                                        body.ifEmpty { null }
+                                    },
+                                )
+                            }
+                            lastResult = result
+                            isSending = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

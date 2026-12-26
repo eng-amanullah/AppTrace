@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -44,7 +45,11 @@ internal fun LayoutInspectorSection(
             horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Button(
+            CommonButton(
+                text = "Capture Tree",
+                palette = palette,
+                containerColor = palette.surfaceContainer,
+                contentColor = palette.onSurface,
                 onClick = {
                     val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
                         .filterIsInstance<Activity>()
@@ -53,11 +58,8 @@ internal fun LayoutInspectorSection(
                     val nodes = LayoutInspectorHelper.captureTree(root)
                     treeText = if (nodes.isEmpty()) "No active window" else LayoutInspectorHelper.formatTree(nodes)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceContainer),
                 modifier = Modifier.weight(1f),
-            ) {
-                Text(text = "Capture Tree", fontSize = 12.sp, color = palette.onSurface)
-            }
+            )
             if (treeText != null) {
                 TextButton(
                     onClick = {

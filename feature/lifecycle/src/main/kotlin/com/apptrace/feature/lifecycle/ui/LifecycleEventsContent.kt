@@ -205,24 +205,44 @@ fun LifecycleEventsContent(
                                 items = groupedEntries,
                                 key = { it.key },
                             ) { (key, groupList) ->
-                                val isExpanded = expandedGroups[key] ?: false
-                                LifecycleGroupCard(
-                                    entries = groupList,
-                                    isExpanded = isExpanded,
-                                    timeFormatter = timeFormatter,
-                                    palette = palette,
-                                    onToggleExpanded = { expandedGroups[key] = !isExpanded },
-                                    onEntryClick = { entry -> selectedEntry = entry },
-                                    onEntryCopy = { entry ->
-                                        val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
-                                        onIntent(
-                                            InspectorIntent.CopyText(
-                                                label = entry.activityName,
-                                                text = "${entry.kind} ${entry.event} ${entry.fullName}$durationPart",
-                                            ),
-                                        )
-                                    },
-                                )
+                                if (groupList.size > 1) {
+                                    val isExpanded = expandedGroups[key] ?: false
+                                    LifecycleGroupCard(
+                                        entries = groupList,
+                                        isExpanded = isExpanded,
+                                        timeFormatter = timeFormatter,
+                                        palette = palette,
+                                        onToggleExpanded = { expandedGroups[key] = !isExpanded },
+                                        onEntryClick = { entry -> selectedEntry = entry },
+                                        onEntryCopy = { entry ->
+                                            val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
+                                            onIntent(
+                                                InspectorIntent.CopyText(
+                                                    label = entry.activityName,
+                                                    text = "${entry.kind} ${entry.event} ${entry.fullName}$durationPart",
+                                                ),
+                                            )
+                                        },
+                                    )
+                                } else {
+                                    val entry = groupList.first()
+                                    LifecycleEventRow(
+                                        entry = entry,
+                                        formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
+                                        palette = palette,
+                                        onClick = { selectedEntry = entry },
+                                        onCopy = {
+                                            val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
+                                            onIntent(
+                                                InspectorIntent.CopyText(
+                                                    label = entry.activityName,
+                                                    text = "${entry.kind} ${entry.event} ${entry.fullName}$durationPart",
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                                }
                             }
                         } else {
                             items(

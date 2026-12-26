@@ -154,28 +154,51 @@ fun LeaksContent(
                             items = groupedLeaks,
                             key = { it.key },
                         ) { (className, reports) ->
-                            val isExpanded = expandedGroups[className] ?: false
-                            LeakGroupCard(
-                                reports = reports,
-                                isExpanded = isExpanded,
-                                palette = palette,
-                                onToggleExpanded = { expandedGroups[className] = !isExpanded },
-                                onCopy = { report ->
-                                    val summary = buildString {
-                                        appendLine("Memory Leak Detected")
-                                        appendLine("Class: ${report.className}")
-                                        appendLine("Reason: ${report.reason}")
-                                        appendLine("Retained: ${report.retainedMillis} ms")
-                                        appendLine("Heap: ${report.heapUsedMb} MB")
-                                    }
-                                    onIntent(
-                                        InspectorIntent.CopyText(
-                                            label = "Leak Report",
-                                            text = summary,
-                                        ),
-                                    )
-                                },
-                            )
+                            if (reports.size > 1) {
+                                val isExpanded = expandedGroups[className] ?: false
+                                LeakGroupCard(
+                                    reports = reports,
+                                    isExpanded = isExpanded,
+                                    palette = palette,
+                                    onToggleExpanded = { expandedGroups[className] = !isExpanded },
+                                    onCopy = { report ->
+                                        val summary = buildString {
+                                            appendLine("Memory Leak Detected")
+                                            appendLine("Class: ${report.className}")
+                                            appendLine("Reason: ${report.reason}")
+                                            appendLine("Retained: ${report.retainedMillis} ms")
+                                            appendLine("Heap: ${report.heapUsedMb} MB")
+                                        }
+                                        onIntent(
+                                            InspectorIntent.CopyText(
+                                                label = "Leak Report",
+                                                text = summary,
+                                            ),
+                                        )
+                                    },
+                                )
+                            } else {
+                                val report = reports.first()
+                                LeakReportRow(
+                                    report = report,
+                                    palette = palette,
+                                    onCopy = {
+                                        val summary = buildString {
+                                            appendLine("Memory Leak Detected")
+                                            appendLine("Class: ${report.className}")
+                                            appendLine("Reason: ${report.reason}")
+                                            appendLine("Retained: ${report.retainedMillis} ms")
+                                            appendLine("Heap: ${report.heapUsedMb} MB")
+                                        }
+                                        onIntent(
+                                            InspectorIntent.CopyText(
+                                                label = "Leak Report",
+                                                text = summary,
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
                         }
                     } else {
                         items(

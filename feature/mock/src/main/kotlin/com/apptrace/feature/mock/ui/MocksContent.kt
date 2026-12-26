@@ -224,7 +224,8 @@ fun MocksContent(
                 val endpointPath = group.first().pathPattern.trim()
                 val groupActiveCount = group.count { it.enabled }
                 val hasActiveRule = groupActiveCount > 0
-                val isExpanded = if (groupByEndpoint) {
+                val showGroupHeader = groupByEndpoint && group.size > 1
+                val isExpanded = if (showGroupHeader) {
                     expandedOverrides[groupKey] ?: hasActiveRule
                 } else {
                     true
@@ -246,7 +247,7 @@ fun MocksContent(
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        if (groupByEndpoint) {
+                        if (showGroupHeader) {
                         // Endpoint group header (tap to collapse/expand)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -292,7 +293,7 @@ fun MocksContent(
 
                         AnimatedVisibility(visible = isExpanded) {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                if (groupByEndpoint) {
+                                if (showGroupHeader) {
                                     HorizontalDivider(
                                         thickness = 1.dp,
                                         color = palette.outlineVariant.copy(alpha = 0.6f),

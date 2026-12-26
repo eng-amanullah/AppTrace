@@ -15,6 +15,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
@@ -71,6 +72,7 @@ class AppTraceNotificationService(
     private var receiverRegistered = false
     private var lastBubbleEnabled = false
     private var isBubbleExpanded = false
+    private var bubbleShortcutRegistered = false
     private val _isBubbleShowing = MutableStateFlow(value = false)
     override val isBubbleShowing: StateFlow<Boolean> = _isBubbleShowing.asStateFlow()
 
@@ -404,18 +406,22 @@ class AppTraceNotificationService(
             (clazz.getMethod("getLeaks").invoke(instance) as? StateFlow<List<*>>)
                 ?.value?.size ?: 0
         }.getOrDefault(0)
-        val icon = IconCompat.createWithBitmap(
-            createBubbleBadgeBitmap(
-                apiCount = logs.size,
-                issueCount = events.count {
-                    it.type == TraceEventType.CRASH || it.type == TraceEventType.ANR
-                } + leakCount,
-                isExpanded = isBubbleExpanded,
-            ),
+        val apiCount = logs.size
+        val eventCount = events.count { it.type == TraceEventType.EVENT }
+        val issueCount = events.count {
+            it.type == TraceEventType.CRASH || it.type == TraceEventType.ANR
+        } + leakCount
+        val badgeBitmap = createBubbleBadgeBitmap(
+            apiCount = apiCount,
+            eventCount = eventCount,
+            issueCount = issueCount,
+            isExpanded = isBubbleExpanded,
         )
+        val icon = IconCompat.createWithBitmap(badgeBitmap)
 
-        // Launcher shortcut uses the same live-badged bitmap so OEMs that pull the bubble
-        // icon from the shortcut always display our exact design & live counts.
+        // Register the dynamic shortcut once (and refresh it once per update without double-calling
+        // pushDynamicShortcut + updateShortcuts back-to-back, which triggers ShortcutService throttling
+        // on rapid identical hits).
         val shortcutIntent = openInspectorIntentFactory(appContext).apply {
             action = Intent.ACTION_VIEW
         }
@@ -427,8 +433,12 @@ class AppTraceNotificationService(
             .setIntent(shortcutIntent)
             .build()
         runCatching {
-            ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut)
-            ShortcutManagerCompat.updateShortcuts(appContext, listOf(shortcut))
+            if (!bubbleShortcutRegistered) {
+                ShortcutManagerCompat.pushDynamicShortcut(appContext, shortcut)
+                bubbleShortcutRegistered = true
+            } else {
+                ShortcutManagerCompat.updateShortcuts(appContext, listOf(shortcut))
+            }
         }
 
         val (peekTitle, peekSubtitle) = buildBubblePeekLines(
@@ -436,6 +446,7 @@ class AppTraceNotificationService(
             events = events,
             fallbackTitle = summary,
         )
+        val now = System.currentTimeMillis()
         // Map line 1 -> senderName (top slot) and line 2 -> message (bottom slot)
         // so SystemUI's BubbleFlyoutView renders zero blank header space above the endpoint.
         val bot = Person.Builder()
@@ -445,7 +456,7 @@ class AppTraceNotificationService(
             .build()
 
         val messagingStyle = NotificationCompat.MessagingStyle(bot)
-            .addMessage(peekSubtitle, System.currentTimeMillis(), bot)
+            .addMessage(peekSubtitle, now, bot)
 
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         val canAutoBubble = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -469,11 +480,22 @@ class AppTraceNotificationService(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val countExtras = android.os.Bundle().apply {
+            putInt("apptrace_api_count", apiCount)
+            putInt("apptrace_event_count", eventCount)
+            putInt("apptrace_issue_count", issueCount)
+            putLong("apptrace_update_ts", now)
+        }
+
         val notification = NotificationCompat.Builder(appContext, BUBBLE_CHANNEL_ID)
             .setSmallIcon(ServiceR.drawable.ic_apptrace_notification)
+            .setLargeIcon(badgeBitmap)
             .setContentTitle(appContext.getString(R.string.apptrace_notification_short_label))
             .setContentText(summary)
             .setNumber(totalCount)
+            .setWhen(now)
+            .setShowWhen(true)
+            .setExtras(countExtras)
             .setShortcutId(BUBBLE_SHORTCUT_ID)
             .setStyle(messagingStyle)
             .setBubbleMetadata(bubbleMetadata)
@@ -511,8 +533,11 @@ class AppTraceNotificationService(
         }
     }
 
+    private enum class BubbleBadgeKind { API, EVENT, CRASH }
+
     private fun createBubbleBadgeBitmap(
         apiCount: Int,
+        eventCount: Int,
         issueCount: Int,
         isExpanded: Boolean,
     ): Bitmap {
@@ -549,12 +574,27 @@ class AppTraceNotificationService(
             logoDrawable.draw(canvas)
         }
 
+        // Left-center Event Count Badge (#B45309 amber pill with bolt icon)
+        if (eventCount > 0) {
+            drawCornerCountPill(
+                canvas = canvas,
+                count = eventCount,
+                kind = BubbleBadgeKind.EVENT,
+                bgColor = "#B45309".toColorInt(),
+                anchorX = 6f,
+                anchorY = center,
+                alignRight = false,
+                alignBottom = false,
+                centerVertically = true,
+            )
+        }
+
         // Top-right API Call Count Badge (#004CCD pill, inset inside OS circle mask)
         if (apiCount > 0) {
             drawCornerCountPill(
                 canvas = canvas,
                 count = apiCount,
-                isApi = true,
+                kind = BubbleBadgeKind.API,
                 bgColor = "#004CCD".toColorInt(),
                 anchorX = size - 16f,
                 anchorY = 18f,
@@ -563,13 +603,13 @@ class AppTraceNotificationService(
             )
         }
 
-        // Crash / ANR / Leak Count Badge (#BA1A1A pill):
+        // Crash / ANR / Leak Count Badge (#BA1A1A pill with bug icon):
         // bottom-right when collapsed, bottom-left when expanded (clear of OS host badge).
         if (issueCount > 0) {
             drawCornerCountPill(
                 canvas = canvas,
                 count = issueCount,
-                isApi = false,
+                kind = BubbleBadgeKind.CRASH,
                 bgColor = "#BA1A1A".toColorInt(),
                 anchorX = if (isExpanded) 16f else size - 16f,
                 anchorY = size - 18f,
@@ -584,12 +624,13 @@ class AppTraceNotificationService(
     private fun drawCornerCountPill(
         canvas: Canvas,
         count: Int,
-        isApi: Boolean,
+        kind: BubbleBadgeKind,
         bgColor: Int,
         anchorX: Float,
         anchorY: Float,
         alignRight: Boolean,
         alignBottom: Boolean,
+        centerVertically: Boolean = false,
     ) {
         val label = if (count > 99) "99+" else "$count"
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -605,7 +646,11 @@ class AppTraceNotificationService(
         val pillH = 44f
         val pillW = maxOf(pillH, padH + iconW + gap + textW + padH)
         val rectLeft = if (alignRight) anchorX - pillW else anchorX
-        val rectTop = if (alignBottom) anchorY - pillH else anchorY
+        val rectTop = when {
+            centerVertically -> anchorY - pillH / 2f
+            alignBottom -> anchorY - pillH
+            else -> anchorY
+        }
         val rect = RectF(rectLeft, rectTop, rectLeft + pillW, rectTop + pillH)
 
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -624,28 +669,82 @@ class AppTraceNotificationService(
         val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
-            strokeWidth = 3f
+            strokeWidth = 2.6f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.FILL
+        }
         val ix = rect.left + padH + iconW / 2f
         val iy = rect.centerY()
-        if (isApi) {
-            // Up/down arrows (swap_vert)
-            canvas.drawLine(ix - 4f, iy + 6f, ix - 4f, iy - 6f, iconPaint)
-            canvas.drawLine(ix - 7f, iy - 3f, ix - 4f, iy - 6f, iconPaint)
-            canvas.drawLine(ix - 1f, iy - 3f, ix - 4f, iy - 6f, iconPaint)
-            canvas.drawLine(ix + 4f, iy - 6f, ix + 4f, iy + 6f, iconPaint)
-            canvas.drawLine(ix + 1f, iy + 3f, ix + 4f, iy + 6f, iconPaint)
-            canvas.drawLine(ix + 7f, iy + 3f, ix + 4f, iy + 6f, iconPaint)
-        } else {
-            // Simple exclamation mark inside bug pill
-            canvas.drawLine(ix, iy - 7f, ix, iy + 2f, iconPaint)
-            val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                style = Paint.Style.FILL
+        when (kind) {
+            BubbleBadgeKind.API -> {
+                // Up/down arrows (swap_vert)
+                canvas.drawLine(ix - 4f, iy + 6f, ix - 4f, iy - 6f, iconPaint)
+                canvas.drawLine(ix - 7f, iy - 3f, ix - 4f, iy - 6f, iconPaint)
+                canvas.drawLine(ix - 1f, iy - 3f, ix - 4f, iy - 6f, iconPaint)
+                canvas.drawLine(ix + 4f, iy - 6f, ix + 4f, iy + 6f, iconPaint)
+                canvas.drawLine(ix + 1f, iy + 3f, ix + 4f, iy + 6f, iconPaint)
+                canvas.drawLine(ix + 7f, iy + 3f, ix + 4f, iy + 6f, iconPaint)
             }
-            canvas.drawCircle(ix, iy + 6.5f, 2f, dotPaint)
+
+            BubbleBadgeKind.EVENT -> {
+                // Crisp lightning bolt (bolt)
+                val bolt = Path().apply {
+                    moveTo(ix + 1.5f, iy - 8f)
+                    lineTo(ix - 5.5f, iy + 1f)
+                    lineTo(ix + 0.5f, iy + 1f)
+                    lineTo(ix - 1.5f, iy + 8f)
+                    lineTo(ix + 5.5f, iy - 1f)
+                    lineTo(ix - 0.5f, iy - 1f)
+                    close()
+                }
+                canvas.drawPath(bolt, fillPaint)
+            }
+
+            BubbleBadgeKind.CRASH -> {
+                // Material bug_report silhouette (matches reference screenshot)
+                val body = Path().apply {
+                    addRoundRect(
+                        RectF(ix - 4.8f, iy - 2.6f, ix + 4.8f, iy + 7.2f),
+                        4.8f,
+                        4.8f,
+                        Path.Direction.CW,
+                    )
+                }
+                canvas.drawPath(body, fillPaint)
+                // Head dome sitting on top of body
+                canvas.drawCircle(ix, iy - 4.6f, 2.7f, fillPaint)
+                // Antennae
+                val legPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.WHITE
+                    style = Paint.Style.STROKE
+                    strokeWidth = 2.0f
+                    strokeCap = Paint.Cap.ROUND
+                    strokeJoin = Paint.Join.ROUND
+                }
+                canvas.drawLine(ix - 1.6f, iy - 6.6f, ix - 3.6f, iy - 8.6f, legPaint)
+                canvas.drawLine(ix + 1.6f, iy - 6.6f, ix + 3.6f, iy - 8.6f, legPaint)
+                // 3 pairs of angled legs (Material bug_report style)
+                canvas.drawLine(ix - 4.4f, iy - 0.8f, ix - 7.8f, iy - 2.2f, legPaint)
+                canvas.drawLine(ix - 4.8f, iy + 2.2f, ix - 8.0f, iy + 2.2f, legPaint)
+                canvas.drawLine(ix - 4.4f, iy + 5.2f, ix - 7.8f, iy + 6.6f, legPaint)
+                canvas.drawLine(ix + 4.4f, iy - 0.8f, ix + 7.8f, iy - 2.2f, legPaint)
+                canvas.drawLine(ix + 4.8f, iy + 2.2f, ix + 8.0f, iy + 2.2f, legPaint)
+                canvas.drawLine(ix + 4.4f, iy + 5.2f, ix + 7.8f, iy + 6.6f, legPaint)
+                // Subtle vertical seam line matching bug_report icon
+                val seamPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = bgColor
+                    style = Paint.Style.STROKE
+                    strokeWidth = 1.4f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                canvas.drawLine(ix, iy - 1.4f, ix, iy + 5.8f, seamPaint)
+                // Horizontal wing bar
+                canvas.drawLine(ix - 2.8f, iy + 1.8f, ix + 2.8f, iy + 1.8f, seamPaint)
+            }
         }
 
         val textX = rect.left + padH + iconW + gap

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -55,46 +57,48 @@ fun CommonExpandableGroupCard(
 ) {
     Surface(
         color = palette.surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (highlighted) {
-                accentColor.copy(alpha = 0.5f)
-            } else {
-                palette.outlineVariant.copy(alpha = 0.7f)
-            },
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(color = palette.surfaceContainerLow)
+                    .background(
+                        color = if (highlighted) {
+                            accentColor.copy(alpha = if (palette.isDark) 0.10f else 0.06f)
+                        } else {
+                            palette.surfaceContainerLow.copy(alpha = 0.55f)
+                        },
+                    )
                     .clickable(onClick = onToggleExpanded)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 if (!badgeLabel.isNullOrBlank()) {
                     Text(
                         text = badgeLabel,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = accentColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
                         modifier = Modifier
+                            .width(width = 52.dp)
                             .clip(shape = RoundedCornerShape(size = 6.dp))
                             .background(color = accentColor.copy(alpha = 0.14f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
                 }
-                Column(modifier = Modifier.weight(weight = 1f)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                    modifier = Modifier.weight(weight = 1f),
+                ) {
                     Text(
                         text = title,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = palette.onSurface,
                         maxLines = 2,
@@ -103,7 +107,7 @@ fun CommonExpandableGroupCard(
                     if (!subtitle.isNullOrBlank()) {
                         Text(
                             text = subtitle,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = palette.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -113,7 +117,7 @@ fun CommonExpandableGroupCard(
                 Text(
                     text = countLabel,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (highlighted) accentColor else palette.onSurfaceVariant,
                 )
@@ -138,6 +142,11 @@ fun CommonExpandableGroupCard(
                     content()
                 }
             }
+
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = palette.outlineVariant.copy(alpha = 0.6f),
+            )
         }
     }
 }

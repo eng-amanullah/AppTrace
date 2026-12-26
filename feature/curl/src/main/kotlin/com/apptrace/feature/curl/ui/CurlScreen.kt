@@ -29,6 +29,7 @@ import com.apptrace.core.common.extensions.isHttpUrl
 import com.apptrace.core.network.CurlParser
 import com.apptrace.core.network.NetworkReplayClient
 import com.apptrace.core.network.NetworkReplayResult
+import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -124,10 +125,13 @@ fun CurlScreen(
         }
 
         val canSend = !isSending && parsedCurl != null
-        Button(
+        CommonButton(
+            text = if (isSending) "Sending..." else "Send cURL",
+            palette = palette,
+            enabled = canSend,
             onClick = {
-                val parsed = parsedCurl ?: return@Button
-                if (isSending) return@Button
+                val parsed = parsedCurl ?: return@CommonButton
+                if (isSending) return@CommonButton
                 val draftLog = NetworkLog(
                     id = UUID.randomUUID().toString(),
                     method = parsed.method,
@@ -145,13 +149,6 @@ fun CurlScreen(
                     isSending = false
                 }
             },
-            enabled = canSend,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = palette.primary,
-                contentColor = palette.onPrimary,
-                disabledContainerColor = palette.disabledContainerColor,
-                disabledContentColor = palette.disabledContentColor,
-            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
@@ -159,13 +156,7 @@ fun CurlScreen(
                     end = 16.dp,
                     bottom = 16.dp,
                 ),
-        ) {
-            Text(
-                text = if (isSending) "Sending..." else "Send cURL",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        )
     }
 }
 

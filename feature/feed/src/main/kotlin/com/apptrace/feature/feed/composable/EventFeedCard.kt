@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -185,7 +186,11 @@ fun EventFeedCard(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.BugReport,
+                            imageVector = if (event.type == TraceEventType.EVENT) {
+                                Icons.Rounded.Bolt
+                            } else {
+                                Icons.Rounded.BugReport
+                            },
                             contentDescription = null,
                             tint = toneColor,
                             modifier = Modifier.size(size = 14.dp),

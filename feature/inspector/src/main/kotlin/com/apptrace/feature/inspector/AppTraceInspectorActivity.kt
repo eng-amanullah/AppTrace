@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.permissions.AppTracePermissionUtils
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -217,7 +218,9 @@ open class AppTraceInspectorActivity : FragmentActivity() {
                                         text = authError ?: stringResource(id = R.string.apptrace_lock_subtitle),
                                         color = palette.onSurfaceVariant,
                                     )
-                                    Button(
+                                    CommonButton(
+                                        text = stringResource(id = R.string.apptrace_lock_action_unlock),
+                                        palette = palette,
                                         onClick = {
                                             if (!biometricAvailable) {
                                                 authError = getString(R.string.apptrace_lock_not_available)
@@ -225,9 +228,7 @@ open class AppTraceInspectorActivity : FragmentActivity() {
                                                 promptTrigger++
                                             }
                                         },
-                                    ) {
-                                        Text(text = stringResource(id = R.string.apptrace_lock_action_unlock))
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -279,9 +280,11 @@ open class AppTraceInspectorActivity : FragmentActivity() {
                                     text = stringResource(id = R.string.apptrace_not_initialized),
                                     color = palette.onSurface,
                                 )
-                                Button(onClick = { retryTrigger++ }) {
-                                    Text(text = stringResource(id = android.R.string.ok))
-                                }
+                                CommonButton(
+                                    text = stringResource(id = android.R.string.ok),
+                                    palette = palette,
+                                    onClick = { retryTrigger++ },
+                                )
                             }
                         } else {
                             CircularProgressIndicator(color = palette.primary)

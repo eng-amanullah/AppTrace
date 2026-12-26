@@ -139,9 +139,10 @@ class AnalyticsAutoInjectClassVisitorTest {
 
         val transformedCw = ClassWriter(ClassWriter.COMPUTE_MAXS)
         ClassReader(cw.toByteArray()).accept(
-            AnalyticsAutoInjectClassVisitor.forMixpanel(
+            AnalyticsAutoInjectClassVisitor(
                 api = Opcodes.ASM9,
                 nextVisitor = transformedCw,
+                target = AnalyticsAutoInjectClassVisitor.MIXPANEL_TARGET,
             ),
             0,
         )

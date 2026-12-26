@@ -226,23 +226,41 @@ fun RecompositionContent(
                                 items = groupedEntries,
                                 key = { it.key },
                             ) { (tag, groupList) ->
-                                val isExpanded = expandedGroups[tag] ?: false
-                                RecompositionGroupCard(
-                                    groupTitle = tag,
-                                    entries = groupList,
-                                    isExpanded = isExpanded,
-                                    palette = palette,
-                                    onToggleExpanded = { expandedGroups[tag] = !isExpanded },
-                                    onCopy = { entry ->
-                                        val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
-                                        onIntent(
-                                            InspectorIntent.CopyText(
-                                                label = entry.name,
-                                                text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
-                                            ),
-                                        )
-                                    },
-                                )
+                                if (groupList.size > 1) {
+                                    val isExpanded = expandedGroups[tag] ?: false
+                                    RecompositionGroupCard(
+                                        groupTitle = tag,
+                                        entries = groupList,
+                                        isExpanded = isExpanded,
+                                        palette = palette,
+                                        onToggleExpanded = { expandedGroups[tag] = !isExpanded },
+                                        onCopy = { entry ->
+                                            val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
+                                            onIntent(
+                                                InspectorIntent.CopyText(
+                                                    label = entry.name,
+                                                    text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
+                                                ),
+                                            )
+                                        },
+                                    )
+                                } else {
+                                    val entry = groupList.first()
+                                    RecompositionRow(
+                                        entry = entry,
+                                        palette = palette,
+                                        onCopy = {
+                                            val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
+                                            onIntent(
+                                                InspectorIntent.CopyText(
+                                                    label = entry.name,
+                                                    text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                                }
                             }
                         } else {
                             items(

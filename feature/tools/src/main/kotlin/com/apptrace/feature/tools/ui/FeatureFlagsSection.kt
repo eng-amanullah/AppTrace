@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -101,7 +102,10 @@ internal fun FeatureFlagsSection(palette: AppTracePalette) {
                 modifier = Modifier.weight(1f),
             )
         }
-        Button(
+        CommonButton(
+            text = "Apply Override",
+            palette = palette,
+            enabled = newKey.isNotBlank(),
             onClick = {
                 val key = newKey.trim()
                 if (key.isNotEmpty()) {
@@ -110,17 +114,8 @@ internal fun FeatureFlagsSection(palette: AppTracePalette) {
                     newVal = ""
                 }
             },
-            enabled = newKey.isNotBlank(),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = palette.primary,
-                contentColor = palette.onPrimary,
-                disabledContainerColor = palette.disabledContainerColor,
-                disabledContentColor = palette.disabledContentColor,
-            ),
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(text = "Apply Override", fontSize = 12.sp)
-        }
+        )
     }
 }
 

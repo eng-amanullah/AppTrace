@@ -119,21 +119,17 @@ fun CommonStatusBottomSheet(
                         Text(text = secondaryLabel)
                     }
                 }
-                Button(
+                CommonButton(
+                    text = primaryLabel,
+                    palette = palette,
+                    containerColor = if (useErrorButtonColor) palette.error else accent,
+                    contentColor = palette.onPrimary,
                     onClick = {
                         onPrimaryClick()
                         onDismissRequest()
                     },
-                    shape = RoundedCornerShape(size = 8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (useErrorButtonColor) palette.error else accent,
-                        contentColor = palette.onPrimary,
-                    ),
-                    contentPadding = PaddingValues(vertical = 10.dp),
                     modifier = Modifier.weight(weight = 1f),
-                ) {
-                    Text(text = primaryLabel)
-                }
+                )
             }
         }
     }

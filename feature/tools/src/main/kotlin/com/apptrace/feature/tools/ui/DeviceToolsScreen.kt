@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.constants.AppTraceConstants
 import com.apptrace.core.ui.common.AppTraceMessageBus
+import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.common.CommonWarningBottomSheet
 import com.apptrace.core.ui.common.DeleteConfirmBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
@@ -181,9 +182,12 @@ fun DeviceToolsScreen(
                     val normalizedDeeplink = remember(key1 = deeplinkInput) {
                         DeviceInfoCollector.normalizeDeeplink(deeplinkInput)
                     }
-                    Button(
+                    CommonButton(
+                        text = "Launch Deeplink",
+                        palette = palette,
+                        enabled = normalizedDeeplink != null,
                         onClick = {
-                            val normalized = normalizedDeeplink ?: return@Button
+                            val normalized = normalizedDeeplink ?: return@CommonButton
                             runCatching {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(normalized)).apply {
                                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -200,21 +204,8 @@ fun DeviceToolsScreen(
                                 )
                             }
                         },
-                        enabled = normalizedDeeplink != null,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = palette.primary,
-                            contentColor = palette.onPrimary,
-                            disabledContainerColor = palette.disabledContainerColor,
-                            disabledContentColor = palette.disabledContentColor,
-                        ),
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            text = "Launch Deeplink",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+                    )
                     if (recentLinks.isNotEmpty()) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(space = 6.dp),
@@ -267,7 +258,11 @@ fun DeviceToolsScreen(
                         horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Button(
+                        CommonButton(
+                            text = "App Info",
+                            palette = palette,
+                            containerColor = palette.surfaceContainer,
+                            contentColor = palette.onSurface,
                             onClick = {
                                 runCatching {
                                     val intent = Intent(
@@ -277,34 +272,24 @@ fun DeviceToolsScreen(
                                     context.startActivity(intent)
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.surfaceContainer),
                             modifier = Modifier.weight(weight = 1f),
-                        ) {
-                            Text(
-                                text = "App Info",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.onSurface,
-                            )
-                        }
-                        Button(
+                        )
+                        CommonButton(
+                            text = "Clear Cache",
+                            palette = palette,
+                            containerColor = palette.errorSoft,
+                            contentColor = palette.error,
                             onClick = { showClearCacheConfirm = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.errorSoft),
                             modifier = Modifier.weight(weight = 1f),
-                        ) {
-                            Text(
-                                text = "Clear Cache",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.error,
-                            )
-                        }
+                        )
                     }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Button(
+                        CommonButton(
+                            text = "Bug Snapshot",
+                            palette = palette,
                             onClick = {
                                 val md = BugSnapshotBuilder.buildMarkdown(
                                     deviceSnapshot = snapshot,
@@ -321,28 +306,16 @@ fun DeviceToolsScreen(
                                     ),
                                 )
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
                             modifier = Modifier.weight(weight = 1f),
-                        ) {
-                            Text(
-                                text = "Bug Snapshot",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.onPrimary,
-                            )
-                        }
-                        Button(
+                        )
+                        CommonButton(
+                            text = "Restart App",
+                            palette = palette,
+                            containerColor = palette.warningSoft,
+                            contentColor = palette.warning,
                             onClick = { showRestartConfirm = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = palette.warningSoft),
                             modifier = Modifier.weight(weight = 1f),
-                        ) {
-                            Text(
-                                text = "Restart App",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.warning,
-                            )
-                        }
+                        )
                     }
                 }
             }

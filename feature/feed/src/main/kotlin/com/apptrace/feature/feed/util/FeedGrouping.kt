@@ -62,7 +62,7 @@ fun groupFeedItems(
                     subtitle = "Latest: $statusText$durText",
                     items = list,
                     isError = hasError,
-                    isGrouped = shouldGroup,
+                    isGrouped = shouldGroup && list.size > 1,
                 )
             }
 
@@ -80,7 +80,7 @@ fun groupFeedItems(
                     subtitle = event.subtitle.ifBlank { event.meta.ifBlank { null } },
                     items = list,
                     isError = event.type == TraceEventType.CRASH || event.type == TraceEventType.ANR,
-                    isGrouped = shouldGroup,
+                    isGrouped = shouldGroup && list.size > 1,
                 )
             }
         }

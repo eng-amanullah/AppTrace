@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -79,12 +80,12 @@ internal fun BiometricPromptSection(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
-        Button(
+        CommonButton(
+            text = stringResource(id = R.string.apptrace_sec_unlock_biometric),
+            palette = palette,
             onClick = onUnlock,
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(text = stringResource(id = R.string.apptrace_sec_unlock_biometric))
-        }
+        )
         TextButton(onClick = onUnlock) {
             Text(text = stringResource(id = R.string.apptrace_sec_unlock_credential))
         }

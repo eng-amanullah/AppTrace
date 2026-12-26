@@ -53,12 +53,14 @@ class FeedGroupingTest {
         assertEquals("GET", getGroup.badge)
         assertEquals("/v1/users", getGroup.title)
         assertEquals(2, getGroup.items.size)
+        assertTrue(getGroup.isGrouped)
         assertFalse(getGroup.isError)
 
         val postGroup = groups[1]
         assertEquals("POST", postGroup.badge)
         assertEquals("/v1/users", postGroup.title)
         assertEquals(1, postGroup.items.size)
+        assertFalse(postGroup.isGrouped)
         assertTrue(postGroup.isError)
     }
 

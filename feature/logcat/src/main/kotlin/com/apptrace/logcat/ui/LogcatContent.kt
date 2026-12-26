@@ -278,26 +278,46 @@ fun LogcatContent(
                                 items = groupedEntries,
                                 key = { _, pair -> pair.key },
                             ) { _, (tag, groupList) ->
-                                val isExpanded = expandedGroups[tag] ?: false
-                                LogcatGroupCard(
-                                    tag = tag,
-                                    entries = groupList,
-                                    isExpanded = isExpanded,
-                                    expandedEntryId = expandedId,
-                                    palette = palette,
-                                    onToggleGroupExpanded = { expandedGroups[tag] = !isExpanded },
-                                    onToggleEntryExpanded = { id ->
-                                        expandedId = if (expandedId == id) null else id
-                                    },
-                                    onCopy = { entry ->
-                                        onIntent(
-                                            InspectorIntent.CopyText(
-                                                label = entry.tag,
-                                                text = entry.raw,
-                                            ),
-                                        )
-                                    },
-                                )
+                                if (groupList.size > 1) {
+                                    val isExpanded = expandedGroups[tag] ?: false
+                                    LogcatGroupCard(
+                                        tag = tag,
+                                        entries = groupList,
+                                        isExpanded = isExpanded,
+                                        expandedEntryId = expandedId,
+                                        palette = palette,
+                                        onToggleGroupExpanded = { expandedGroups[tag] = !isExpanded },
+                                        onToggleEntryExpanded = { id ->
+                                            expandedId = if (expandedId == id) null else id
+                                        },
+                                        onCopy = { entry ->
+                                            onIntent(
+                                                InspectorIntent.CopyText(
+                                                    label = entry.tag,
+                                                    text = entry.raw,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                } else {
+                                    val entry = groupList.first()
+                                    LogcatRow(
+                                        entry = entry,
+                                        expanded = entry.id == expandedId,
+                                        palette = palette,
+                                        onToggleExpand = {
+                                            expandedId = if (entry.id == expandedId) null else entry.id
+                                        },
+                                        onCopy = {
+                                            onIntent(
+                                                InspectorIntent.CopyText(
+                                                    label = entry.tag,
+                                                    text = entry.raw,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                }
                             }
                         } else {
                             itemsIndexed(

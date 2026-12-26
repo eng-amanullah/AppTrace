@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.ui.R
+import com.apptrace.core.ui.common.CommonButton
 import com.apptrace.core.ui.theme.AppTracePalette
 import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
@@ -52,21 +53,13 @@ internal fun DetailMockSaveBar(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Button(
-                onClick = onSaveClick,
+            CommonButton(
+                text = stringResource(id = R.string.apptrace_save_rule),
+                palette = palette,
                 enabled = enabled,
-                shape = RoundedCornerShape(size = 8.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = palette.primary,
-                    contentColor = palette.onPrimary,
-                    disabledContainerColor = palette.disabledContainerColor,
-                    disabledContentColor = palette.disabledContentColor,
-                ),
-                contentPadding = PaddingValues(vertical = 10.dp),
+                onClick = onSaveClick,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(id = R.string.apptrace_save_rule))
-            }
+            )
         }
     }
 }
