@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
                         .header(name = "Content-Type", value = "application/json;charset=UTF-8")
                         .header(name = "X-Request-Id", value = "req-918273645")
                         .body(
-                            body = """{"deviceId":"c8a91f02-99b4-41d0","status":"verified","appVersion":"1.0.0-demo"}"""
+                            body = """{"deviceId":"c8a91f02-99b4-41d0","status":"verified","appVersion":"1.0.4-demo"}"""
                                 .toResponseBody(contentType = jsonMediaType),
                         )
                         .build()
@@ -235,7 +235,7 @@ class MainActivity : ComponentActivity() {
                                             "https://api-demo.apptrace.example.com" +
                                                 "/api/v2/workspaces/demo-studio-01/projects/sample-catalog" +
                                                 "/collections/featured-items/recommendations/active" +
-                                                "?channel=ANDROID_APP&appVersion=1.0.0-demo" +
+                                                "?channel=ANDROID_APP&appVersion=1.0.4-demo" +
                                                 "&accountId=acct-10042&requestId=46628681-8308-7687-99aa-bbccddeeff00" +
                                                 "&includeArchived=false&sortBy=rankAscending",
                                         )
@@ -276,7 +276,7 @@ class MainActivity : ComponentActivity() {
                                                 name = "Authorization",
                                                 value = "Bearer sample.demo.token-value-for-expand-toggle",
                                             )
-                                            .header(name = "X-App-Version", value = "1.0.0-demo")
+                                            .header(name = "X-App-Version", value = "1.0.4-demo")
                                             .post(
                                                 body = """{"deviceId":"c8a91f02","platform":"ANDROID"}"""
                                                     .toRequestBody(contentType = jsonMediaType),
