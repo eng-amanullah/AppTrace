@@ -54,7 +54,6 @@ fun CommonExpandableGroupCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(size = 12.dp),
         color = palette.surface,
         border = BorderStroke(
             width = 1.dp,

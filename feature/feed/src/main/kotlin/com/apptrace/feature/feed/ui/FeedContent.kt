@@ -60,10 +60,14 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.feed.composable.EventFeedCard
+import com.apptrace.feature.feed.composable.EventSourceFilterRow
 import com.apptrace.feature.feed.composable.FeedGroupCard
 import com.apptrace.feature.feed.composable.FeedMethodFilterRow
 import com.apptrace.feature.feed.composable.NetworkFeedCard
+import com.apptrace.feature.feed.util.eventSourceCounts
+import com.apptrace.feature.feed.util.eventSourceLabel
 import com.apptrace.feature.feed.util.groupFeedItems
+import com.apptrace.feature.feed.util.hasMultipleEventSources
 import com.apptrace.feature.feed.contract.FeedState
 import com.apptrace.feature.feed.contract.FeedEvent
 import com.apptrace.feature.inspector.mvi.FeedFilter
@@ -93,9 +97,20 @@ fun FeedContent(
         pageCount = { pages.size },
     )
     val methodChipRowState = rememberLazyListState()
+    val eventSourceChipRowState = rememberLazyListState()
     val listStates = remember { pages.map { LazyListState() } }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    var activeEventSource by remember { mutableStateOf(value = "ALL") }
     var selectedFeedIds by remember { mutableStateOf(value = emptySet<String>()) }
+    val sourceCounts = remember(key1 = state.events) {
+        eventSourceCounts(events = state.events)
+    }
+    val showEventSourceFilter = hasMultipleEventSources(counts = sourceCounts)
+    LaunchedEffect(key1 = sourceCounts) {
+        if (activeEventSource != "ALL" && activeEventSource !in sourceCounts) {
+            activeEventSource = "ALL"
+        }
+    }
     var showDeleteConfirm by remember { mutableStateOf(value = false) }
     val validFeedIds = remember(key1 = state.logs, key2 = state.events) {
         state.unifiedItems.map { it.id }.toSet()
@@ -196,6 +211,20 @@ fun FeedContent(
                         onIntent(InspectorIntent.SelectHttpMethod(method = method))
                     },
                 )
+            } else if (state.activeFilter == FeedFilter.EVENT && showEventSourceFilter) {
+                val sources = remember(key1 = sourceCounts) {
+                    listOf("ALL") + sourceCounts.keys
+                }
+                EventSourceFilterRow(
+                    sources = sources,
+                    activeSource = activeEventSource,
+                    listState = eventSourceChipRowState,
+                    palette = palette,
+                    sourceCount = { src ->
+                        if (src == "ALL") sourceCounts.values.sum() else sourceCounts[src] ?: 0
+                    },
+                    onSelectSource = { source -> activeEventSource = source },
+                )
             }
         }
 
@@ -206,9 +235,19 @@ fun FeedContent(
                 .fillMaxWidth()
                 .weight(weight = 1f),
         ) { pageIndex ->
-            val items = state.filteredItemsFor(spec = pages[pageIndex])
+            val rawItems = state.filteredItemsFor(spec = pages[pageIndex])
+            val pageFilter = pages[pageIndex].filter
+            val items = remember(rawItems, pageFilter, showEventSourceFilter, activeEventSource) {
+                if (pageFilter == FeedFilter.EVENT && showEventSourceFilter && activeEventSource != "ALL") {
+                    rawItems.filter { item ->
+                        item is UnifiedFeedItem.Event && eventSourceLabel(event = item.event) == activeEventSource
+                    }
+                } else {
+                    rawItems
+                }
+            }
             val listState = listStates[pageIndex]
-            LaunchedEffect(key1 = pageIndex, key2 = state.feedSearch, key3 = state.activeHttpMethod) {
+            LaunchedEffect(pageIndex, state.feedSearch, state.activeHttpMethod, activeEventSource) {
                 onEvent(FeedEvent.ResetPagination(pageIndex = pageIndex))
             }
             val visibleCount = uiState.pageVisibleCounts[pageIndex] ?: FeedViewModel.DEFAULT_PAGE_SIZE
