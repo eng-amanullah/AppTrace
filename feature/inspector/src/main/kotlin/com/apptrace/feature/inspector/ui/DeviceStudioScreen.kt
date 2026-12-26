@@ -63,10 +63,11 @@ import com.apptrace.feature.inspector.composable.StudioModulesPanel
 import com.apptrace.feature.inspector.devtools.DeviceStudioModuleSpec
 import com.apptrace.feature.inspector.devtools.DeviceStudioPlugin
 import com.apptrace.feature.inspector.devtools.DeviceStudioRegistry
+import com.apptrace.feature.inspector.devtools.ScreensStudioPlugin
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.7"
+private const val JITPACK_VERSION = "1.0.8"
 
 @Composable
 private fun localizedStudioPluginLabel(plugin: DeviceStudioPlugin): String = when (plugin.key) {
@@ -75,6 +76,7 @@ private fun localizedStudioPluginLabel(plugin: DeviceStudioPlugin): String = whe
     "profiler" -> stringResource(id = R.string.apptrace_studio_tab_profiler)
     "recomposition" -> stringResource(id = R.string.apptrace_studio_tab_compose)
     "lifecycle" -> stringResource(id = R.string.apptrace_studio_tab_lifecycle)
+    ScreensStudioPlugin.KEY -> stringResource(id = R.string.apptrace_studio_tab_screens)
     "tools" -> stringResource(id = R.string.apptrace_studio_tab_tools)
     else -> plugin.label
 }
@@ -90,7 +92,30 @@ fun DeviceStudioScreen(
     onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val discoveredPlugins = remember {
-        DeviceStudioRegistry.discoverPlugins().distinctBy { it.key }
+        val raw = DeviceStudioRegistry.discoverPlugins().distinctBy { it.key }
+        val lifecycle = raw.firstOrNull { it.key == "lifecycle" }
+        val recomposition = raw.firstOrNull { it.key == "recomposition" }
+        if (lifecycle != null && recomposition != null) {
+            val combined = ScreensStudioPlugin(
+                lifecyclePlugin = lifecycle,
+                recompositionPlugin = recomposition,
+            )
+            buildList {
+                var inserted = false
+                raw.forEach { plugin ->
+                    if (plugin.key == "lifecycle" || plugin.key == "recomposition") {
+                        if (!inserted) {
+                            add(combined)
+                            inserted = true
+                        }
+                    } else {
+                        add(plugin)
+                    }
+                }
+            }
+        } else {
+            raw
+        }
     }
     var selectedKey by remember(key1 = discoveredPlugins) {
         mutableStateOf<String?>(value = discoveredPlugins.firstOrNull()?.key)

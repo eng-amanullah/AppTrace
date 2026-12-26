@@ -45,6 +45,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             themeMode = AppTraceThemeMode.entries.firstOrNull { it.name == themeName } ?: AppTraceThemeMode.SYSTEM,
             compactFeedEnabled = prefs.getBoolean(KEY_COMPACT_FEED_ENABLED, false),
             floatingBubbleEnabled = prefs.getBoolean(KEY_BUBBLE_ENABLED, false),
+            autoCloseBubbleOnTaskRemoved = prefs.getBoolean(KEY_AUTO_CLOSE_BUBBLE_ON_TASK_REMOVED, false),
             floatingMode = FloatingMode.entries.firstOrNull { it.name == modeName } ?: FloatingMode.SYSTEM_BUBBLE,
             bubbleSize = BubbleSize.entries.firstOrNull { it.name == sizeName } ?: BubbleSize.LARGE,
             bubbleViewMode = BubbleViewMode.FULL,
@@ -67,6 +68,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 .putString(KEY_THEME, s.themeMode.name)
                 .putBoolean(KEY_COMPACT_FEED_ENABLED, s.compactFeedEnabled)
                 .putBoolean(KEY_BUBBLE_ENABLED, s.floatingBubbleEnabled)
+                .putBoolean(KEY_AUTO_CLOSE_BUBBLE_ON_TASK_REMOVED, s.autoCloseBubbleOnTaskRemoved)
                 .putString(KEY_FLOATING_MODE, s.floatingMode.name)
                 .putString(KEY_BUBBLE_SIZE, s.bubbleSize.name)
                 .putString(KEY_BUBBLE_VIEW_MODE, s.bubbleViewMode.name)
@@ -88,6 +90,7 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_THEME = "theme_mode"
         private const val KEY_COMPACT_FEED_ENABLED = "compact_feed_enabled"
         private const val KEY_BUBBLE_ENABLED = "floating_bubble_enabled"
+        private const val KEY_AUTO_CLOSE_BUBBLE_ON_TASK_REMOVED = "auto_close_bubble_on_task_removed"
         private const val KEY_FLOATING_MODE = "floating_mode"
         private const val KEY_BUBBLE_SIZE = "bubble_size"
         private const val KEY_BUBBLE_VIEW_MODE = "bubble_view_mode"

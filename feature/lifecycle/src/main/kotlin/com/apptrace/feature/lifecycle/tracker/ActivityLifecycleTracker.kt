@@ -53,6 +53,10 @@ object ActivityLifecycleTracker {
     private var application: Application? = null
     private var callbacks: Application.ActivityLifecycleCallbacks? = null
 
+    /** Optional hook notified when [clear] is invoked (used to reset screen deduplication state). */
+    @Volatile
+    var onCleared: (() -> Unit)? = null
+
     fun install(app: Application) {
         if (callbacks != null && application === app) return
         uninstall()
@@ -120,6 +124,7 @@ object ActivityLifecycleTracker {
 
     fun clear() {
         _entries.value = emptyList()
+        onCleared?.invoke()
     }
 
     /**

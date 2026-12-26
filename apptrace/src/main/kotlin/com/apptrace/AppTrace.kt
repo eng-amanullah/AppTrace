@@ -152,6 +152,10 @@ object AppTrace {
     private val dbScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var notificationsEnabled: Boolean = false
     private val notificationPermissionRequested = AtomicBoolean(false)
+    @Volatile
+    private var lastTrackedScreenName: String? = null
+    @Volatile
+    private var lastTrackedScreenAtMs: Long = 0L
 
     const val NOTIFICATION_PERMISSION_REQUEST_CODE = 7102
     private const val LAUNCHER_SHORTCUT_ID = AppTraceNotificationService.BUBBLE_SHORTCUT_ID
@@ -364,6 +368,10 @@ object AppTrace {
 
         registerAutoPermissionRequester(appContext = appContext)
         registerLauncherShortcut(appContext = appContext)
+        ActivityLifecycleTracker.onCleared = {
+            lastTrackedScreenName = null
+            lastTrackedScreenAtMs = 0L
+        }
         (application ?: (appContext as? Application))?.let { app ->
             ActivityLifecycleTracker.install(app = app)
         }
@@ -566,7 +574,29 @@ object AppTrace {
     fun trackRecomposition(name: String, tag: String = "") {
         if (!config.enabled) return
         RecompositionTracker.record(name = name, tag = tag)
+        val clean = name.trim()
+        if (isComposeScreenName(clean) && clean != lastTrackedScreenName) {
+            val now = System.currentTimeMillis()
+            val prev = lastTrackedScreenName
+            val prevAt = lastTrackedScreenAtMs
+            lastTrackedScreenName = clean
+            lastTrackedScreenAtMs = now
+            if (prev != null && prevAt > 0L) {
+                com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker.recordScreen(
+                    name = prev,
+                    event = "PAUSED",
+                    durationMs = (now - prevAt).coerceAtLeast(0L),
+                )
+            }
+            com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker.recordScreen(
+                name = clean,
+                event = "RESUMED",
+            )
+        }
     }
+
+    private fun isComposeScreenName(name: String): Boolean =
+        name.endsWith("Screen") || name.endsWith("Page") || name.endsWith("Route") || name.endsWith("Tab")
 
     fun addMockRule(rule: MockRule) = container.mockRuleRepository.add(rule)
     fun toggleMockRule(id: String) = container.mockRuleRepository.toggle(id)

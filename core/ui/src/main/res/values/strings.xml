@@ -32,6 +32,8 @@
     <string name="apptrace_size_medium">Medium</string>
     <string name="apptrace_size_large">Large</string>
     <string name="apptrace_settings_bubble">Floating Bubble</string>
+    <string name="apptrace_settings_auto_close_bubble">Auto-close bubble on app close</string>
+    <string name="apptrace_settings_auto_close_bubble_subtitle">Dismiss the floating bubble when the host app is swiped away from Recents</string>
     <string name="apptrace_settings_notification">Persistent Notification</string>
     <string name="apptrace_settings_vibration">Vibrate on Crash / ANR</string>
     <string name="apptrace_settings_confirm_clear">Skip clear feed confirmation</string>
@@ -264,6 +266,7 @@
     <string name="apptrace_studio_tab_compose">Compose</string>
     <string name="apptrace_studio_tab_lifecycle">Lifecycle</string>
     <string name="apptrace_studio_tab_tools">Tools</string>
+    <string name="apptrace_studio_tab_screens">Screens</string>
     <string name="apptrace_studio_tab_more">More</string>
     <string name="apptrace_studio_search">Search</string>
     <string name="apptrace_studio_close_search">Close search</string>

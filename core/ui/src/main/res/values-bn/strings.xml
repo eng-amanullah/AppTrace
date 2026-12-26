@@ -32,6 +32,8 @@
     <string name="apptrace_size_medium">মাঝারি</string>
     <string name="apptrace_size_large">বড়</string>
     <string name="apptrace_settings_bubble">ফ্লোটিং বাবল</string>
+    <string name="apptrace_settings_auto_close_bubble">অ্যাপ বন্ধ হলে বাবল বন্ধ করুন</string>
+    <string name="apptrace_settings_auto_close_bubble_subtitle">রিসেন্টস থেকে হোস্ট অ্যাপ সরালে ফ্লোটিং বাবল বন্ধ হয়ে যাবে</string>
     <string name="apptrace_settings_notification">স্থায়ী নোটিফিকেশন</string>
     <string name="apptrace_settings_vibration">ক্র্যাশ / ANR-এ ভাইব্রেশন</string>
     <string name="apptrace_settings_confirm_clear">ফিড মোছার আগে নিশ্চিতকরণ এড়িয়ে যান</string>
@@ -264,6 +266,7 @@
     <string name="apptrace_studio_tab_compose">কম্পোজ</string>
     <string name="apptrace_studio_tab_lifecycle">লাইফসাইকেল</string>
     <string name="apptrace_studio_tab_tools">টুলস</string>
+    <string name="apptrace_studio_tab_screens">স্ক্রিন</string>
     <string name="apptrace_studio_tab_more">আরও</string>
     <string name="apptrace_studio_search">খুঁজুন</string>
     <string name="apptrace_studio_close_search">সার্চ বন্ধ করুন</string>

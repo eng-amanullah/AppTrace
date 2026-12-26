@@ -43,6 +43,19 @@ object FeatureFlagRegistry {
         )
     }
 
+    /**
+     * Registers a map of flags in one call (e.g. Firebase Remote Config defaults or fetched map).
+     * Boolean values are registered as toggleable booleans; all other values as strings.
+     */
+    fun registerAll(flags: Map<String, Any>) {
+        flags.forEach { (key, value) ->
+            when (value) {
+                is Boolean -> registerBoolean(key = key, defaultValue = value)
+                else -> registerString(key = key, defaultValue = value.toString())
+            }
+        }
+    }
+
     fun setOverride(key: String, value: String) {
         _flags.update { list ->
             val existing = list.firstOrNull { it.key == key }

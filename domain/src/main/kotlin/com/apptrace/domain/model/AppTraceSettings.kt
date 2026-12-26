@@ -60,6 +60,7 @@ data class AppTraceSettings(
     val themeMode: AppTraceThemeMode = AppTraceThemeMode.SYSTEM,
     val compactFeedEnabled: Boolean = false,
     val floatingBubbleEnabled: Boolean = false,
+    val autoCloseBubbleOnTaskRemoved: Boolean = false,
     val floatingMode: FloatingMode = FloatingMode.SYSTEM_BUBBLE,
     val bubbleSize: BubbleSize = BubbleSize.LARGE,
     val bubbleViewMode: BubbleViewMode = BubbleViewMode.COMPACT,

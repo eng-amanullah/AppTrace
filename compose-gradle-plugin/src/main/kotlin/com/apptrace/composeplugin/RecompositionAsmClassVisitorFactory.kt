@@ -7,8 +7,11 @@ import com.android.build.api.instrumentation.InstrumentationParameters
 import org.objectweb.asm.ClassVisitor
 
 /**
- * AGP bytecode visitor factory that attaches [RecompositionClassVisitor] to host-project
- * classes in debug builds only.
+ * AGP bytecode visitor factory that attaches:
+ * - [OkHttpAutoInjectClassVisitor] to `okhttp3.OkHttpClient$Builder` for zero-line HTTP capture
+ * - [RecompositionClassVisitor] to host-project classes for automatic Compose & Screen tracking
+ *
+ * Runs in debug builds only; release builds are completely untouched.
  */
 abstract class RecompositionAsmClassVisitorFactory :
     AsmClassVisitorFactory<InstrumentationParameters.None> {
@@ -17,15 +20,25 @@ abstract class RecompositionAsmClassVisitorFactory :
         classContext: ClassContext,
         nextClassVisitor: ClassVisitor,
     ): ClassVisitor {
+        val className = classContext.currentClassData.className
+        if (className == OkHttpAutoInjectClassVisitor.BUILDER_CLASS_NAME) {
+            return OkHttpAutoInjectClassVisitor(
+                api = instrumentationContext.apiVersion.get(),
+                nextVisitor = nextClassVisitor,
+            )
+        }
         return RecompositionClassVisitor(
             api = instrumentationContext.apiVersion.get(),
             nextVisitor = nextClassVisitor,
-            internalClassName = classContext.currentClassData.className.replace(oldChar = '.', newChar = '/'),
+            internalClassName = className.replace(oldChar = '.', newChar = '/'),
         )
     }
 
     override fun isInstrumentable(classData: ClassData): Boolean {
         val name = classData.className
+        if (name == OkHttpAutoInjectClassVisitor.BUILDER_CLASS_NAME) {
+            return true
+        }
         return !name.startsWith(prefix = "com.apptrace.") &&
             !name.startsWith(prefix = "androidx.") &&
             !name.startsWith(prefix = "android.") &&

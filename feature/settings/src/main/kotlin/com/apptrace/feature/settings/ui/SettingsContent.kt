@@ -301,6 +301,19 @@ fun SettingsContent(
                             color = palette.onSurfaceVariant,
                         )
                     }
+                    SettingsSwitchRow(
+                        title = stringResource(id = R.string.apptrace_settings_auto_close_bubble),
+                        subtitle = stringResource(id = R.string.apptrace_settings_auto_close_bubble_subtitle),
+                        checked = settings.autoCloseBubbleOnTaskRemoved,
+                        palette = palette,
+                        onCheckedChange = { enabled ->
+                            onIntent(
+                                InspectorIntent.UpdateSettings(
+                                    transform = { cur -> cur.copy(autoCloseBubbleOnTaskRemoved = enabled) },
+                                ),
+                            )
+                        },
+                    )
                 }
                 }
             }

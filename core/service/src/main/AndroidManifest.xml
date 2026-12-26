@@ -10,5 +10,10 @@
                 <action android:name="com.apptrace.ACTION_CLEAR_FEED" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name="com.apptrace.core.service.notification.AppTraceTaskRemovedService"
+            android:exported="false"
+            android:stopWithTask="false" />
     </application>
 </manifest>

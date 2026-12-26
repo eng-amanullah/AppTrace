@@ -145,7 +145,21 @@ class AppTraceNotificationService(
                         dismissBubble()
                     }
                     lastBubbleEnabled = settings.floatingBubbleEnabled
+                    syncTaskRemovedService(
+                        enabled = settings.floatingBubbleEnabled && settings.autoCloseBubbleOnTaskRemoved,
+                    )
                 }
+        }
+    }
+
+    private fun syncTaskRemovedService(enabled: Boolean) {
+        val intent = Intent(appContext, AppTraceTaskRemovedService::class.java)
+        runCatching {
+            if (enabled) {
+                appContext.startService(intent)
+            } else {
+                appContext.stopService(intent)
+            }
         }
     }
 
@@ -479,6 +493,7 @@ class AppTraceNotificationService(
 
     override fun dismissBubble() {
         _isBubbleShowing.value = false
+        syncTaskRemovedService(enabled = false)
         runCatching {
             NotificationManagerCompat.from(appContext).cancel(BUBBLE_NOTIFICATION_ID)
         }

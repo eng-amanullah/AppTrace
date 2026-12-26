@@ -217,9 +217,17 @@ class AppTraceDataTest {
         assertTrue(events.events.value.isEmpty())
 
         val settings = InMemorySettingsRepository()
-        settings.update { it.copy(confirmBeforeClear = false, floatingBubbleEnabled = false) }
+        assertEquals(false, settings.settings.value.autoCloseBubbleOnTaskRemoved)
+        settings.update {
+            it.copy(
+                confirmBeforeClear = false,
+                floatingBubbleEnabled = false,
+                autoCloseBubbleOnTaskRemoved = true,
+            )
+        }
         assertEquals(false, settings.settings.value.confirmBeforeClear)
         assertEquals(false, settings.settings.value.floatingBubbleEnabled)
+        assertEquals(true, settings.settings.value.autoCloseBubbleOnTaskRemoved)
     }
 
     @Test

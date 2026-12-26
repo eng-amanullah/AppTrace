@@ -44,7 +44,7 @@ dependencyResolutionManagement {
 Add dependencies in your app module:
 
 ```kotlin
-val appTraceVersion = "1.0.7"
+val appTraceVersion = "1.0.8"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -58,7 +58,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.7"
+apptrace = "1.0.8"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -106,12 +106,12 @@ All Device Studio tabs are bundled in `apptrace` — no extra dependencies requi
 - **Logcat** — live host-app PID logs with OS/OEM/ART noise filtered out
 - **Leaks** — destroyed Activity retention warnings
 - **Profiler** — live FPS, jank, JVM/native heap, and thread count
-- **Compose** — recomposition count, rate, and stability (`AppTrace.trackRecomposition("MyScreen")`)
-- **Tools** — Device & Build Info + Copy Report, Deeplink Launcher with history, App Info / Clear Cache / Restart App, File & Cache Browser (`cacheDir` / `filesDir`), Layout Hierarchy Snapshot, Feature Flag Overrides, Background Jobs Viewer, and Shareable Full Bug Snapshot (`.md`). **No extra Android permissions required** — auto-initializes with zero host setup.
+- **Screens** — unified **Lifecycle** (automatic Activity, Fragment, and Compose screen transitions with `ACT`/`FRG`/`SCR` badges) + **Compose** (recomposition count, rate, and stability)
+- **Tools** — Device & Build Info + Copy Report, Deeplink Launcher with history, App Info / Clear Cache / Restart App, File & Cache Browser (`cacheDir` / `filesDir`), Layout Hierarchy Snapshot, Feature Flag Overrides, Background Jobs Viewer (**JobScheduler** & **WorkManager** auto-discovered with zero setup), and Shareable Full Bug Snapshot (`.md`). **No extra Android permissions required** — auto-initializes with zero host setup.
 
 ### Optional Host Hooks for Device Studio → Tools
 
-All Tools features work out of the box except two optional registries that stay empty until your app forwards data to them (zero extra dependencies required):
+All Tools features work out of the box — including **JobScheduler** and **WorkManager** auto-discovery. You only need a hook if you want **Feature Flag overrides** or custom non-OS coroutine jobs (zero extra dependencies required):
 
 ```kotlin
 import com.apptrace.feature.tools.devtools.BackgroundJobRecord
@@ -119,26 +119,31 @@ import com.apptrace.feature.tools.devtools.BackgroundJobStatus
 import com.apptrace.feature.tools.devtools.BackgroundJobsRegistry
 import com.apptrace.feature.tools.devtools.FeatureFlagRegistry
 
-// 1) Feature Flags / Remote Config Overrides
-FeatureFlagRegistry.registerBoolean("new_checkout", defaultValue = false)
-FeatureFlagRegistry.registerString("banner_text", defaultValue = "Welcome")
+// 1) Optional: Feature Flags / Remote Config Overrides (one-line map mirror)
+FeatureFlagRegistry.registerAll(
+    mapOf(
+        "new_checkout" to false,
+        "banner_text" to "Welcome",
+    ),
+)
 val enabled = FeatureFlagRegistry.getBoolean("new_checkout", fallback = false)
 val banner = FeatureFlagRegistry.getString("banner_text", fallback = "")
 
-// 2) Background Jobs (WorkManager / JobScheduler / coroutines)
+// 2) Optional: Custom non-OS jobs (JobScheduler & WorkManager are auto-detected)
 BackgroundJobsRegistry.record(
     BackgroundJobRecord(
-        id = workInfo.id.toString(),
-        name = "SyncWorker",
+        id = "sync_job_1",
+        name = "CustomSyncCoroutine",
         status = BackgroundJobStatus.RUNNING,
-        retryCount = workInfo.runAttemptCount,
     ),
 )
 ```
 
-### Automatic Compose Recomposition Tracking (Optional — 0 lines in composables)
+### Zero-Host-Code Auto-Instrumentation (Optional — OkHttp + Compose + Screens)
 
-To track **every** `@Composable` function automatically in debug builds (without adding `AppTrace.trackRecomposition(...)` inside each composable):
+Apply the `com.apptrace.compose-tracker` Gradle plugin once in your app module to enable **zero lines of Kotlin** in debug builds for:
+- **Automatic OkHttp HTTP capture** — instruments `okhttp3.OkHttpClient$Builder.build()` so every client in the app (including Retrofit, Coil, Apollo, and third-party SDKs) attaches `AppTrace.okhttpInterceptor()` automatically, with duplicate protection if you also add it manually.
+- **Automatic Compose & Screen tracking** — instruments `@Composable` functions and automatically records `SCR` transitions in the unified **Screens** tab.
 
 1. In `settings.gradle.kts`:
 
@@ -164,11 +169,11 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.7"
+    id("com.apptrace.compose-tracker") version "1.0.8"
 }
 ```
 
-> Runs on **debug builds only** (zero code injected into release APKs). Using `InstrumentationScope.ALL`, applying it **once in `:app/build.gradle.kts`** automatically covers `:app` and all `:feature:*` library modules in multi-module host apps while skipping `@Preview`, synthetic helpers, `com.apptrace.*`, `androidx.*`, `android.*`, `kotlin.*`, `kotlinx.*`, `java.*`, `com.google.*`, `okhttp3.*`, and `okio.*`.
+> Runs on **debug builds only** (zero code injected into release APKs). Using `InstrumentationScope.ALL`, applying it **once in `:app/build.gradle.kts`** automatically covers `:app` and all `:feature:*` library modules in multi-module host apps while skipping `@Preview`, synthetic helpers, `com.apptrace.*`, `androidx.*`, `android.*`, `kotlin.*`, `kotlinx.*`, `java.*`, `com.google.*`, and `okio.*` (only `okhttp3.OkHttpClient$Builder.build()` is instrumented in `okhttp3.*`).
 
 ## Host Integration Behavior Matrix
 
