@@ -41,10 +41,10 @@ import java.util.UUID
 
 internal fun parsePostmanHeaders(raw: String): Map<String, String> = buildMap {
     raw.lineSequence().forEach { line ->
-        val sep = line.indexOf(':')
+        val sep = line.indexOf(char = ':')
         if (sep > 0) {
             val k = line.substring(0, sep).trim()
-            val v = line.substring(sep + 1).trim()
+            val v = line.substring(startIndex = sep + 1).trim()
             if (k.isNotEmpty()) put(k, v)
         }
     }
@@ -65,7 +65,7 @@ fun PostmanScreen(
     var isSending by remember { mutableStateOf(value = false) }
     var lastResult by remember { mutableStateOf<NetworkReplayResult?>(value = null) }
 
-    val parsedCurl = remember(key1 = curlInput) { CurlParser.parse(curlInput) }
+    val parsedCurl = remember(key1 = curlInput) { CurlParser.parse(raw = curlInput) }
 
     Column(
         modifier = Modifier
@@ -138,7 +138,7 @@ fun PostmanScreen(
                 )
                 isSending = true
                 scope.launch {
-                    val result = withContext(Dispatchers.IO) {
+                    val result = withContext(context = Dispatchers.IO) {
                         NetworkReplayClient.replay(log = draftLog)
                     }
                     lastResult = result
