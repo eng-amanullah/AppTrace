@@ -67,7 +67,7 @@ import com.apptrace.feature.inspector.devtools.ScreensStudioPlugin
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 
 private const val JITPACK_GROUP = "com.github.eng-amanullah.apptrace-android"
-private const val JITPACK_VERSION = "1.0.8"
+private const val JITPACK_VERSION = "1.0.9"
 
 @Composable
 private fun localizedStudioPluginLabel(plugin: DeviceStudioPlugin): String = when (plugin.key) {

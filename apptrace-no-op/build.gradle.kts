@@ -29,10 +29,11 @@ android {
 dependencies {
     api(project(":core:common"))
     api(project(":domain"))
-    implementation(libs.okhttp)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.ui)
+    compileOnly(libs.okhttp)
+    compileOnly(platform(libs.androidx.compose.bom))
+    compileOnly(libs.androidx.compose.ui)
 
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp)
     testImplementation(libs.okhttp.mockwebserver)
 }

@@ -67,11 +67,11 @@ pluginManagement {
 ```kotlin
 // app/build.gradle.kts
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.8"
+    id("com.apptrace.compose-tracker") version "1.0.9"
 }
 
 dependencies {
-    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:1.0.8")
+    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:1.0.9")
     // No releaseImplementation needed!
 }
 ```
@@ -83,7 +83,7 @@ dependencies {
 If you want to call `AppTrace.logEvent(...)`, `AppTrace.addMockRule(...)`, `AppTrace.Overlay { ... }`, etc. inside `src/main/` without `src/debug/` source sets:
 
 ```kotlin
-val appTraceVersion = "1.0.8"
+val appTraceVersion = "1.0.9"
 
 dependencies {
     debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:$appTraceVersion")
@@ -97,7 +97,7 @@ dependencies {
 
 ```toml
 [versions]
-apptrace = "1.0.8"
+apptrace = "1.0.9"
 
 [libraries]
 apptrace-debug = { group = "com.github.eng-amanullah.apptrace-android", name = "apptrace", version.ref = "apptrace" }
@@ -210,7 +210,7 @@ pluginManagement {
 
 ```kotlin
 plugins {
-    id("com.apptrace.compose-tracker") version "1.0.8"
+    id("com.apptrace.compose-tracker") version "1.0.9"
 }
 ```
 
