@@ -24,7 +24,7 @@ object PreviewSampleData {
         statusCode = 200,
         statusMessage = "OK",
         requestHeaders = mapOf(
-            "Accept" to "application/json",
+            "Accept" to AppTraceConstants.MIME_JSON,
             "Authorization" to AppTraceConstants.REDACTED_PLACEHOLDER,
             "X-App-Version" to "5.0.23",
         ),
@@ -51,7 +51,7 @@ object PreviewSampleData {
         statusCode = 406,
         statusMessage = "Not Acceptable",
         requestHeaders = mapOf(
-            "Content-Type" to "application/json",
+            "Content-Type" to AppTraceConstants.MIME_JSON,
             "X-Platform" to "Android",
             "X-Transaction-ID" to "46628681830876872",
         ),
@@ -66,7 +66,7 @@ object PreviewSampleData {
         protocol = "http/1.1",
         tlsVersion = "TLSv1.3",
         cipherSuite = "TLS_AES_128_GCM_SHA256",
-        contentType = "application/json",
+        contentType = AppTraceConstants.MIME_JSON,
     )
 
     val mockedSlowLog = NetworkLog(
@@ -83,7 +83,7 @@ object PreviewSampleData {
         requestSizeBytes = 240L,
         responseSizeBytes = 128L,
         protocol = "http/1.1",
-        contentType = "application/json",
+        contentType = AppTraceConstants.MIME_JSON,
         isMocked = true,
         mockRuleId = "mock-1",
     )

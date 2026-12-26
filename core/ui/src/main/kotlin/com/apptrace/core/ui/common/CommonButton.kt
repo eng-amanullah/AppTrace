@@ -14,9 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Reusable primary filled button with consistent rounded corners and icon support.
@@ -60,5 +64,31 @@ fun CommonButton(
                 maxLines = 1,
             )
         }
+    }
+}
+
+@Preview(name = "CommonButton — Light", showBackground = true)
+@Composable
+private fun CommonButtonLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonButton(
+            text = "Save Rule",
+            palette = LocalAppTracePalette.current,
+            onClick = {},
+            modifier = Modifier.padding(all = 8.dp),
+        )
+    }
+}
+
+@Preview(name = "CommonButton — Dark", showBackground = true)
+@Composable
+private fun CommonButtonDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        CommonButton(
+            text = "Save Rule",
+            palette = LocalAppTracePalette.current,
+            onClick = {},
+            modifier = Modifier.padding(all = 8.dp),
+        )
     }
 }

@@ -55,7 +55,7 @@ fun CommonTabBar(
     tabs: List<CommonTabItem>,
     selectedIndex: Int,
     palette: AppTracePalette,
-    onTabSelected: (Int) -> Unit,
+    onTabSelected: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (tabs.isEmpty()) return

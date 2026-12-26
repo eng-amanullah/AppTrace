@@ -37,7 +37,6 @@ import com.apptrace.data.R as DataR
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
-import com.apptrace.domain.repository.MockRuleRepository
 import com.apptrace.domain.repository.NetworkLogRepository
 import com.apptrace.domain.repository.NotificationService
 import com.apptrace.domain.repository.SettingsRepository
@@ -62,17 +61,16 @@ class AppTraceNotificationService(
     private val eventRepository: TraceEventRepository,
     private val settingsRepository: SettingsRepository,
     private val openInspectorIntentFactory: (Context) -> Intent,
-    private val mockRuleRepository: MockRuleRepository? = null,
     private val bubbleInspectorIntentFactory: ((Context) -> Intent)? = null,
 ) : NotificationService {
 
     private val appContext = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(context = SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     private var receiverRegistered = false
     private var lastBubbleEnabled = false
     private var isBubbleExpanded = false
-    private val _isBubbleShowing = MutableStateFlow(false)
+    private val _isBubbleShowing = MutableStateFlow(value = false)
     override val isBubbleShowing: StateFlow<Boolean> = _isBubbleShowing.asStateFlow()
 
     private val clearReceiver = object : BroadcastReceiver() {
@@ -123,9 +121,9 @@ class AppTraceNotificationService(
         job?.cancel()
         job = scope.launch {
             combine(
-                logRepository.logs,
-                eventRepository.events,
-                settingsRepository.settings,
+                flow = logRepository.logs,
+                flow2 = eventRepository.events,
+                flow3 = settingsRepository.settings,
             ) { logs, events, settings -> Triple(logs, events, settings) }
                 .collect { (logs, events, settings) ->
                     // Summary notification: only show when enabled and feed has data
@@ -263,7 +261,7 @@ class AppTraceNotificationService(
                     ),
                 )
             }
-        }.sortedByDescending { it.first }.take(6).map { it.second }
+        }.sortedByDescending { it.first }.take(n = 6).map { it.second }
 
         val flags =
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -388,7 +386,7 @@ class AppTraceNotificationService(
             val clazz = Class.forName("com.apptrace.leaks.utils.LeakWatcher")
             val instance = clazz.getField("INSTANCE").get(null)
             @Suppress("UNCHECKED_CAST")
-            (clazz.getMethod("getLeaks").invoke(instance) as? kotlinx.coroutines.flow.StateFlow<List<*>>)
+            (clazz.getMethod("getLeaks").invoke(instance) as? StateFlow<List<*>>)
                 ?.value?.size ?: 0
         }.getOrDefault(0)
         val icon = IconCompat.createWithBitmap(
@@ -475,7 +473,7 @@ class AppTraceNotificationService(
             NotificationManagerCompat.from(appContext).notify(BUBBLE_NOTIFICATION_ID, notification)
             _isBubbleShowing.value = true
             true
-        }.getOrDefault(false)
+        }.getOrDefault(defaultValue = false)
     }
 
     override fun dismissBubble() {
@@ -503,7 +501,7 @@ class AppTraceNotificationService(
         isExpanded: Boolean,
     ): Bitmap {
         val size = 192
-        val bitmap = createBitmap(size, size)
+        val bitmap = createBitmap(width = size, height = size)
         val canvas = Canvas(bitmap)
         val center = size / 2f
         val circleRadius = 86f
@@ -657,7 +655,7 @@ class AppTraceNotificationService(
             useEvent -> {
                 val isIssue = latestEvent.type == TraceEventType.CRASH ||
                     latestEvent.type == TraceEventType.ANR
-                val shortTitle = latestEvent.title.replace("\n", " ").trim().take(28)
+                val shortTitle = latestEvent.title.replace(oldValue = "\n", newValue = " ").trim().take(n = 28)
                 line1 = "● ${latestEvent.type.badgeLabel} $shortTitle"
                 line1Color = (if (isIssue) "#BA1A1A" else "#0369A1").toColorInt()
                 line2 = "Tap to inspect"
@@ -669,12 +667,12 @@ class AppTraceNotificationService(
                     appContext.getString(R.string.apptrace_notification_status_pending)
                 }
                 val isError = (latestLog.statusCode ?: 0) >= 400 || latestLog.error != null
-                val path = latestLog.path.ifBlank { "/" }.replace("\n", " ").trim()
+                val path = latestLog.path.ifBlank { "/" }.replace(oldValue = "\n", newValue = " ").trim()
                 val shortPath = if (path.length > 24) "${path.take(23)}…" else path
                 line1 = "● $status ${latestLog.method} $shortPath"
                 line1Color = (if (isError) "#BA1A1A" else "#004CCD").toColorInt()
                 line2 = if (latestLog.durationMs != null) {
-                    "${latestLog.durationMs} ms • Tap to inspect"
+                    "  ${latestLog.durationMs} ms • Tap to inspect"
                 } else {
                     "Tap to inspect"
                 }
@@ -716,7 +714,7 @@ class AppTraceNotificationService(
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            // Remove legacy low-importance channel so upgraded installs show the notification in the tray.
+            // Remove legacy low-importance channel so upgraded installations show the notification in the tray.
             runCatching { manager?.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
             val summaryChannel = NotificationChannel(
                 CHANNEL_ID,

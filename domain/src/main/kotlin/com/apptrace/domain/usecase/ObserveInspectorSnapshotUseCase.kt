@@ -39,10 +39,10 @@ class ObserveInspectorSnapshotUseCaseImpl(
 ) : ObserveInspectorSnapshotUseCase {
     override fun invoke(): Flow<InspectorSnapshot> {
         val loadingFlow = combine(
-            logRepository.isLoaded,
-            eventRepository.isLoaded,
-            mockRuleRepository.isLoaded,
-            localDbRepository.isLoaded,
+            flow = logRepository.isLoaded,
+            flow2 = eventRepository.isLoaded,
+            flow3 = mockRuleRepository.isLoaded,
+            flow4 = localDbRepository.isLoaded,
         ) { logsLoaded, eventsLoaded, rulesLoaded, tablesLoaded ->
             Triple(
                 first = !logsLoaded || !eventsLoaded,
@@ -51,11 +51,11 @@ class ObserveInspectorSnapshotUseCaseImpl(
             )
         }
         val dataFlow = combine(
-            logRepository.logs,
-            eventRepository.events,
-            mockRuleRepository.rules,
-            localDbRepository.tables,
-            settingsRepository.settings,
+            flow = logRepository.logs,
+            flow2 = eventRepository.events,
+            flow3 = mockRuleRepository.rules,
+            flow4 = localDbRepository.tables,
+            flow5 = settingsRepository.settings,
         ) { logs, events, rules, tables, settings ->
             InspectorSnapshot(
                 logs = logs,
@@ -65,7 +65,7 @@ class ObserveInspectorSnapshotUseCaseImpl(
                 settings = settings,
             )
         }
-        return combine(dataFlow, loadingFlow) { snap, (feedLoading, mocksLoading, dbLoading) ->
+        return combine(flow = dataFlow, flow2 = loadingFlow) { snap, (feedLoading, mocksLoading, dbLoading) ->
             snap.copy(
                 isFeedLoading = feedLoading,
                 isMocksLoading = mocksLoading,

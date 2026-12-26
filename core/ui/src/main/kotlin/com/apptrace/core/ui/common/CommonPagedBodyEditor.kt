@@ -30,11 +30,15 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
 import com.apptrace.core.ui.components.CommonJsonShimmer
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -55,7 +59,7 @@ private const val VIRTUAL_CHUNK_CHARS = 1_000
 @Composable
 fun CommonPagedBodyEditor(
     value: String,
-    onValueChange: (String) -> Unit,
+    onValueChange: (value: String) -> Unit,
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
 ) {
@@ -243,5 +247,18 @@ fun CommonPagedBodyEditor(
                 }
             }
         }
+    }
+}
+
+@Preview(name = "CommonPagedBodyEditor — Light", showBackground = true, widthDp = 360, heightDp = 180)
+@Composable
+private fun CommonPagedBodyEditorLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonPagedBodyEditor(
+            value = """{"status":true,"message":"Preview body"}""",
+            onValueChange = {},
+            palette = LocalAppTracePalette.current,
+            modifier = Modifier.height(height = 140.dp),
+        )
     }
 }

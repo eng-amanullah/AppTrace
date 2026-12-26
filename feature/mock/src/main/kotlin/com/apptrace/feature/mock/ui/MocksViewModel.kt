@@ -29,11 +29,11 @@ class MocksViewModel : ViewModel() {
     fun activeCount(rules: List<MockRule>): Int =
         rules.count { it.enabled }
 
-    fun toggleRule(id: String, onIntent: (InspectorIntent) -> Unit) {
+    fun toggleRule(id: String, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.ToggleMockRule(id = id))
     }
 
-    fun deleteRule(id: String, onIntent: (InspectorIntent) -> Unit) {
+    fun deleteRule(id: String, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.RemoveMockRule(id = id))
     }
 }

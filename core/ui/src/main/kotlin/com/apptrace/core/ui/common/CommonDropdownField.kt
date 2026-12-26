@@ -20,9 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Reusable Material 3 dropdown menu selector for forms and bottom sheets.
@@ -33,7 +37,7 @@ fun CommonDropdownField(
     label: String,
     selectedValue: String,
     options: List<String>,
-    onOptionSelected: (String) -> Unit,
+    onOptionSelected: (option: String) -> Unit,
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
     leadingContent: (@Composable (String) -> Unit)? = null,
@@ -100,5 +104,19 @@ fun CommonDropdownField(
                 )
             }
         }
+    }
+}
+
+@Preview(name = "CommonDropdownField — Light", showBackground = true, widthDp = 360)
+@Composable
+private fun CommonDropdownFieldLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonDropdownField(
+            label = "Method",
+            selectedValue = "GET",
+            options = listOf("GET", "POST", "PUT", "DELETE"),
+            onOptionSelected = {},
+            palette = LocalAppTracePalette.current,
+        )
     }
 }

@@ -20,7 +20,7 @@ import androidx.fragment.app.FragmentActivity
  * for AppTrace notification and display-over-other-apps permissions.
  */
 object AppTracePermissionUtils {
-    val biometricAuthenticators: Int =
+    const val BIOMETRIC_AUTHENTICATORS: Int =
         BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
     /** True when notifications are permitted (API 33+ runtime permission + OS toggle). */
@@ -38,27 +38,6 @@ object AppTracePermissionUtils {
     /** True when the app is allowed to draw over other apps. */
     fun canDrawOverlays(context: Context): Boolean {
         return Settings.canDrawOverlays(context)
-    }
-
-    /** True on Android 11+ when "All conversations can bubble" is enabled for this app. */
-    fun hasBubblePermission(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
-            ?: return false
-        return manager.bubblePreference == android.app.NotificationManager.BUBBLE_PREFERENCE_ALL
-    }
-
-    /** Opens Android 11+ per-app Bubble settings ("All conversations can bubble"). */
-    fun openBubbleSettings(context: Context) {
-        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            }
-        } else {
-            return openNotificationSettings(context)
-        }
-        launchSafely(context, intent)
     }
 
     /** Opens the system notification settings for this app (or App Details fallback). */
@@ -83,13 +62,8 @@ object AppTracePermissionUtils {
         launchSafely(context, intent)
     }
 
-    /** Opens Android's App Info / Details settings (fallback for permanently denied permissions). */
-    fun openAppDetailsSettings(context: Context) {
-        launchSafely(context, appDetailsIntent(context))
-    }
-
     fun biometricAvailability(context: Context): Int {
-        return BiometricManager.from(context).canAuthenticate(biometricAuthenticators)
+        return BiometricManager.from(context).canAuthenticate(BIOMETRIC_AUTHENTICATORS)
     }
 
     fun canAuthenticateBiometric(context: Context): Boolean {
@@ -107,7 +81,7 @@ object AppTracePermissionUtils {
         fallbackError: String,
         onSuccess: () -> Unit,
         onCancel: () -> Unit = {},
-        onError: (String) -> Unit = {},
+        onError: (message: String) -> Unit = {},
     ) {
         val activity = context.findFragmentActivity()
         if (activity == null) {
@@ -146,7 +120,7 @@ object AppTracePermissionUtils {
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
             .setSubtitle(subtitle)
-            .setAllowedAuthenticators(biometricAuthenticators)
+            .setAllowedAuthenticators(BIOMETRIC_AUTHENTICATORS)
             .setConfirmationRequired(false)
             .build()
         prompt.authenticate(promptInfo)

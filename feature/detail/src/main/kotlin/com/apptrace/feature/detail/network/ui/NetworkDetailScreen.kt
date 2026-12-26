@@ -24,7 +24,7 @@ fun NetworkDetailScreen(
     initialTabIndex: Int = 0,
     palette: AppTracePalette,
     loadBodies: (suspend (NetworkLog) -> NetworkLog)? = null,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     viewModel: NetworkDetailViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()

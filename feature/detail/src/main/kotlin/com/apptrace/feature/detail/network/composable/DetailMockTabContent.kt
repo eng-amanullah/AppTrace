@@ -1,5 +1,9 @@
 package com.apptrace.feature.detail.network.composable
 
+import com.apptrace.core.common.constants.AppTraceConstants
+
+import com.apptrace.core.common.extensions.isHtmlCandidate
+
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -90,8 +94,8 @@ fun DetailMockTabContent(
     existingRule: MockRule?,
     endpointMocks: List<MockRule> = listOfNotNull(existingRule),
     palette: AppTracePalette,
-    onDraftChanged: (MockRule) -> Unit,
-    onEnabledChanged: (Boolean) -> Unit = {},
+    onDraftChanged: (rule: MockRule) -> Unit,
+    onEnabledChanged: (enabled: Boolean) -> Unit = {},
     onToggleExisting: ((String) -> Unit)? = null,
     onRequestToggleRule: ((MockRule, Boolean) -> Unit)? = null,
     onEditRule: ((MockRule) -> Unit)? = null,
@@ -127,8 +131,7 @@ fun DetailMockTabContent(
             value = when {
                 initial.isBlank() -> DetailMockBodyFormat.EMPTY
                 initial.startsWith('{') || initial.startsWith('[') -> DetailMockBodyFormat.JSON
-                initial.startsWith("<!DOCTYPE html", ignoreCase = true) ||
-                    initial.startsWith("<html", ignoreCase = true) -> DetailMockBodyFormat.HTML
+                initial.isHtmlCandidate() -> DetailMockBodyFormat.HTML
                 initial.startsWith('<') -> DetailMockBodyFormat.XML
                 else -> DetailMockBodyFormat.TEXT
             },
@@ -184,7 +187,7 @@ fun DetailMockTabContent(
     val headerRows = remember(key1 = ruleId) {
         val initial = existingRule?.responseHeaders?.entries?.map { it.key to it.value }
             ?: listOf(
-                "Content-Type" to (log.contentType ?: "application/json"),
+                "Content-Type" to (log.contentType ?: AppTraceConstants.MIME_JSON),
                 "X-AppTrace-Mock" to "true",
             )
         mutableStateListOf<Pair<String, String>>().apply { addAll(elements = initial) }
@@ -609,7 +612,7 @@ fun DetailMockTabContent(
                     ) {
                         Text(
                             text = when (bodyFormat) {
-                                DetailMockBodyFormat.JSON -> "application/json"
+                                DetailMockBodyFormat.JSON -> AppTraceConstants.MIME_JSON
                                 DetailMockBodyFormat.TEXT -> "text/plain"
                                 DetailMockBodyFormat.XML -> "application/xml"
                                 DetailMockBodyFormat.HTML -> "text/html"
@@ -730,62 +733,13 @@ private fun formatPrettyJsonOrRaw(raw: String): String {
     )
 }
 
-@Composable
-private fun CompactMockInput(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    palette: AppTracePalette,
-    modifier: Modifier = Modifier,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    singleLine: Boolean = true,
-) {
-    Surface(
-        shape = RoundedCornerShape(size = 8.dp),
-        color = palette.surface,
-        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-        modifier = if (singleLine) modifier.height(height = 36.dp) else modifier.heightIn(min = 36.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.CenterStart,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = if (singleLine) 0.dp else 8.dp),
-        ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = palette.onSurfaceVariant.copy(alpha = 0.6f),
-                    maxLines = 1,
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = singleLine,
-                textStyle = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = palette.onSurface,
-                ),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                cursorBrush = SolidColor(value = palette.primary),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
 private val previewMockLog = NetworkLog(
     id = "mock-preview-1",
     method = "POST",
     url = "https://apigw.example.com/oauth2/token",
     requestTimeMillis = 1_797_901_700_000L,
     statusCode = 200,
-    contentType = "application/json",
+    contentType = AppTraceConstants.MIME_JSON,
     responseBody = """{"status":true,"token_type":"Bearer","expires_in":3600}""",
 )
 

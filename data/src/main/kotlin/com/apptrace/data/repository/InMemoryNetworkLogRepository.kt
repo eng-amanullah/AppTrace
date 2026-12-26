@@ -29,9 +29,9 @@ class InMemoryNetworkLogRepository(
 ) : NetworkLogRepository {
     private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
     private var persistJob: Job? = null
-    private val _logs = MutableStateFlow<List<NetworkLog>>(emptyList())
+    private val _logs = MutableStateFlow<List<NetworkLog>>(value = emptyList())
     override val logs: StateFlow<List<NetworkLog>> = _logs.asStateFlow()
-    private val _isLoaded = MutableStateFlow(storageFile == null)
+    private val _isLoaded = MutableStateFlow(value = storageFile == null)
     override val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
@@ -49,7 +49,7 @@ class InMemoryNetworkLogRepository(
     override fun add(log: NetworkLog) {
         var snapshot: List<NetworkLog> = emptyList()
         _logs.update { current ->
-            snapshot = (listOf(log) + current).take(maxLogs.coerceAtLeast(1))
+            snapshot = (listOf(log) + current).take(n = maxLogs.coerceAtLeast(minimumValue = 1))
             snapshot
         }
         val file = storageFile ?: return
@@ -131,7 +131,7 @@ class InMemoryNetworkLogRepository(
     private fun loadIndexFromDisk(file: File) {
         ioScope.launch {
             try {
-                val saved = AppTraceJsonStore.readList(file, NetworkLog.serializer())
+                val saved = AppTraceJsonStore.readList(file = file, serializer = NetworkLog.serializer())
                 if (saved.isEmpty()) return@launch
 
                 val bodyDir = NetworkBodyStore.dirFor(indexFile = file)
@@ -149,11 +149,11 @@ class InMemoryNetworkLogRepository(
                 _logs.update { current ->
                     (current + metadataOnly).distinctBy { it.id }
                         .sortedByDescending { it.requestTimeMillis }
-                        .take(maxLogs.coerceAtLeast(1))
+                        .take(n = maxLogs.coerceAtLeast(minimumValue = 1))
                 }
 
                 if (migratedLegacyBodies) {
-                    AppTraceJsonStore.writeList(file, NetworkLog.serializer(), metadataOnly)
+                    AppTraceJsonStore.writeList(file = file, serializer = NetworkLog.serializer(), items = metadataOnly)
                 }
             } finally {
                 _isLoaded.value = true
@@ -167,7 +167,7 @@ class InMemoryNetworkLogRepository(
         persistJob?.cancel()
         persistJob = ioScope.launch {
             delay(timeMillis = 250L)
-            AppTraceJsonStore.writeList(file, NetworkLog.serializer(), metadataOnly)
+            AppTraceJsonStore.writeList(file = file, serializer = NetworkLog.serializer(), items = metadataOnly)
         }
     }
 }

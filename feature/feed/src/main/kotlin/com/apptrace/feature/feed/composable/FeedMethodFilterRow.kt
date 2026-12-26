@@ -42,7 +42,7 @@ fun FeedMethodFilterRow(
     listState: LazyListState,
     palette: AppTracePalette,
     methodCount: (String) -> Int,
-    onSelectMethod: (String) -> Unit,
+    onSelectMethod: (method: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()

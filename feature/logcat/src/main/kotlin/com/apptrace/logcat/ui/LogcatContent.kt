@@ -1,5 +1,7 @@
 package com.apptrace.logcat.ui
 
+import com.apptrace.core.common.extensions.equalsIgnoreCase
+
 import android.os.Process
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -67,7 +69,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun LogcatScreen(
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     searchVisible: Boolean = false,
     clearTrigger: Int = 0,
 ) {
@@ -115,7 +117,7 @@ fun LogcatScreen(
 fun LogcatContent(
     entries: List<LogcatEntry>,
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     packageName: String = "",
     pid: Int? = null,
     searchVisible: Boolean = false,
@@ -201,7 +203,7 @@ fun LogcatContent(
                 entries.filter { entry ->
                     val noiseOk = !LogcatParser.isSystemNoise(entry = entry)
                     val levelOk = pageLevel == "ALL" ||
-                        entry.level.equals(other = pageLevel, ignoreCase = true) ||
+                        entry.level.equalsIgnoreCase(pageLevel) ||
                         (pageLevel == "E" && (entry.level == "A" || entry.level == "F"))
                     val queryOk = q.isEmpty() ||
                         entry.tag.containsIgnoreCase(other = q) ||

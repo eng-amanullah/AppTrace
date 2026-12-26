@@ -53,9 +53,9 @@ internal fun StudioModulesPanel(
     installedPlugins: List<DeviceStudioPlugin>,
     disabledKeys: Set<String>,
     palette: AppTracePalette,
-    onToggleEnabled: (String, Boolean) -> Unit,
-    onOpenPlugin: (String) -> Unit,
-    onCopyDependency: (DeviceStudioModuleSpec) -> Unit,
+    onToggleEnabled: (key: String, enabled: Boolean) -> Unit,
+    onOpenPlugin: (key: String) -> Unit,
+    onCopyDependency: (spec: DeviceStudioModuleSpec) -> Unit,
 ) {
     val installedByKey = remember(key1 = installedPlugins) {
         installedPlugins.associateBy { it.key }
@@ -234,38 +234,6 @@ internal fun StudioModulesPanel(
     }
 }
 
-@Composable
-internal fun StudioBottomNavItem(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    palette: AppTracePalette,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val fg = if (selected) palette.primary else palette.onSurfaceVariant
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = fg,
-            modifier = Modifier.size(size = 20.dp),
-        )
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = fg,
-            maxLines = 1,
-        )
-    }
-}
-
 @Preview(name = "StudioModulesPanel — Light", showBackground = true, widthDp = 390, heightDp = 640)
 @Composable
 private fun StudioModulesPanelLightPreview() {
@@ -278,20 +246,6 @@ private fun StudioModulesPanelLightPreview() {
             onToggleEnabled = { _, _ -> },
             onOpenPlugin = {},
             onCopyDependency = {},
-        )
-    }
-}
-
-@Preview(name = "StudioBottomNavItem — Dark", showBackground = true)
-@Composable
-private fun StudioBottomNavItemDarkPreview() {
-    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
-        StudioBottomNavItem(
-            label = "Compose",
-            icon = Icons.Rounded.Speed,
-            selected = true,
-            palette = LocalAppTracePalette.current,
-            onClick = {},
         )
     }
 }

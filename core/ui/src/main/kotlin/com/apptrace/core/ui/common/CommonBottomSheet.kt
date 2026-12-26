@@ -28,10 +28,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Reusable floating Material 3 ModalBottomSheet with 16dp outer spacing on all sides.
@@ -118,6 +122,21 @@ fun CommonBottomSheet(
                 )
                 content()
             }
+        }
+    }
+}
+
+@Preview(name = "CommonBottomSheet — Light", showBackground = true, widthDp = 390, heightDp = 320)
+@Composable
+private fun CommonBottomSheetLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonBottomSheet(
+            title = "Sheet Title",
+            subtitle = "Optional description",
+            palette = LocalAppTracePalette.current,
+            onDismissRequest = {},
+        ) {
+            Text(text = "Sheet body content", fontSize = 13.sp)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.apptrace.feature.db.ui
 
+import com.apptrace.core.common.extensions.containsIgnoreCase
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -304,11 +305,12 @@ fun PreferenceValueDetailScreen(
     valueType: String,
     palette: AppTracePalette,
     onBack: () -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     var searchOpen by remember { mutableStateOf(value = false) }
     var searchQuery by remember { mutableStateOf(value = "") }
     var activeMatchIndex by remember { mutableIntStateOf(value = 0) }
+    var matchNavNonce by remember { mutableIntStateOf(value = 0) }
     var treeVersion by remember { mutableIntStateOf(value = 0) }
     val collapsedNodes = remember(key1 = prefKey, key2 = prefValue.length) {
         mutableStateMapOf<String, Boolean>()
@@ -352,11 +354,11 @@ fun PreferenceValueDetailScreen(
             emptyList()
         } else if (parsedJson != null) {
             rows.indices.filter { idx ->
-                rows[idx].searchText.contains(cleanQuery, ignoreCase = true)
+                rows[idx].searchText.containsIgnoreCase(other = cleanQuery)
             }
         } else {
             textLines.indices.filter { idx ->
-                textLines[idx].contains(cleanQuery, ignoreCase = true)
+                textLines[idx].containsIgnoreCase(other = cleanQuery)
             }
         }
     }
@@ -366,9 +368,18 @@ fun PreferenceValueDetailScreen(
     }
 
     val activeTargetIndex = matchedIndices.getOrNull(activeMatchIndex) ?: -1
-    LaunchedEffect(key1 = activeTargetIndex, key2 = activeMatchIndex, key3 = cleanQuery) {
+    LaunchedEffect(
+        activeTargetIndex,
+        activeMatchIndex,
+        cleanQuery,
+        matchNavNonce,
+    ) {
         if (cleanQuery.isNotEmpty() && activeTargetIndex >= 0) {
-            listState.scrollToItem(index = activeTargetIndex, scrollOffset = -80)
+            if (matchNavNonce > 0) {
+                listState.animateScrollToItem(index = activeTargetIndex, scrollOffset = -80)
+            } else {
+                listState.scrollToItem(index = activeTargetIndex, scrollOffset = -80)
+            }
         }
     }
 
@@ -473,6 +484,7 @@ fun PreferenceValueDetailScreen(
                                         } else {
                                             activeMatchIndex - 1
                                         }
+                                        matchNavNonce++
                                     }
                                 },
                                 modifier = Modifier.size(size = 32.dp),
@@ -488,6 +500,7 @@ fun PreferenceValueDetailScreen(
                                 onClick = {
                                     if (matchedIndices.isNotEmpty()) {
                                         activeMatchIndex = (activeMatchIndex + 1) % matchedIndices.size
+                                        matchNavNonce++
                                     }
                                 },
                                 modifier = Modifier.size(size = 32.dp),

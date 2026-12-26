@@ -10,14 +10,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +51,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import java.io.IOException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class MainActivity : ComponentActivity() {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -67,6 +74,117 @@ class MainActivity : ComponentActivity() {
                 when {
                     path.endsWith("/demo/timeout") ->
                         throw SocketTimeoutException("Simulated connect timeout after 10000ms")
+
+                    path.endsWith("/demo/offline") ->
+                        throw UnknownHostException("Unable to resolve host api.example.com")
+
+                    path.endsWith("/demo/reset") ->
+                        throw IOException("Connection reset by peer")
+
+                    path.endsWith("/demo/xml") -> Response.Builder()
+                        .request(request = req)
+                        .protocol(protocol = Protocol.HTTP_1_1)
+                        .code(code = 200)
+                        .message(message = "OK")
+                        .header(name = "Content-Type", value = "application/xml; charset=utf-8")
+                        .body(
+                            body = """<?xml version="1.0" encoding="UTF-8"?><catalog><item id="1"><name>Starter Plan</name><price>19</price></item></catalog>"""
+                                .toResponseBody(contentType = "application/xml".toMediaType()),
+                        )
+                        .build()
+
+                    path.endsWith("/demo/html") -> Response.Builder()
+                        .request(request = req)
+                        .protocol(protocol = Protocol.HTTP_1_1)
+                        .code(code = 200)
+                        .message(message = "OK")
+                        .header(name = "Content-Type", value = "text/html; charset=utf-8")
+                        .body(
+                            body = """<!DOCTYPE html><html><body><h1>AppTrace Demo</h1><p>Sample HTML response.</p></body></html>"""
+                                .toResponseBody(contentType = "text/html".toMediaType()),
+                        )
+                        .build()
+
+                    path.endsWith("/demo/plain") -> Response.Builder()
+                        .request(request = req)
+                        .protocol(protocol = Protocol.HTTP_1_1)
+                        .code(code = 200)
+                        .message(message = "OK")
+                        .header(name = "Content-Type", value = "text/plain; charset=utf-8")
+                        .body(body = "OK - plain text response body from AppTrace demo".toResponseBody(contentType = "text/plain".toMediaType()))
+                        .build()
+
+                    path.endsWith("/demo/broken-json") -> Response.Builder()
+                        .request(request = req)
+                        .protocol(protocol = Protocol.HTTP_1_1)
+                        .code(code = 200)
+                        .message(message = "OK")
+                        .header(name = "Content-Type", value = "application/json")
+                        .body(body = """{"broken":true,"missing_quote:123""".toResponseBody(contentType = jsonMediaType))
+                        .build()
+
+                    path.contains("/demo/status/") -> {
+                        val code = path.substringAfterLast('/').toIntOrNull() ?: 500
+                        val msg = when (code) {
+                            201 -> "Created"
+                            304 -> "Not Modified"
+                            400 -> "Bad Request"
+                            401 -> "Unauthorized"
+                            403 -> "Forbidden"
+                            404 -> "Not Found"
+                            422 -> "Unprocessable Entity"
+                            429 -> "Too Many Requests"
+                            500 -> "Internal Server Error"
+                            502 -> "Bad Gateway"
+                            503 -> "Service Unavailable"
+                            else -> "Status $code"
+                        }
+                        Response.Builder()
+                            .request(request = req)
+                            .protocol(protocol = Protocol.HTTP_1_1)
+                            .code(code = code)
+                            .message(message = msg)
+                            .header(name = "Content-Type", value = "application/json")
+                            .apply {
+                                if (code == 429) header(name = "Retry-After", value = "30")
+                                if (code == 304) header(name = "Cache-Control", value = "max-age=300")
+                            }
+                            .body(
+                                body = (if (code == 304) "" else """{"status":$code,"message":"$msg","traceId":"tr-demo-$code"}""")
+                                    .toResponseBody(contentType = jsonMediaType),
+                            )
+                            .build()
+                    }
+
+                    path.endsWith("/demo/many-res-headers-no-body") -> Response.Builder()
+                        .request(request = req)
+                        .protocol(protocol = Protocol.HTTP_1_1)
+                        .code(code = 204)
+                        .message(message = "No Content")
+                        .apply {
+                            for (i in 1..20) {
+                                header(name = "X-Res-Header-$i", value = "response-sample-value-$i-abcdefghijklmnopqrstuvwxyz")
+                            }
+                        }
+                        .body(body = "".toResponseBody(contentType = null))
+                        .build()
+
+                    path.endsWith("/demo/many-both-headers-body") -> Response.Builder()
+                        .request(request = req)
+                        .protocol(protocol = Protocol.HTTP_1_1)
+                        .code(code = 200)
+                        .message(message = "OK")
+                        .header(name = "Content-Type", value = "application/json;charset=UTF-8")
+                        .apply {
+                            for (i in 1..20) {
+                                header(name = "X-Res-Header-$i", value = "response-sample-value-$i-abcdefghijklmnopqrstuvwxyz")
+                            }
+                        }
+                        .body(
+                            body = """{"status":true,"message":"Many headers + body demo","items":[1,2,3,4,5],"meta":{"page":1,"total":20}}"""
+                                .toResponseBody(contentType = jsonMediaType),
+                        )
+                        .build()
 
                     path.endsWith("/demo/empty-204") -> Response.Builder()
                         .request(request = req)
@@ -208,25 +326,73 @@ class MainActivity : ComponentActivity() {
 
             AppTrace.Overlay(context = this) {
                 MaterialTheme {
-                    Scaffold { padding ->
+                    val tabTitles = listOf("API", "DB", "Events", "Compose")
+                    val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabTitles.size })
+
+                    Scaffold(
+                        bottomBar = {
+                            Surface(tonalElevation = 2.dp) {
+                                Button(
+                                    onClick = { AppTrace.openInspector(context = this@MainActivity) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                ) {
+                                    Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_open_inspector))
+                                }
+                            }
+                        },
+                    ) { padding ->
                         Column(
-                            verticalArrangement = Arrangement.spacedBy(space = 10.dp),
                             modifier = Modifier
                                 .fillMaxSize()
-                                .verticalScroll(state = rememberScrollState())
-                                .padding(paddingValues = padding)
-                                .padding(all = 16.dp),
+                                .padding(paddingValues = padding),
                         ) {
-                            Text(
-                                text = stringResource(id = CoreUiR.string.apptrace_sample_title),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(space = 4.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(id = CoreUiR.string.apptrace_sample_title),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    text = status,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
 
-                            Text(
-                                text = status,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            TabRow(selectedTabIndex = pagerState.currentPage) {
+                                tabTitles.forEachIndexed { index, title ->
+                                    Tab(
+                                        selected = pagerState.currentPage == index,
+                                        onClick = {
+                                            scope.launch { pagerState.animateScrollToPage(page = index) }
+                                        },
+                                        text = { Text(text = title) },
+                                    )
+                                }
+                            }
+
+                            HorizontalPager(
+                                state = pagerState,
+                                verticalAlignment = Alignment.Top,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(weight = 1f),
+                            ) { page ->
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(space = 10.dp),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalScroll(state = rememberScrollState())
+                                        .padding(all = 16.dp),
+                                ) {
+                                    when (page) {
+                                    0 -> {
 
                             Button(
                                 onClick = {
@@ -376,6 +542,87 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
 
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val req = Request.Builder()
+                                            .url("https://api.example.com/demo/empty-204")
+                                            .apply {
+                                                for (i in 1..20) {
+                                                    header(name = "X-Req-Header-$i", value = "request-sample-value-$i-abcdefghijklmnopqrstuvwxyz")
+                                                }
+                                            }
+                                            .get()
+                                            .build()
+                                        triggerDemoRequest(label = "Req Hdr (No Body)", request = req)
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "Req Hdr Only")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val req = Request.Builder()
+                                            .url("https://api.example.com/demo/no-headers-body")
+                                            .apply {
+                                                for (i in 1..20) {
+                                                    header(name = "X-Req-Header-$i", value = "request-sample-value-$i-abcdefghijklmnopqrstuvwxyz")
+                                                }
+                                            }
+                                            .post(
+                                                body = """{"demo":"many-request-headers-with-body","count":20}"""
+                                                    .toRequestBody(contentType = jsonMediaType),
+                                            )
+                                            .build()
+                                        triggerDemoRequest(label = "Req Hdr + Body", request = req)
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "Req Hdr + Body")
+                                }
+                            }
+
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val req = Request.Builder()
+                                            .url("https://api.example.com/demo/many-res-headers-no-body")
+                                            .get()
+                                            .build()
+                                        triggerDemoRequest(label = "Res Hdr (No Body)", request = req)
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "Res Hdr Only")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val req = Request.Builder()
+                                            .url("https://api.example.com/demo/many-both-headers-body")
+                                            .apply {
+                                                for (i in 1..20) {
+                                                    header(name = "X-Req-Header-$i", value = "request-sample-value-$i-abcdefghijklmnopqrstuvwxyz")
+                                                }
+                                            }
+                                            .post(
+                                                body = """{"demo":"both-many-headers-and-body","count":20}"""
+                                                    .toRequestBody(contentType = jsonMediaType),
+                                            )
+                                            .build()
+                                        triggerDemoRequest(label = "Both Hdr + Body", request = req)
+                                    },
+                                    modifier = Modifier.weight(weight = 1f),
+                                ) {
+                                    Text(text = "Both Hdr + Body")
+                                }
+                            }
+
                             OutlinedButton(
                                 onClick = {
                                     val req = Request.Builder()
@@ -390,108 +637,238 @@ class MainActivity : ComponentActivity() {
                                 Text(text = "Cached (max-age=60s)")
                             }
 
-                            OutlinedButton(
-                                onClick = {
-                                    seedDemoData()
-                                    status = "Seeded Local DB tables & Preference stores"
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(text = "Seed DB & Prefs")
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            Text(
+                                text = "HTTP Methods & Forms",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            val methodItems = listOf(
+                                Triple("PUT 200", "PUT", """{"name":"updated"}"""),
+                                Triple("PATCH 200", "PATCH", """{"active":true}"""),
+                                Triple("HEAD 200", "HEAD", null),
+                                Triple("OPTIONS 204", "OPTIONS", null),
+                                Triple("POST 201", "POST", """{"create":true}"""),
+                                Triple("Form POST", "FORM", null),
+                            )
+                            methodItems.chunked(size = 2).forEach { pair ->
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    pair.forEach { (label, method, body) ->
+                                        OutlinedButton(
+                                            onClick = {
+                                                val builder = Request.Builder()
+                                                when (method) {
+                                                    "POST" -> builder
+                                                        .url("https://api.example.com/demo/status/201")
+                                                        .post(body.orEmpty().toRequestBody(jsonMediaType))
+                                                    "FORM" -> builder
+                                                        .url("https://api.example.com/demo/full-200")
+                                                        .post(
+                                                            "user=demo&role=qa"
+                                                                .toRequestBody("application/x-www-form-urlencoded".toMediaType()),
+                                                        )
+                                                    "HEAD" -> builder
+                                                        .url("https://api.example.com/demo/full-200")
+                                                        .head()
+                                                    "OPTIONS" -> builder
+                                                        .url("https://api.example.com/demo/empty-204")
+                                                        .method("OPTIONS", null)
+                                                    else -> builder
+                                                        .url("https://api.example.com/demo/full-200")
+                                                        .method(method, body?.toRequestBody(jsonMediaType))
+                                                }
+                                                triggerDemoRequest(label = label, request = builder.build())
+                                            },
+                                            modifier = Modifier.weight(weight = 1f),
+                                        ) {
+                                            Text(text = label)
+                                        }
+                                    }
+                                }
                             }
 
                             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        AppTrace.logCrash(
-                                            throwable = IllegalStateException("Simulated checkout crash"),
-                                            subtitle = "CheckoutScreen",
-                                        )
-                                        status = statusLoggedCrash
-                                    },
-                                    modifier = Modifier.weight(weight = 1f),
+                            Text(
+                                text = "Status Codes (3xx / 4xx / 5xx)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            val statusCodes = listOf(304, 400, 401, 403, 404, 422, 429, 500, 502, 503)
+                            statusCodes.chunked(size = 2).forEach { pair ->
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_crash))
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        AppTrace.logAnr(
-                                            title = "Main thread stalled",
-                                            blockedMs = 5400L,
-                                            subtitle = "Prefs.commit",
-                                        )
-                                        status = statusLoggedAnr
-                                    },
-                                    modifier = Modifier.weight(weight = 1f),
-                                ) {
-                                    Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_anr))
-                                }
-                            }
-
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                OutlinedButton(
-                                    onClick = {
-                                        AppTrace.logEvent(
-                                            title = "button_clicked",
-                                            subtitle = "home_screen",
-                                        )
-                                        status = statusLoggedEvent
-                                    },
-                                    modifier = Modifier.weight(weight = 1f),
-                                ) {
-                                    Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_event))
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        val leaked = Any()
-                                        simulatedLeaks.add(element = leaked)
-                                        watchLeakIfAvailable(
-                                            target = leaked,
-                                            reason = "Simulated retained sample object",
-                                        )
-                                        status = "Watching simulated leak — check Device Studio → Leaks in 6s"
-                                    },
-                                    modifier = Modifier.weight(weight = 1f),
-                                ) {
-                                    Text(text = "Simulate Leak")
-                                }
-                            }
-
-                            LiveRecomposeTickerCard()
-
-                            OutlinedButton(
-                                onClick = {
-                                    scope.launch {
-                                        repeat(times = 12) { idx ->
-                                            AppTrace.trackRecomposition(
-                                                name = if (idx % 3 == 0) "SampleHeader" else "ProductCard",
-                                                tag = "SampleScreen",
-                                            )
-                                            kotlinx.coroutines.delay(timeMillis = 80L)
+                                    pair.forEach { code ->
+                                        OutlinedButton(
+                                            onClick = {
+                                                val req = Request.Builder()
+                                                    .url("https://api.example.com/demo/status/$code")
+                                                    .get()
+                                                    .build()
+                                                triggerDemoRequest(label = "HTTP $code", request = req)
+                                            },
+                                            modifier = Modifier.weight(weight = 1f),
+                                        ) {
+                                            Text(text = "HTTP $code")
                                         }
-                                        status = "Tracked 12 recompositions — check Device Studio → Compose"
                                     }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(text = "Simulate Recomposition")
+                                }
                             }
 
-                            Button(
-                                onClick = { AppTrace.openInspector(context = this@MainActivity) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp),
-                            ) {
-                                Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_open_inspector))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            Text(
+                                text = "Content Types & Network Errors",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            val extraScenarios = listOf(
+                                "XML" to "https://api.example.com/demo/xml",
+                                "HTML" to "https://api.example.com/demo/html",
+                                "Plain Text" to "https://api.example.com/demo/plain",
+                                "Broken JSON" to "https://api.example.com/demo/broken-json",
+                                "Offline Err" to "https://api.example.com/demo/offline",
+                                "Reset Err" to "https://api.example.com/demo/reset",
+                            )
+                            extraScenarios.chunked(size = 2).forEach { pair ->
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    pair.forEach { (label, url) ->
+                                        OutlinedButton(
+                                            onClick = {
+                                                val req = Request.Builder().url(url).get().build()
+                                                triggerDemoRequest(label = label, request = req)
+                                            },
+                                            modifier = Modifier.weight(weight = 1f),
+                                        ) {
+                                            Text(text = label)
+                                        }
+                                    }
+                                }
+                            }
+
+                            }
+                                    1 -> {
+                                        Text(
+                                            text = "Database & Preference Demos",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(
+                                            text = "Seeds Room tables (user_sessions, feature_flags, pending_uploads), SharedPreferences, DataStore, and SecureStorage.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                        OutlinedButton(
+                                            onClick = {
+                                                seedDemoData()
+                                                status = "Seeded Local DB tables & Preference stores"
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(text = "Seed DB & Prefs")
+                                        }
+                                    }
+                                    2 -> {
+                                        Text(
+                                            text = "Crash, ANR, Event & Leak Demos",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.logCrash(
+                                                        throwable = IllegalStateException("Simulated checkout crash"),
+                                                        subtitle = "CheckoutScreen",
+                                                    )
+                                                    status = statusLoggedCrash
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_crash))
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.logAnr(
+                                                        title = "Main thread stalled",
+                                                        blockedMs = 5400L,
+                                                        subtitle = "Prefs.commit",
+                                                    )
+                                                    status = statusLoggedAnr
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_anr))
+                                            }
+                                        }
+
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            OutlinedButton(
+                                                onClick = {
+                                                    AppTrace.logEvent(
+                                                        title = "button_clicked",
+                                                        subtitle = "home_screen",
+                                                    )
+                                                    status = statusLoggedEvent
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = stringResource(id = CoreUiR.string.apptrace_sample_action_log_event))
+                                            }
+                                            OutlinedButton(
+                                                onClick = {
+                                                    val leaked = Any()
+                                                    simulatedLeaks.add(element = leaked)
+                                                    watchLeakIfAvailable(
+                                                        target = leaked,
+                                                        reason = "Simulated retained sample object",
+                                                    )
+                                                    status = "Watching simulated leak — check Device Studio → Leaks in 6s"
+                                                },
+                                                modifier = Modifier.weight(weight = 1f),
+                                            ) {
+                                                Text(text = "Simulate Leak")
+                                            }
+                                        }
+                                    }
+                                    else -> {
+                                        Text(
+                                            text = "Compose Recomposition Demos",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        LiveRecomposeTickerCard()
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    repeat(times = 12) { idx ->
+                                                        AppTrace.trackRecomposition(
+                                                            name = if (idx % 3 == 0) "SampleHeader" else "ProductCard",
+                                                            tag = "SampleScreen",
+                                                        )
+                                                        kotlinx.coroutines.delay(timeMillis = 80L)
+                                                    }
+                                                    status = "Tracked 12 recompositions — check Device Studio → Compose"
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Text(text = "Simulate Recomposition")
+                                        }
+                                    }
+                                    }
+                                }
                             }
                         }
                     }

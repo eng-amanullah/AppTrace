@@ -19,7 +19,7 @@ import com.apptrace.feature.inspector.utils.InspectorActivityHolder
 fun DatabaseTab(
     state: InspectorState,
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     viewModel: DatabaseViewModel = viewModel(),
 ) {
     LaunchedEffect(key1 = Unit) {

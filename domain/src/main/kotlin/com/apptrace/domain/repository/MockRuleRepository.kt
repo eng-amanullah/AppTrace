@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** Repository contract for API mock rules. */
 interface MockRuleRepository {
     val rules: StateFlow<List<MockRule>>
-    val isLoaded: StateFlow<Boolean> get() = MutableStateFlow(true)
+    val isLoaded: StateFlow<Boolean> get() = MutableStateFlow(value = true)
     fun add(rule: MockRule)
     fun toggle(id: String)
     fun remove(id: String)

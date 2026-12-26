@@ -1,5 +1,7 @@
 package com.apptrace.feature.mock.ui
 
+import com.apptrace.core.common.extensions.isHtmlCandidate
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -106,9 +108,9 @@ fun MockRuleEditorScreen(
     editingRule: MockRule?,
     palette: AppTracePalette,
     onDismiss: () -> Unit,
-    onSave: (MockRule) -> Unit,
+    onSave: (rule: MockRule) -> Unit,
     onDelete: ((MockRule) -> Unit)? = null,
-    onDisableRule: ((String) -> Unit)? = null,
+    onDisableRule: ((ruleId: String) -> Unit)? = null,
     allRules: List<MockRule> = emptyList(),
     draft: MockRule? = null,
 ) {
@@ -130,8 +132,7 @@ fun MockRuleEditorScreen(
             value = when {
                 initial.isBlank() -> MockBodyFormat.EMPTY
                 initial.startsWith('{') || initial.startsWith('[') -> MockBodyFormat.JSON
-                initial.startsWith("<!DOCTYPE html", ignoreCase = true) ||
-                    initial.startsWith("<html", ignoreCase = true) -> MockBodyFormat.HTML
+                initial.isHtmlCandidate() -> MockBodyFormat.HTML
                 initial.startsWith('<') -> MockBodyFormat.XML
                 else -> MockBodyFormat.TEXT
             },
@@ -577,7 +578,7 @@ fun MockRuleEditorScreen(
                                     ) {
                                         Text(
                                             text = when (bodyFormat) {
-                                                MockBodyFormat.JSON -> "application/json"
+                                                MockBodyFormat.JSON -> AppTraceConstants.MIME_JSON
                                                 MockBodyFormat.TEXT -> "text/plain"
                                                 MockBodyFormat.XML -> "application/xml"
                                                 MockBodyFormat.HTML -> "text/html"
@@ -771,86 +772,6 @@ fun MockRuleEditorScreen(
             },
             onDismissRequest = { pendingConflict = null },
         )
-    }
-}
-
-@Composable
-private fun LabeledCompactInput(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    palette: AppTracePalette,
-    modifier: Modifier = Modifier,
-    keyboardType: KeyboardType = KeyboardType.Text,
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-        modifier = modifier,
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.onSurfaceVariant,
-        )
-        CompactEditorInput(
-            value = value,
-            onValueChange = onValueChange,
-            placeholder = placeholder,
-            palette = palette,
-            keyboardType = keyboardType,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun CompactEditorInput(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholder: String,
-    palette: AppTracePalette,
-    modifier: Modifier = Modifier,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    singleLine: Boolean = true,
-) {
-    Surface(
-        shape = RoundedCornerShape(size = 8.dp),
-        color = palette.surface,
-        border = BorderStroke(width = 1.dp, color = palette.outlineVariant),
-        modifier = if (singleLine) modifier.height(height = 36.dp) else modifier.heightIn(min = 36.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.CenterStart,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = if (singleLine) 0.dp else 8.dp),
-        ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = palette.onSurfaceVariant.copy(alpha = 0.6f),
-                    maxLines = 1,
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = singleLine,
-                textStyle = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = palette.onSurface,
-                ),
-                keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-                cursorBrush = SolidColor(value = palette.primary),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }
 

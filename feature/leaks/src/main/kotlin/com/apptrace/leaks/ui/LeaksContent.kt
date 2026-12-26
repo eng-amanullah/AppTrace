@@ -46,7 +46,7 @@ import com.apptrace.leaks.utils.LeakWatcher
 @Composable
 fun LeaksScreen(
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val context = LocalContext.current
     LaunchedEffect(key1 = context) {
@@ -74,7 +74,7 @@ fun LeaksContent(
     palette: AppTracePalette,
     onCheckNow: () -> Unit,
     onClear: () -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     Column(
         modifier = Modifier

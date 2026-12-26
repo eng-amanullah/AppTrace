@@ -19,7 +19,7 @@ fun EventDetailScreen(
     event: TraceEvent,
     initialTabIndex: Int = 0,
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     viewModel: EventDetailViewModel = viewModel(),
 ) {
 

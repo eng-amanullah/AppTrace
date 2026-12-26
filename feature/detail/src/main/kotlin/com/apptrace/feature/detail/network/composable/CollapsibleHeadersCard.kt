@@ -47,7 +47,7 @@ fun CollapsibleHeadersCard(
     searchQuery: String,
     palette: AppTracePalette,
     onCopyAll: () -> Unit,
-    onCopySingle: (String, String) -> Unit,
+    onCopySingle: (key: String, value: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(value = true) }

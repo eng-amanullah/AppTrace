@@ -24,7 +24,7 @@ class InspectorStore(
     private val removeMockRuleUseCase: RemoveMockRuleUseCase,
     private val clearDbTableUseCase: ClearDbTableUseCase,
     private val updateSettingsUseCase: UpdateSettingsUseCase,
-    private val onPauseChanged: (Boolean) -> Unit,
+    private val onPauseChanged: (paused: Boolean) -> Unit,
     private val isPausedInitial: Boolean = false,
     initialSeenItemIds: Set<String> = emptySet(),
     private val onSeenItemIdsChanged: ((Set<String>) -> Unit)? = null,

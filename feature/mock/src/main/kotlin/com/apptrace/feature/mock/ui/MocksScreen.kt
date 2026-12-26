@@ -15,7 +15,7 @@ import com.apptrace.feature.inspector.mvi.InspectorState
 fun MocksTab(
     state: InspectorState,
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     viewModel: MocksViewModel = viewModel(),
 ) {
     val activeCount = remember(key1 = state.mockRules) {

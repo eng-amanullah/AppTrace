@@ -7,6 +7,6 @@ import com.apptrace.feature.inspector.mvi.InspectorIntent
  * Mock editor visibility is owned by [com.apptrace.feature.inspector.mvi.InspectorState].
  */
 sealed interface MocksEvent {
-    data class ToggleRule(val id: String, val onIntent: (InspectorIntent) -> Unit) : MocksEvent
-    data class DeleteRule(val id: String, val onIntent: (InspectorIntent) -> Unit) : MocksEvent
+    data class ToggleRule(val id: String, val onIntent: (intent: InspectorIntent) -> Unit) : MocksEvent
+    data class DeleteRule(val id: String, val onIntent: (intent: InspectorIntent) -> Unit) : MocksEvent
 }

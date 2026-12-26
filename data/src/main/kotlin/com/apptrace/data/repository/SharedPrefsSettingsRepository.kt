@@ -22,7 +22,7 @@ import androidx.core.content.edit
  */
 class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private val _settings = MutableStateFlow(readSettings())
+    private val _settings = MutableStateFlow(value = readSettings())
     override val settings: StateFlow<AppTraceSettings> = _settings.asStateFlow()
 
     override fun update(transform: (AppTraceSettings) -> AppTraceSettings) {
@@ -49,9 +49,9 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             bubbleSize = BubbleSize.entries.firstOrNull { it.name == sizeName } ?: BubbleSize.LARGE,
             bubbleViewMode = BubbleViewMode.FULL,
             biometricLockEnabled = prefs.getBoolean(KEY_BIOMETRIC_LOCK_ENABLED, false),
-            biometricGracePeriodSeconds = prefs.getInt(KEY_BIOMETRIC_GRACE_SECONDS, 120).coerceAtLeast(0),
-            anrThresholdMinutes = prefs.getInt(KEY_ANR_THRESHOLD_MINUTES, 3).coerceAtLeast(1),
-            logRetentionMinutes = prefs.getInt(KEY_LOG_RETENTION_MINUTES, 1_440).coerceAtLeast(1),
+            biometricGracePeriodSeconds = prefs.getInt(KEY_BIOMETRIC_GRACE_SECONDS, 120).coerceAtLeast(minimumValue = 0),
+            anrThresholdMinutes = prefs.getInt(KEY_ANR_THRESHOLD_MINUTES, 3).coerceAtLeast(minimumValue = 1),
+            logRetentionMinutes = prefs.getInt(KEY_LOG_RETENTION_MINUTES, 1_440).coerceAtLeast(minimumValue = 1),
             persistentNotificationEnabled = prefs.getBoolean(KEY_NOTIFICATION_ENABLED, true),
             vibrateOnAlert = prefs.getBoolean(KEY_VIBRATE_ON_ALERT, true),
             confirmBeforeClear = prefs.getBoolean(KEY_CONFIRM_BEFORE_CLEAR, true),

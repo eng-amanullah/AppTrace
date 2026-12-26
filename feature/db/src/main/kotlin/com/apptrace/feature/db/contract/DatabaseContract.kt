@@ -16,7 +16,7 @@ data class DatabaseState(
  */
 sealed interface DatabaseEvent {
     data class SelectTable(val isPreferenceTab: Boolean, val index: Int) : DatabaseEvent
-    data class ToggleReveal(val tableName: String, val onIntent: (InspectorIntent) -> Unit) : DatabaseEvent
-    data class CopyTableJson(val table: DbTable, val onIntent: (InspectorIntent) -> Unit) : DatabaseEvent
-    data class ClearTable(val tableName: String, val onIntent: (InspectorIntent) -> Unit) : DatabaseEvent
+    data class ToggleReveal(val tableName: String, val onIntent: (intent: InspectorIntent) -> Unit) : DatabaseEvent
+    data class CopyTableJson(val table: DbTable, val onIntent: (intent: InspectorIntent) -> Unit) : DatabaseEvent
+    data class ClearTable(val tableName: String, val onIntent: (intent: InspectorIntent) -> Unit) : DatabaseEvent
 }

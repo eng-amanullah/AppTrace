@@ -48,7 +48,7 @@ class EventDetailViewModel : ViewModel() {
 
     private fun share(
         traceEvent: TraceEvent,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         val text = shareTextFor(traceEvent = traceEvent)
         if (text.isNotBlank()) {
@@ -63,7 +63,7 @@ class EventDetailViewModel : ViewModel() {
 
     private fun copyStackTrace(
         stackTrace: String,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         onIntent(
             InspectorIntent.CopyText(
@@ -73,7 +73,7 @@ class EventDetailViewModel : ViewModel() {
         )
     }
 
-    private fun close(onIntent: (InspectorIntent) -> Unit) {
+    private fun close(onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.PopRoute)
     }
 }

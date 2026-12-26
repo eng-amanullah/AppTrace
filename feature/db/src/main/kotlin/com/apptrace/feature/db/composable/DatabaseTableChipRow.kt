@@ -40,7 +40,7 @@ fun DatabaseTableChipRow(
     selectedIndex: Int,
     listState: LazyListState,
     palette: AppTracePalette,
-    onSelectIndex: (Int) -> Unit,
+    onSelectIndex: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()

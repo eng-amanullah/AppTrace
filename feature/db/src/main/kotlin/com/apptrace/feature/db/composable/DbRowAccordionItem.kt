@@ -1,5 +1,7 @@
 package com.apptrace.feature.db.composable
 
+import com.apptrace.core.common.extensions.equalsIgnoreCase
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -119,7 +121,7 @@ internal fun DbRowAccordionItem(
                         val rawVal = row[col]
                         val valueColor = when {
                             rawVal == null -> palette.onSurfaceVariant
-                            rawVal.equals(other = "true", ignoreCase = true) || rawVal == "1" -> palette.success
+                            rawVal.equalsIgnoreCase("true") || rawVal == "1" -> palette.success
                             rawVal.toLongOrNull() != null -> palette.warning
                             else -> palette.primary
                         }

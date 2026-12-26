@@ -33,10 +33,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 import kotlinx.coroutines.launch
 
 /**
@@ -326,5 +330,25 @@ fun CommonScrollJumpBox(
                 .align(alignment = Alignment.CenterEnd)
                 .padding(end = fabPadding),
         )
+    }
+}
+
+@Preview(name = "CommonScrollJumpBox — Light", showBackground = true, widthDp = 360, heightDp = 240)
+@Composable
+private fun CommonScrollJumpBoxLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonScrollJumpBox(
+            listState = androidx.compose.foundation.lazy.rememberLazyListState(),
+            palette = LocalAppTracePalette.current,
+        ) {
+            androidx.compose.foundation.lazy.LazyColumn {
+                items(count = 20) { idx ->
+                    androidx.compose.material3.Text(
+                        text = "Row #$idx",
+                        modifier = Modifier.padding(all = 12.dp),
+                    )
+                }
+            }
+        }
     }
 }

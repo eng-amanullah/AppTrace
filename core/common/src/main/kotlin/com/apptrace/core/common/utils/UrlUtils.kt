@@ -7,7 +7,7 @@ import java.net.URI
  */
 object UrlUtils {
     fun extractHost(url: String): String =
-        runCatching { URI(url).host.orEmpty() }.getOrDefault("")
+        runCatching { URI(url).host.orEmpty() }.getOrDefault(defaultValue = "")
 
     fun extractPathWithQuery(url: String): String = runCatching {
         val u = URI(url)
@@ -24,9 +24,6 @@ object UrlUtils {
             if (idx < 0) pair to "" else pair.substring(0, idx) to pair.substring(startIndex = idx + 1)
         }
     }.getOrDefault(defaultValue = emptyList())
-
-    fun isHttps(url: String): Boolean =
-        url.startsWith(prefix = "https://", ignoreCase = true)
 
     fun stripQuery(path: String): String =
         path.substringBefore(delimiter = "?").trim()

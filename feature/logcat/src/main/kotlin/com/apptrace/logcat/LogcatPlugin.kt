@@ -25,7 +25,7 @@ class LogcatPlugin : DeviceStudioPlugin {
     @Composable
     override fun Content(
         palette: AppTracePalette,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         LogcatScreen(palette = palette, onIntent = onIntent)
     }
@@ -35,7 +35,7 @@ class LogcatPlugin : DeviceStudioPlugin {
         palette: AppTracePalette,
         searchVisible: Boolean,
         clearTrigger: Int,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         LogcatScreen(
             palette = palette,

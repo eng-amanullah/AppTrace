@@ -10,7 +10,7 @@ typealias RouteRenderer = @Composable (
     route: InspectorRoute,
     state: InspectorState,
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) -> Unit
 
 /**
@@ -23,7 +23,7 @@ class InspectorRouteRegistry {
 
     fun <R : InspectorRoute> register(
         type: KClass<R>,
-        content: @Composable (route: R, state: InspectorState, palette: AppTracePalette, onIntent: (InspectorIntent) -> Unit) -> Unit,
+        content: @Composable (route: R, state: InspectorState, palette: AppTracePalette, onIntent: (intent: InspectorIntent) -> Unit) -> Unit,
     ) {
         @Suppress("UNCHECKED_CAST")
         renderers[type] = { route, state, palette, onIntent ->
@@ -36,7 +36,7 @@ class InspectorRouteRegistry {
         route: InspectorRoute,
         state: InspectorState,
         palette: AppTracePalette,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         renderers[route::class]?.invoke(route, state, palette, onIntent)
     }

@@ -52,16 +52,16 @@ internal object AppTraceCrypto {
         val payload = encryptOrPlain(plainBytes)
         file.parentFile?.mkdirs()
         val tmp = File(file.parentFile, "${file.name}.tmp")
-        tmp.writeBytes(payload)
+        tmp.writeBytes(array = payload)
         if (!tmp.renameTo(file)) {
-            file.writeBytes(payload)
+            file.writeBytes(array = payload)
             tmp.delete()
         }
     }
 
     fun readTextDecrypted(file: File): String {
         val raw = file.readBytes()
-        if (!hasMagicHeader(raw)) {
+        if (!hasMagicHeader(bytes = raw)) {
             return raw.toString(Charsets.UTF_8)
         }
         val key = getOrCreateKey() ?: return ""

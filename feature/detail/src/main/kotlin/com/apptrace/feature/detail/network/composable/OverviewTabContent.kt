@@ -53,7 +53,7 @@ import com.apptrace.feature.inspector.utils.PreviewSampleData
 fun LazyListScope.overviewTabContent(
     log: NetworkLog,
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     canShare: Boolean,
     onOpenShare: () -> Unit,
     classicMode: Boolean = false,
@@ -426,76 +426,6 @@ fun LazyListScope.overviewTabContent(
                 palette = palette,
             )
         }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun StitchOverviewRow(
-    label: String,
-    value: String,
-    palette: AppTracePalette,
-    onLongClick: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.Start,
-    ) {
-        Text(
-            text = label,
-            color = palette.onSurface,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.width(width = 116.dp),
-        )
-        Text(
-            text = value,
-            color = palette.onSurfaceVariant,
-            fontSize = 14.sp,
-            modifier = Modifier
-                .weight(weight = 1f)
-                .then(
-                    if (onLongClick != null) {
-                        Modifier.combinedClickable(
-                            onClick = {},
-                            onLongClick = onLongClick,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ),
-        )
-    }
-}
-
-@Composable
-private fun ClassicOverviewRow(
-    label: String,
-    value: String,
-    palette: AppTracePalette,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(space = 12.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(
-            text = label,
-            color = palette.onSurfaceVariant,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(weight = 0.34f),
-        )
-        Text(
-            text = value,
-            color = palette.onSurface,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Normal,
-            maxLines = 6,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(weight = 0.66f),
-        )
     }
 }
 

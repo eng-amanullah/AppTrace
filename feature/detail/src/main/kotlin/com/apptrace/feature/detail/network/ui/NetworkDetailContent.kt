@@ -1,5 +1,7 @@
 package com.apptrace.feature.detail.network.ui
 
+import com.apptrace.core.common.constants.AppTraceConstants
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -113,9 +115,9 @@ fun NetworkDetailContent(
     shareText: String,
     isLoadingBodies: Boolean = false,
     palette: AppTracePalette,
-    onTabChanged: (Int) -> Unit = {},
-    onEvent: (NetworkDetailEvent) -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onTabChanged: (index: Int) -> Unit = {},
+    onEvent: (event: NetworkDetailEvent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val canShare = true
     val tabs = listOf(
@@ -880,7 +882,7 @@ fun NetworkDetailContent(
                             prefix = log.method,
                             extension = "har"
                         ),
-                        mimeType = "application/json",
+                        mimeType = AppTraceConstants.MIME_JSON,
                         content = HarFormatter.toHar(logs = listOf(log)),
                     ),
                 )

@@ -17,6 +17,6 @@ data class FeedState(
 sealed interface FeedEvent {
     data class LoadMore(val pageIndex: Int, val totalCount: Int) : FeedEvent
     data class ResetPagination(val pageIndex: Int) : FeedEvent
-    data class OpenNetwork(val log: NetworkLog, val onIntent: (InspectorIntent) -> Unit) : FeedEvent
-    data class OpenEvent(val event: TraceEvent, val onIntent: (InspectorIntent) -> Unit) : FeedEvent
+    data class OpenNetwork(val log: NetworkLog, val onIntent: (intent: InspectorIntent) -> Unit) : FeedEvent
+    data class OpenEvent(val event: TraceEvent, val onIntent: (intent: InspectorIntent) -> Unit) : FeedEvent
 }

@@ -32,7 +32,7 @@ import com.apptrace.feature.settings.contract.SettingsEvent
 fun SettingsTab(
     state: InspectorState,
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
     val context = LocalContext.current

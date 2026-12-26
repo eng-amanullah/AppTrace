@@ -49,7 +49,7 @@ class SettingsViewModel : ViewModel() {
     fun syncPermissions(
         notifGranted: Boolean,
         overlayGranted: Boolean,
-        onIntent: ((InspectorIntent) -> Unit)? = null,
+        onIntent: ((intent: InspectorIntent) -> Unit)? = null,
     ) {
         val shouldAutoEnable = _state.value.pendingEnableBubble && notifGranted && overlayGranted
         _state.update {
@@ -99,7 +99,7 @@ class SettingsViewModel : ViewModel() {
         canRequestNotifInApp: Boolean,
         onRequestNotifInApp: () -> Unit,
         onOpenNotifSettings: () -> Unit,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         if (!enable) {
             _state.update { it.copy(pendingEnableBubble = false) }

@@ -315,7 +315,7 @@ open class AppTraceInspectorActivity : FragmentActivity() {
     private fun authenticate(
         onSuccess: () -> Unit,
         onDismiss: () -> Unit,
-        onError: (String) -> Unit,
+        onError: (message: String) -> Unit,
     ) {
         val executor = ContextCompat.getMainExecutor(this)
         val biometricPrompt = BiometricPrompt(

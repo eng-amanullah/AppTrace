@@ -23,7 +23,7 @@ class ProfilerPlugin : DeviceStudioPlugin {
     @Composable
     override fun Content(
         palette: AppTracePalette,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         ProfilerScreen(palette = palette)
     }

@@ -1,5 +1,7 @@
 package com.apptrace.feature.inspector.ui
 
+import com.apptrace.core.common.constants.AppTraceConstants
+
 import androidx.lifecycle.ViewModel
 import com.apptrace.domain.export.HarFormatter
 import com.apptrace.domain.model.NetworkLog
@@ -68,7 +70,7 @@ class InspectorHubViewModel : ViewModel() {
 
     private fun requestClearFeed(
         confirmBeforeClear: Boolean,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         if (confirmBeforeClear) {
             _state.update { it.copy(showClearConfirmSheet = true) }
@@ -83,7 +85,7 @@ class InspectorHubViewModel : ViewModel() {
 
     private fun confirmClearFeed(
         dontAskAgain: Boolean,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         if (dontAskAgain) {
             onIntent(InspectorIntent.UpdateSettings { it.copy(confirmBeforeClear = false) })
@@ -94,14 +96,14 @@ class InspectorHubViewModel : ViewModel() {
 
     private fun togglePause(
         currentPaused: Boolean,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         onIntent(InspectorIntent.TogglePause(paused = !currentPaused))
     }
 
     private fun selectTab(
         index: Int,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         onIntent(InspectorIntent.SelectHubTab(index = index))
     }
@@ -109,7 +111,7 @@ class InspectorHubViewModel : ViewModel() {
     private fun shareQaSummary(
         logs: List<NetworkLog>,
         events: List<TraceEvent>,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         val summary = HarFormatter.toQaSummary(logs = logs, events = events)
         onIntent(
@@ -123,7 +125,7 @@ class InspectorHubViewModel : ViewModel() {
     private fun shareSessionTextFile(
         logs: List<NetworkLog>,
         events: List<TraceEvent>,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         val text = buildString {
             appendLine(value = HarFormatter.toQaSummary(logs = logs, events = events))
@@ -145,14 +147,14 @@ class InspectorHubViewModel : ViewModel() {
 
     private fun shareHarArchive(
         logs: List<NetworkLog>,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         val har = HarFormatter.toHar(logs = logs)
         onIntent(
             InspectorIntent.ShareFile(
                 subject = "AppTrace HAR Archive",
                 fileName = "apptrace_session_${System.currentTimeMillis()}.har",
-                mimeType = "application/json",
+                mimeType = AppTraceConstants.MIME_JSON,
                 content = har,
             ),
         )

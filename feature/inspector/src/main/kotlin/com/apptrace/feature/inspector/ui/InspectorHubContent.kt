@@ -92,9 +92,10 @@ fun InspectorHubContent(
     feedTab: HubTabContent?,
     mocksTab: HubTabContent?,
     dbTab: HubTabContent?,
+    curlTab: HubTabContent?,
     settingsTab: HubTabContent?,
-    onEvent: (InspectorHubEvent) -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onEvent: (event: InspectorHubEvent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val tabCount = if (showSettingsTab) 5 else 4
     val clampedTab = state.activeHubTab.coerceIn(minimumValue = 0, maximumValue = tabCount - 1)
@@ -290,7 +291,7 @@ fun InspectorHubContent(
                 0 -> feedTab?.invoke(state, palette, onIntent)
                 1 -> mocksTab?.invoke(state, palette, onIntent)
                 2 -> dbTab?.invoke(state, palette, onIntent)
-                3 -> PostmanScreen(palette = palette)
+                3 -> curlTab?.invoke(state, palette, onIntent)
                 else -> settingsTab?.invoke(state, palette, onIntent)
             }
         }
@@ -399,6 +400,7 @@ private fun InspectorHubContentLightPreview() {
             feedTab = null,
             mocksTab = null,
             dbTab = null,
+            curlTab = null,
             settingsTab = null,
             onEvent = {},
             onIntent = {},
@@ -427,6 +429,7 @@ private fun InspectorHubContentDarkPreview() {
             feedTab = null,
             mocksTab = null,
             dbTab = null,
+            curlTab = null,
             settingsTab = null,
             onEvent = {},
             onIntent = {},

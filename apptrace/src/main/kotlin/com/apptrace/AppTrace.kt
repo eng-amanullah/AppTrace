@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,7 +58,7 @@ import com.apptrace.feature.feed.ui.FeedTab
 import com.apptrace.feature.inspector.AppTraceBubbleActivity
 import com.apptrace.feature.inspector.AppTraceInspectorActivity
 import com.apptrace.feature.inspector.devtools.ActivityLifecycleTracker
-import com.apptrace.feature.inspector.devtools.BugSnapshotBuilder
+import com.apptrace.feature.tools.devtools.BugSnapshotBuilder
 import com.apptrace.feature.inspector.devtools.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
@@ -244,6 +243,9 @@ object AppTrace {
         InspectorActivityHolder.dbTab = { state, palette, onIntent ->
             DatabaseTab(state = state, palette = palette, onIntent = onIntent)
         }
+        InspectorActivityHolder.curlTab = { _, palette, _ ->
+            com.apptrace.feature.curl.CurlTab(palette = palette)
+        }
         InspectorActivityHolder.settingsTab = { state, palette, onIntent ->
             SettingsTab(state = state, palette = palette, onIntent = onIntent)
         }
@@ -363,7 +365,6 @@ object AppTrace {
                             Intent.FLAG_ACTIVITY_SINGLE_TOP,
                     )
                 },
-                mockRuleRepository = container.mockRuleRepository,
                 bubbleInspectorIntentFactory = { ctx ->
                     Intent(ctx, AppTraceBubbleActivity::class.java)
                 },

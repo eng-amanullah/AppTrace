@@ -25,7 +25,7 @@ interface DeviceStudioPlugin {
     @Composable
     fun Content(
         palette: AppTracePalette,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     )
 
     @Composable
@@ -33,7 +33,7 @@ interface DeviceStudioPlugin {
         palette: AppTracePalette,
         searchVisible: Boolean,
         clearTrigger: Int,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         Content(palette = palette, onIntent = onIntent)
     }
@@ -80,6 +80,27 @@ object DeviceStudioRegistry {
             description = "Live FPS, dropped frames, JVM/native heap, and thread count.",
             artifactId = "apptrace",
             pluginClassName = "com.apptrace.profiler.ProfilerPlugin",
+        ),
+        DeviceStudioModuleSpec(
+            key = "recomposition",
+            label = "Compose",
+            description = "Tracks recomposition count, rate, and stability by composable name.",
+            artifactId = "apptrace",
+            pluginClassName = "com.apptrace.feature.recomposition.RecompositionPlugin",
+        ),
+        DeviceStudioModuleSpec(
+            key = "lifecycle",
+            label = "Lifecycle",
+            description = "Records Activity lifecycle transitions and foreground durations.",
+            artifactId = "apptrace",
+            pluginClassName = "com.apptrace.feature.lifecycle.LifecyclePlugin",
+        ),
+        DeviceStudioModuleSpec(
+            key = "tools",
+            label = "Tools",
+            description = "Device/build info, deeplink launcher, file browser, flags, and layout snapshot.",
+            artifactId = "apptrace",
+            pluginClassName = "com.apptrace.feature.tools.ToolsPlugin",
         ),
     )
 

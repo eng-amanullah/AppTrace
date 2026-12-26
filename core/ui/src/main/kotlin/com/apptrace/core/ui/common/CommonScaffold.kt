@@ -26,11 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.core.ui.theme.SyncSystemBarIcons
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Reusable top-level Scaffold matching the AppTrace Minimal (Chucker-style) shell:
@@ -156,4 +160,17 @@ fun CommonScaffold(
         bottomBar = { DisableSelection { bottomBar() } },
         content = content,
     )
+}
+
+@Preview(name = "CommonScaffold — Light", showBackground = true, widthDp = 390, heightDp = 240)
+@Composable
+private fun CommonScaffoldLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonScaffold(
+            title = "AppTrace",
+            subtitle = "Inspector",
+            palette = LocalAppTracePalette.current,
+            onBackClick = {},
+        ) { }
+    }
 }

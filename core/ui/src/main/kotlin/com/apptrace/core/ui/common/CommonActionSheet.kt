@@ -24,9 +24,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /** Action item rendered inside [CommonActionSheet]. */
 data class CommonSheetAction(
@@ -118,5 +122,26 @@ fun CommonActionSheet(
                 }
             }
         }
+    }
+}
+
+@Preview(name = "CommonActionSheet — Light", showBackground = true, widthDp = 390, heightDp = 420)
+@Composable
+private fun CommonActionSheetLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonActionSheet(
+            title = "Actions",
+            subtitle = "Choose an action",
+            palette = LocalAppTracePalette.current,
+            onDismissRequest = {},
+            actions = listOf(
+                CommonSheetAction(
+                    title = "Copy URL",
+                    subtitle = "Copy endpoint URL to clipboard",
+                    icon = Icons.Rounded.ChevronRight,
+                    onClick = {},
+                ),
+            ),
+        )
     }
 }

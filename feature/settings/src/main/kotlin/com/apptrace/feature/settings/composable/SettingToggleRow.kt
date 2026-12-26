@@ -22,7 +22,7 @@ fun SettingToggleRow(
     title: String,
     checked: Boolean,
     palette: AppTracePalette,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: (checked: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(

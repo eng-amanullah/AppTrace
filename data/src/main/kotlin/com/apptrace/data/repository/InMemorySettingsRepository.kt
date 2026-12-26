@@ -11,10 +11,10 @@ import kotlinx.coroutines.flow.update
 class InMemorySettingsRepository(
     initial: AppTraceSettings = AppTraceSettings(),
 ) : SettingsRepository {
-    private val _settings = MutableStateFlow(initial)
+    private val _settings = MutableStateFlow(value = initial)
     override val settings: StateFlow<AppTraceSettings> = _settings.asStateFlow()
 
     override fun update(transform: (AppTraceSettings) -> AppTraceSettings) {
-        _settings.update(transform)
+        _settings.update(function = transform)
     }
 }

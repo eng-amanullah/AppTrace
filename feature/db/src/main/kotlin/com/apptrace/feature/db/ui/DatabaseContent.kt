@@ -75,9 +75,9 @@ fun DatabaseContent(
     filterRows: (DbTable, String) -> List<Map<String, String?>>,
     isTableMasked: (DbTable, Set<String>) -> Boolean,
     onRefreshDb: () -> Unit,
-    onTabChanged: (Int) -> Unit = {},
-    onEvent: (DatabaseEvent) -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onTabChanged: (index: Int) -> Unit = {},
+    onEvent: (event: DatabaseEvent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val categoryPagerState = rememberPagerState(

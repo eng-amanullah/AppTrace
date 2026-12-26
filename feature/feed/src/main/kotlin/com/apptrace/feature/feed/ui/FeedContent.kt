@@ -80,8 +80,8 @@ fun FeedContent(
     uiState: FeedState,
     palette: AppTracePalette,
     methodCount: (String) -> Int,
-    onEvent: (FeedEvent) -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onEvent: (event: FeedEvent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val pages = InspectorState.FEED_PAGES

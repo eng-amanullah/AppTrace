@@ -20,7 +20,7 @@ sealed interface SettingsEvent {
     data class SyncPermissions(
         val notifGranted: Boolean,
         val overlayGranted: Boolean,
-        val onIntent: ((InspectorIntent) -> Unit)? = null,
+        val onIntent: ((intent: InspectorIntent) -> Unit)? = null,
     ) : SettingsEvent
 
     data class NotificationPermissionResult(
@@ -39,6 +39,6 @@ sealed interface SettingsEvent {
         val canRequestNotifInApp: Boolean,
         val onRequestNotifInApp: () -> Unit,
         val onOpenNotifSettings: () -> Unit,
-        val onIntent: (InspectorIntent) -> Unit,
+        val onIntent: (intent: InspectorIntent) -> Unit,
     ) : SettingsEvent
 }

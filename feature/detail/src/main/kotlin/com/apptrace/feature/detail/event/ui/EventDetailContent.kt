@@ -143,9 +143,9 @@ fun EventDetailContent(
     state: EventDetailState,
     initialTabIndex: Int = 0,
     palette: AppTracePalette,
-    onTabChanged: (Int) -> Unit = {},
-    onEvent: (EventDetailEvent) -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onTabChanged: (index: Int) -> Unit = {},
+    onEvent: (event: EventDetailEvent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val headerIconTint = if (palette.isDark) palette.onSurface else palette.onPrimary
@@ -737,66 +737,6 @@ fun EventDetailContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun FilterPillButton(
-    label: String,
-    active: Boolean,
-    palette: AppTracePalette,
-    onClick: () -> Unit,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .clip(shape = CircleShape)
-            .background(color = if (active) palette.primary else palette.surfaceContainer)
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = if (active) palette.onPrimary else palette.onSurfaceVariant,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun SummaryGridRow(
-    label: String,
-    value: String,
-    palette: AppTracePalette,
-    valueColor: Color = palette.onSurfaceVariant,
-    valueBold: Boolean = false,
-    useMonospace: Boolean = false,
-    topPadding: Dp = 0.dp,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = topPadding),
-    ) {
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.onSurface,
-            modifier = Modifier
-                .width(width = 116.dp)
-                .padding(end = 12.dp),
-        )
-        Text(
-            text = value,
-            fontSize = if (useMonospace) 12.sp else 14.sp,
-            fontFamily = if (useMonospace) FontFamily.Monospace else FontFamily.Default,
-            fontWeight = if (valueBold) FontWeight.SemiBold else FontWeight.Normal,
-            color = valueColor,
-            modifier = Modifier.weight(weight = 1f),
-        )
     }
 }
 

@@ -16,7 +16,7 @@ import com.apptrace.feature.inspector.mvi.InspectorState
 fun FeedTab(
     state: InspectorState,
     palette: AppTracePalette,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
     viewModel: FeedViewModel = viewModel(),
 ) {
     val uiState by viewModel.state.collectAsState()

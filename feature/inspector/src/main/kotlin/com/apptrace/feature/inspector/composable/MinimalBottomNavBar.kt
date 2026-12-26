@@ -46,7 +46,7 @@ internal fun MinimalBottomNavBar(
     selectedIndex: Int,
     showSettingsTab: Boolean,
     palette: AppTracePalette,
-    onTabSelected: (Int) -> Unit,
+    onTabSelected: (index: Int) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -102,49 +102,6 @@ internal fun MinimalBottomNavBar(
                     modifier = Modifier.weight(weight = 1f),
                 )
             }
-        }
-    }
-}
-
-@Composable
-internal fun MinimalBottomNavItem(
-    label: String,
-    icon: ImageVector,
-    selected: Boolean,
-    palette: AppTracePalette,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val fg = if (selected) palette.primary else palette.onSurfaceVariant
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.clickable(onClick = onClick),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(height = 2.dp)
-                .background(color = if (selected) palette.primary else Color.Transparent),
-        )
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-            modifier = Modifier.padding(vertical = 8.dp),
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = fg,
-                modifier = Modifier.size(size = 20.dp),
-            )
-            Text(
-                text = label,
-                color = fg,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

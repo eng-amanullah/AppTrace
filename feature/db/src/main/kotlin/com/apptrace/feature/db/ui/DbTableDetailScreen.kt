@@ -1,5 +1,7 @@
 package com.apptrace.feature.db.ui
 
+import com.apptrace.core.common.extensions.equalsIgnoreCase
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,7 +93,7 @@ private fun rowToJson(row: Map<String, String?>): String = runCatching {
 
 private fun inferValueType(raw: String?): String = when {
     raw == null -> "Null"
-    raw.equals(other = "true", ignoreCase = true) || raw.equals(other = "false", ignoreCase = true) -> "Boolean"
+    raw.equalsIgnoreCase("true") || raw.equalsIgnoreCase("false") -> "Boolean"
     raw.toLongOrNull() != null -> "Long"
     raw.toDoubleOrNull() != null -> "Double"
     else -> "String"
@@ -107,7 +109,7 @@ fun DbTableDetailScreen(
     isPreference: Boolean,
     palette: AppTracePalette,
     onBack: () -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     var searchVisible by remember { mutableStateOf(value = false) }
     var searchQuery by remember { mutableStateOf(value = "") }

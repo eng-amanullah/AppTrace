@@ -18,10 +18,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.R
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Reusable search text field with leading search icon, trailing clear button,
@@ -30,7 +34,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 @Composable
 fun CommonSearchField(
     value: String,
-    onValueChange: (String) -> Unit,
+    onValueChange: (value: String) -> Unit,
     placeholder: String,
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
@@ -93,4 +97,30 @@ fun CommonSearchField(
             modifier
         },
     )
+}
+
+@Preview(name = "CommonSearchField — Light", showBackground = true, widthDp = 360)
+@Composable
+private fun CommonSearchFieldLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonSearchField(
+            value = "users",
+            onValueChange = {},
+            placeholder = "Search requests…",
+            palette = LocalAppTracePalette.current,
+        )
+    }
+}
+
+@Preview(name = "CommonSearchField — Empty Dark", showBackground = true, widthDp = 360)
+@Composable
+private fun CommonSearchFieldDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        CommonSearchField(
+            value = "",
+            onValueChange = {},
+            placeholder = "Search requests…",
+            palette = LocalAppTracePalette.current,
+        )
+    }
 }

@@ -1,5 +1,8 @@
 package com.apptrace.core.network
 
+import com.apptrace.core.common.extensions.equalsIgnoreCase
+import com.apptrace.core.common.extensions.isHttpUrl
+
 data class ParsedCurlRequest(
     val method: String,
     val url: String,
@@ -15,15 +18,15 @@ data class ParsedCurlRequest(
 object CurlParser {
     fun parse(raw: String): ParsedCurlRequest? {
         val cleaned = raw
-            .replace("\\\r\n", " ")
-            .replace("\\\n", " ")
+            .replace(oldValue = "\\\r\n", newValue = " ")
+            .replace(oldValue = "\\\n", newValue = " ")
             .trim()
         if (cleaned.isEmpty()) return null
 
-        val tokens = tokenize(cleaned)
+        val tokens = tokenize(input = cleaned)
         if (tokens.isEmpty()) return null
 
-        val startIndex = if (tokens.first().equals("curl", ignoreCase = true)) 1 else 0
+        val startIndex = if (tokens.first().equalsIgnoreCase("curl")) 1 else 0
         var method: String? = null
         var url: String? = null
         val headers = linkedMapOf<String, String>()
@@ -31,49 +34,51 @@ object CurlParser {
 
         var i = startIndex
         while (i < tokens.size) {
-            val token = tokens[i]
-            when (token) {
+            when (val token = tokens[i]) {
                 "-X", "--request" -> {
-                    val next = tokens.getOrNull(i + 1)
+                    val next = tokens.getOrNull(index = i + 1)
                     if (next != null) {
                         method = next.uppercase()
                         i += 2
                         continue
                     }
                 }
+
                 "-H", "--header" -> {
-                    val next = tokens.getOrNull(i + 1)
+                    val next = tokens.getOrNull(index = i + 1)
                     if (next != null) {
-                        val sep = next.indexOf(':')
+                        val sep = next.indexOf(char = ':')
                         if (sep > 0) {
-                            val k = next.substring(0, sep).trim()
-                            val v = next.substring(sep + 1).trim()
+                            val k = next.substring(startIndex = 0, endIndex = sep).trim()
+                            val v = next.substring(startIndex = sep + 1).trim()
                             if (k.isNotEmpty()) headers[k] = v
                         }
                         i += 2
                         continue
                     }
                 }
+
                 "-d", "--data", "--data-raw", "--data-binary" -> {
-                    val next = tokens.getOrNull(i + 1)
+                    val next = tokens.getOrNull(index = i + 1)
                     if (next != null) {
                         body = next
                         i += 2
                         continue
                     }
                 }
+
                 "--url" -> {
-                    val next = tokens.getOrNull(i + 1)
+                    val next = tokens.getOrNull(index = i + 1)
                     if (next != null) {
                         url = next
                         i += 2
                         continue
                     }
                 }
+
                 else -> {
                     if (url == null &&
-                        (token.startsWith("http://", ignoreCase = true) ||
-                            token.startsWith("https://", ignoreCase = true))
+                    token.isHttpUrl()
                     ) {
                         url = token
                     }
@@ -108,17 +113,21 @@ object CurlParser {
                     escape = false
                     hasToken = true
                 }
+
                 ch == '\\' && !inSingle -> {
                     escape = true
                 }
+
                 ch == '\'' && !inDouble -> {
                     inSingle = !inSingle
                     hasToken = true
                 }
+
                 ch == '"' && !inSingle -> {
                     inDouble = !inDouble
                     hasToken = true
                 }
+
                 ch.isWhitespace() && !inSingle && !inDouble -> {
                     if (hasToken) {
                         out.add(current.toString())
@@ -126,6 +135,7 @@ object CurlParser {
                         hasToken = false
                     }
                 }
+
                 else -> {
                     current.append(ch)
                     hasToken = true

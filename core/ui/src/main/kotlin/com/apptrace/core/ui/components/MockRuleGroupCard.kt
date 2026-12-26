@@ -48,9 +48,9 @@ import com.apptrace.domain.model.MockRule
 fun MockRuleGroupCard(
     rules: List<MockRule>,
     palette: AppTracePalette,
-    onEdit: (MockRule) -> Unit,
-    onToggle: (String) -> Unit,
-    onDelete: (String) -> Unit,
+    onEdit: (rule: MockRule) -> Unit,
+    onToggle: (id: String) -> Unit,
+    onDelete: (id: String) -> Unit,
     modifier: Modifier = Modifier,
     highlightMatch: Boolean = false,
 ) {

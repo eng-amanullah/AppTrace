@@ -33,7 +33,7 @@ fun <T> CommonFormatPillRow(
     selected: T,
     labelOf: (T) -> String,
     palette: AppTracePalette,
-    onSelect: (T) -> Unit,
+    onSelect: (value: T) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     DisableSelection {

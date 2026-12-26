@@ -23,7 +23,7 @@ class AppTraceAnrWatchdog(
         worker = Thread {
             var lastReportedTick = -1L
             while (running.get()) {
-                val threshold = thresholdMsProvider().coerceAtLeast(1_000L)
+                val threshold = thresholdMsProvider().coerceAtLeast(minimumValue = 1_000L)
                 val before = tick.get()
                 mainHandler.post { tick.incrementAndGet() }
                 try {
@@ -34,7 +34,7 @@ class AppTraceAnrWatchdog(
                 if (running.get() && tick.get() == before && lastReportedTick != before) {
                     lastReportedTick = before
                     val stack = Looper.getMainLooper().thread.stackTrace
-                        .joinToString("\n") { "at $it" }
+                        .joinToString(separator = "\n") { "at $it" }
                     runCatching { onAnr(threshold, stack) }
                 }
             }

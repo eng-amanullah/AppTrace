@@ -83,8 +83,8 @@ fun MocksContent(
     activeCount: Int,
     isLoading: Boolean = false,
     palette: AppTracePalette,
-    onEvent: (MocksEvent) -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onEvent: (event: MocksEvent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val listState = rememberLazyListState()
     var pendingConflict by remember { mutableStateOf<Pair<MockRule, List<MockRule>>?>(value = null) }

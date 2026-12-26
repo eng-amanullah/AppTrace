@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.format.AppTraceFormat
@@ -33,6 +34,9 @@ import com.apptrace.core.network.NetworkReplayResult
 import com.apptrace.core.ui.common.CommonBottomSheet
 import com.apptrace.core.ui.common.CommonDropdownField
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.NetworkLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -234,5 +238,26 @@ internal fun ReplayEditSheet(
                 )
             }
         }
+    }
+}
+
+@Preview(name = "ReplayEditSheet — Light", showBackground = true, widthDp = 390, heightDp = 640)
+@Composable
+private fun ReplayEditSheetLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        ReplayEditSheet(
+            log = NetworkLog(
+                id = "replay-preview-1",
+                method = "POST",
+                url = "https://api.example.com/v1/items",
+                requestTimeMillis = 1_797_901_700_000L,
+                statusCode = 200,
+                contentType = "application/json",
+                requestHeaders = mapOf("Accept" to "application/json"),
+                requestBody = """{"name":"sample"}""",
+            ),
+            palette = LocalAppTracePalette.current,
+            onDismiss = {},
+        )
     }
 }

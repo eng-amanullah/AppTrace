@@ -4,17 +4,17 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
@@ -102,16 +102,15 @@ private fun formatRedactedHeaders(): String = AppTraceConstants.DEFAULT_REDACTED
  * Pure stateless UI for the Settings tab matching `AppTrace - Settings (Minimal)`.
  * Flat Android preference list grouped into uppercase sections with hairline dividers.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsContent(
     settings: AppTraceSettings,
     uiState: SettingsState,
     palette: AppTracePalette,
-    onEvent: (SettingsEvent) -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
-    onToggleBubble: (Boolean) -> Unit,
-    onToggleBiometricLock: (Boolean) -> Unit,
+    onEvent: (event: SettingsEvent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
+    onToggleBubble: (enabled: Boolean) -> Unit,
+    onToggleBiometricLock: (enabled: Boolean) -> Unit,
     onNotificationAction: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
 ) {
@@ -568,24 +567,31 @@ fun SettingsContent(
                         fontSize = 12.sp,
                         color = palette.onSurfaceVariant,
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                    Column(
                         verticalArrangement = Arrangement.spacedBy(space = 8.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        NetworkSimulationMode.entries.forEach { mode ->
-                            ChoiceChipButton(
-                                label = mode.label,
-                                active = settings.networkSimulationMode == mode,
-                                palette = palette,
-                                onClick = {
-                                    onIntent(
-                                        InspectorIntent.UpdateSettings(
-                                            transform = { cur -> cur.copy(networkSimulationMode = mode) },
-                                        ),
+                        NetworkSimulationMode.entries.chunked(size = 3).forEach { rowModes ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                rowModes.forEach { mode ->
+                                    ChoiceChipButton(
+                                        label = mode.label,
+                                        active = settings.networkSimulationMode == mode,
+                                        palette = palette,
+                                        modifier = Modifier.weight(weight = 1f),
+                                        onClick = {
+                                            onIntent(
+                                                InspectorIntent.UpdateSettings(
+                                                    transform = { cur -> cur.copy(networkSimulationMode = mode) },
+                                                ),
+                                            )
+                                        },
                                     )
-                                },
-                            )
+                                }
+                            }
                         }
                     }
                 }

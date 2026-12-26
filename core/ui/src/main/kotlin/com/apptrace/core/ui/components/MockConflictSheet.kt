@@ -12,11 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.common.extensions.equalsIgnoreCase
 import com.apptrace.core.ui.common.CommonWarningBottomSheet
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.domain.model.MockRule
 
 /**
@@ -125,4 +129,20 @@ fun MockConflictBottomSheet(
             }
         },
     )
+}
+
+@Preview(name = "MockConflictBottomSheet — Light", showBackground = true, widthDp = 390, heightDp = 420)
+@Composable
+private fun MockConflictBottomSheetLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        MockConflictBottomSheet(
+            targetRule = MockRule(id = "2", method = "GET", pathPattern = "/api/v1/items", statusCode = 500),
+            conflictingRules = listOf(
+                MockRule(id = "1", method = "GET", pathPattern = "/api/v1/items", statusCode = 200, enabled = true),
+            ),
+            palette = LocalAppTracePalette.current,
+            onSwitchToTarget = {},
+            onDismissRequest = {},
+        )
+    }
 }

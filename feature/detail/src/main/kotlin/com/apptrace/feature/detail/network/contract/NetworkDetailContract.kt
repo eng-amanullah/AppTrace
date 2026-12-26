@@ -21,10 +21,10 @@ sealed interface NetworkDetailEvent {
     data class UpdateSearchQuery(val query: String) : NetworkDetailEvent
     data object OpenShareSheet : NetworkDetailEvent
     data object DismissShareSheet : NetworkDetailEvent
-    data class EditMock(val rule: MockRule, val onIntent: (InspectorIntent) -> Unit) : NetworkDetailEvent
-    data class CreateMockFromResponse(val log: NetworkLog, val onIntent: (InspectorIntent) -> Unit) : NetworkDetailEvent
-    data class ToggleMock(val id: String, val onIntent: (InspectorIntent) -> Unit) : NetworkDetailEvent
-    data class DeleteMock(val id: String, val onIntent: (InspectorIntent) -> Unit) : NetworkDetailEvent
-    data class CopyCurl(val log: NetworkLog, val onIntent: (InspectorIntent) -> Unit) : NetworkDetailEvent
-    data class ShareCurl(val log: NetworkLog, val onIntent: (InspectorIntent) -> Unit) : NetworkDetailEvent
+    data class EditMock(val rule: MockRule, val onIntent: (intent: InspectorIntent) -> Unit) : NetworkDetailEvent
+    data class CreateMockFromResponse(val log: NetworkLog, val onIntent: (intent: InspectorIntent) -> Unit) : NetworkDetailEvent
+    data class ToggleMock(val id: String, val onIntent: (intent: InspectorIntent) -> Unit) : NetworkDetailEvent
+    data class DeleteMock(val id: String, val onIntent: (intent: InspectorIntent) -> Unit) : NetworkDetailEvent
+    data class CopyCurl(val log: NetworkLog, val onIntent: (intent: InspectorIntent) -> Unit) : NetworkDetailEvent
+    data class ShareCurl(val log: NetworkLog, val onIntent: (intent: InspectorIntent) -> Unit) : NetworkDetailEvent
 }

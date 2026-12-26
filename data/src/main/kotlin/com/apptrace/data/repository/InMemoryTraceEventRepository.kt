@@ -26,21 +26,21 @@ class InMemoryTraceEventRepository(
 ) : TraceEventRepository {
     private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
     private var persistJob: Job? = null
-    private val _events = MutableStateFlow<List<TraceEvent>>(emptyList())
+    private val _events = MutableStateFlow<List<TraceEvent>>(value = emptyList())
     override val events: StateFlow<List<TraceEvent>> = _events.asStateFlow()
-    private val _isLoaded = MutableStateFlow(storageFile == null)
+    private val _isLoaded = MutableStateFlow(value = storageFile == null)
     override val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
         storageFile?.let { file ->
             ioScope.launch {
                 try {
-                    val saved = AppTraceJsonStore.readList(file, TraceEvent.serializer())
+                    val saved = AppTraceJsonStore.readList(file = file, serializer = TraceEvent.serializer())
                     if (saved.isNotEmpty()) {
                         _events.update { current ->
                             (current + saved).distinctBy { it.id }
                                 .sortedByDescending { it.timestampMillis }
-                                .take(maxEvents.coerceAtLeast(1))
+                                .take(n = maxEvents.coerceAtLeast(minimumValue = 1))
                         }
                     }
                 } finally {
@@ -55,12 +55,12 @@ class InMemoryTraceEventRepository(
         _isLoaded.value = false
         ioScope.launch {
             try {
-                val saved = AppTraceJsonStore.readList(file, TraceEvent.serializer())
+                val saved = AppTraceJsonStore.readList(file = file, serializer = TraceEvent.serializer())
                 if (saved.isNotEmpty()) {
                     _events.update { current ->
                         (current + saved).distinctBy { it.id }
                             .sortedByDescending { it.timestampMillis }
-                            .take(maxEvents.coerceAtLeast(1))
+                            .take(n = maxEvents.coerceAtLeast(minimumValue = 1))
                     }
                 }
             } finally {
@@ -72,13 +72,13 @@ class InMemoryTraceEventRepository(
     override fun add(event: TraceEvent) {
         var snapshot: List<TraceEvent> = emptyList()
         _events.update { current ->
-            snapshot = (listOf(event) + current).take(maxEvents.coerceAtLeast(1))
+            snapshot = (listOf(event) + current).take(n = maxEvents.coerceAtLeast(minimumValue = 1))
             snapshot
         }
         val file = storageFile ?: return
         if (event.type == TraceEventType.CRASH) {
             // Write synchronously so uncaught crash events are persisted before process death.
-            AppTraceJsonStore.writeList(file, TraceEvent.serializer(), snapshot)
+            AppTraceJsonStore.writeList(file = file, serializer = TraceEvent.serializer(), items = snapshot)
         } else {
             persistAsync(snapshot)
         }
@@ -124,7 +124,7 @@ class InMemoryTraceEventRepository(
         persistJob?.cancel()
         persistJob = ioScope.launch {
             delay(timeMillis = 200L)
-            AppTraceJsonStore.writeList(file, TraceEvent.serializer(), snapshot)
+            AppTraceJsonStore.writeList(file = file, serializer = TraceEvent.serializer(), items = snapshot)
         }
     }
 }

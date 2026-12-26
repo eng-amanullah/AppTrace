@@ -1,5 +1,7 @@
 package com.apptrace.core.ui.components
 
+import com.apptrace.core.common.extensions.equalsIgnoreCase
+
 import android.net.Uri
 import com.apptrace.core.ui.common.AppTraceMessageBus
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -73,7 +75,7 @@ class MockRuleEditorFormState internal constructor(
     val headers: SnapshotStateList<MockRuleHeaderInput> = mutableStateListOf<MockRuleHeaderInput>().apply {
         val initial = source?.responseHeaders?.entries?.ifEmpty {
             null
-        } ?: mapOf("content-type" to "application/json").entries
+        } ?: mapOf(AppTraceConstants.HEADER_CONTENT_TYPE to AppTraceConstants.MIME_JSON).entries
         addAll(
             initial.map { entry ->
                 MockRuleHeaderInput(
@@ -106,7 +108,7 @@ class MockRuleEditorFormState internal constructor(
             .filter { (key, _) -> key.isNotEmpty() }
             .associate { (key, value) -> key to value }
             .ifEmpty {
-                mapOf("content-type" to "application/json")
+                mapOf(AppTraceConstants.HEADER_CONTENT_TYPE to AppTraceConstants.MIME_JSON)
             }
         return MockRule(
             id = existingRule?.id ?: UUID.randomUUID().toString(),
@@ -244,7 +246,7 @@ fun MockRuleEditorFormContent(
                 palette = palette,
                 onClick = {
                     fileImportError = ""
-                    filePickerLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                    filePickerLauncher.launch(arrayOf(AppTraceConstants.MIME_JSON, "text/*", "*/*"))
                 },
                 modifier = Modifier.weight(weight = 1f),
             )
@@ -374,155 +376,6 @@ fun MockRuleEditorFormContent(
                 },
             )
         }
-    }
-}
-
-@Composable
-fun MockRuleEditorActions(
-    existingRule: MockRule?,
-    palette: AppTracePalette,
-    state: MockRuleEditorFormState,
-    onDismiss: () -> Unit,
-    onSave: (MockRule) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    CommonButton(
-        text = if (existingRule == null) {
-            stringResource(id = R.string.apptrace_save_rule)
-        } else {
-            stringResource(id = R.string.apptrace_update_rule)
-        },
-        palette = palette,
-        enabled = state.isValid,
-        onClick = { onSave(state.toRule(existingRule = existingRule)) },
-        modifier = modifier.fillMaxWidth(),
-    )
-}
-
-private fun prettyJsonOrSelf(raw: String): String {
-    if (raw.length > 50_000) return raw
-    val candidate = raw.trim()
-    return runCatching {
-        when {
-            candidate.startsWith(prefix = "{") -> JSONObject(candidate).toString(2)
-            candidate.startsWith(prefix = "[") -> JSONArray(candidate).toString(2)
-            else -> null
-        }
-    }.getOrNull() ?: raw
-}
-
-/** Multi-character insertions are treated as pastes and pretty-printed when they are valid JSON. */
-private fun formatOnPaste(previous: String, updated: String): String =
-    if (updated.length - previous.length > 1) prettyJsonOrSelf(raw = updated) else updated
-
-private fun parseModelPayload(raw: String): Any {
-    val candidate = normalizePayloadForMock(raw = raw).trim()
-    if (candidate.isEmpty()) return JSONObject()
-    return when {
-        candidate.startsWith(prefix = "{") && candidate.endsWith(suffix = "}") -> {
-            runCatching { JSONObject(candidate) }.getOrElse { candidate }
-        }
-
-        candidate.startsWith(prefix = "[") && candidate.endsWith(suffix = "]") -> {
-            runCatching { JSONArray(candidate) }.getOrElse { candidate }
-        }
-
-        else -> candidate
-    }
-}
-
-private fun normalizePayloadForMock(raw: String): String {
-    val candidate = raw.trim()
-    if (candidate.isEmpty()) {
-        return JSONObject().toString(2)
-    }
-    val parsedDirect = runCatching {
-        JSONTokener(candidate).nextValue()
-    }.getOrNull()
-    if (parsedDirect is JSONObject) return parsedDirect.toString(2)
-    if (parsedDirect is JSONArray) return parsedDirect.toString(2)
-
-    val repaired = repairCommonJsonIssues(raw = candidate)
-    val parsedRepaired = runCatching {
-        JSONTokener(repaired).nextValue()
-    }.getOrNull()
-    if (parsedRepaired is JSONObject) return parsedRepaired.toString(2)
-    if (parsedRepaired is JSONArray) return parsedRepaired.toString(2)
-
-    if (candidate.startsWith(prefix = "{") || candidate.startsWith(prefix = "[")) {
-        return JSONObject()
-            .put("success", false)
-            .put("message", "Invalid JSON input was auto-wrapped")
-            .put("raw", candidate)
-            .toString(2)
-    }
-
-    return candidate
-}
-
-private fun repairCommonJsonIssues(raw: String): String {
-    val noBom = raw.removePrefix(prefix = "\uFEFF")
-    val normalizedQuotes = noBom
-        .replace(oldChar = '“', newChar = '"')
-        .replace(oldChar = '”', newChar = '"')
-        .replace(oldChar = '‘', newChar = '\'')
-        .replace(oldChar = '’', newChar = '\'')
-    val noTrailingCommas = Regex(pattern = ",\\s*([}\\]])").replace(
-        input = normalizedQuotes,
-        replacement = "\$1",
-    )
-    val quotedKeys = Regex(pattern = "([\\{,]\\s*)([A-Za-z_][A-Za-z0-9_\\-]*)(\\s*:)").replace(
-        input = noTrailingCommas,
-        replacement = "\$1\"\$2\"\$3",
-    )
-    return Regex(pattern = "'([^'\\\\]*(?:\\\\.[^'\\\\]*)*)'").replace(
-        input = quotedKeys,
-        replacement = "\"$1\"",
-    )
-}
-
-private fun buildMockSuccessBody(payload: Any, message: String): String {
-    val root = JSONObject()
-    root.put("success", true)
-    root.put("message", message)
-    root.put("data", payload)
-    return root.toString(2)
-}
-
-private fun buildMockFailedBody(payload: Any, message: String): String {
-    val root = JSONObject()
-    root.put("success", false)
-    root.put("message", message)
-    root.put(
-        "error",
-        JSONObject()
-            .put("code", "VALIDATION_FAILED")
-            .put("details", payload),
-    )
-    return root.toString(2)
-}
-
-private fun buildMockErrorBody(payload: Any, message: String): String {
-    val root = JSONObject()
-    root.put("success", false)
-    root.put("message", message)
-    root.put(
-        "error",
-        JSONObject()
-            .put("code", "INTERNAL_SERVER_ERROR")
-            .put("details", payload),
-    )
-    return root.toString(2)
-}
-
-private fun ensureJsonContentType(headers: MutableList<MockRuleHeaderInput>) {
-    val index = headers.indexOfFirst { item ->
-        item.key.trim().equals(other = "content-type", ignoreCase = true)
-    }
-    if (index >= 0) {
-        headers[index] = headers[index].copy(value = "application/json")
-    } else {
-        headers.add(MockRuleHeaderInput(key = "content-type", value = "application/json"))
     }
 }
 

@@ -1,5 +1,7 @@
 package com.apptrace.core.network
 
+import com.apptrace.core.common.constants.AppTraceConstants
+
 import com.apptrace.core.common.extensions.containsAnyIgnoreCase
 import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.domain.model.NetworkLog
@@ -57,9 +59,10 @@ class AppTraceOkHttpInterceptor(
             val mockHeadersBuilder = Headers.Builder()
             matchedRule.responseHeaders.forEach { (k, v) -> mockHeadersBuilder.add(k, v) }
             val mockHeaders = mockHeadersBuilder.build()
-            val contentType = (matchedRule.responseHeaders["content-type"] ?: "application/json")
+            val contentType = (matchedRule.responseHeaders[AppTraceConstants.HEADER_CONTENT_TYPE] ?: AppTraceConstants.MIME_JSON)
                 .toMediaTypeOrNull()
-            val responseBytes = matchedRule.responseBody.toByteArray(charset = StandardCharsets.UTF_8)
+            val responseBytes =
+                matchedRule.responseBody.toByteArray(charset = StandardCharsets.UTF_8)
             val response = Response.Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_1_1)
@@ -78,17 +81,18 @@ class AppTraceOkHttpInterceptor(
                         url = url,
                         requestTimeMillis = requestTime,
                         responseTimeMillis = responseTime,
-                        durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                        durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
                         statusCode = matchedRule.statusCode,
                         statusMessage = "MOCKED",
                         requestHeaders = reqHeaders,
-                        responseHeaders = config.sanitizeHeaders(mockHeaders.toSingleMap()),
+                        responseHeaders = config.sanitizeHeaders(headers = mockHeaders.toSingleMap()),
                         requestBody = reqBodyStr,
-                        responseBody = config.sanitizeBody(matchedRule.responseBody),
+                        responseBody = config.sanitizeBody(body = matchedRule.responseBody),
                         requestSizeBytes = reqSize,
                         responseSizeBytes = responseBytes.size.toLong(),
                         protocol = Protocol.HTTP_1_1.toString(),
-                        contentType = matchedRule.responseHeaders["content-type"] ?: "application/json",
+                        contentType = matchedRule.responseHeaders[AppTraceConstants.HEADER_CONTENT_TYPE]
+                            ?: AppTraceConstants.MIME_JSON,
                         isMocked = true,
                         mockRuleId = matchedRule.id,
                     ),
@@ -98,7 +102,8 @@ class AppTraceOkHttpInterceptor(
         }
 
         // Apply simulated network condition (latency, offline, or synthetic 500 error)
-        val simulationMode = if (config.enabled) simulationModeProvider() else NetworkSimulationMode.NONE
+        val simulationMode =
+            if (config.enabled) simulationModeProvider() else NetworkSimulationMode.NONE
         if (simulationMode != NetworkSimulationMode.NONE) {
             if (simulationMode.latencyMs > 0L) {
                 runCatching { Thread.sleep(simulationMode.latencyMs) }
@@ -113,7 +118,7 @@ class AppTraceOkHttpInterceptor(
                             url = url,
                             requestTimeMillis = requestTime,
                             responseTimeMillis = responseTime,
-                            durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                            durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
                             requestHeaders = reqHeaders,
                             requestBody = reqBodyStr,
                             requestSizeBytes = reqSize,
@@ -128,12 +133,12 @@ class AppTraceOkHttpInterceptor(
                 val simBody = """{"error":"Simulated HTTP $failCode by AppTrace"}"""
                 val simBytes = simBody.toByteArray(charset = StandardCharsets.UTF_8)
                 val simResponse = Response.Builder()
-                    .request(request)
-                    .protocol(Protocol.HTTP_1_1)
-                    .code(failCode)
-                    .message("SIMULATED")
-                    .header("content-type", "application/json")
-                    .body(simBody.toResponseBody("application/json".toMediaTypeOrNull()))
+                    .request(request = request)
+                    .protocol(protocol = Protocol.HTTP_1_1)
+                    .code(code = failCode)
+                    .message(message = "SIMULATED")
+                    .header(name = AppTraceConstants.HEADER_CONTENT_TYPE, value = AppTraceConstants.MIME_JSON)
+                    .body(simBody.toResponseBody(contentType = AppTraceConstants.MIME_JSON.toMediaTypeOrNull()))
                     .build()
                 if (shouldCapture) {
                     val responseTime = System.currentTimeMillis()
@@ -144,17 +149,17 @@ class AppTraceOkHttpInterceptor(
                             url = url,
                             requestTimeMillis = requestTime,
                             responseTimeMillis = responseTime,
-                            durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                            durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
                             statusCode = failCode,
                             statusMessage = "SIMULATED",
                             requestHeaders = reqHeaders,
-                            responseHeaders = mapOf("content-type" to "application/json"),
+                            responseHeaders = mapOf(AppTraceConstants.HEADER_CONTENT_TYPE to AppTraceConstants.MIME_JSON),
                             requestBody = reqBodyStr,
                             responseBody = simBody,
                             requestSizeBytes = reqSize,
                             responseSizeBytes = simBytes.size.toLong(),
                             protocol = Protocol.HTTP_1_1.toString(),
-                            contentType = "application/json",
+                            contentType = AppTraceConstants.MIME_JSON,
                         ),
                     )
                 }
@@ -174,11 +179,11 @@ class AppTraceOkHttpInterceptor(
                         url = url,
                         requestTimeMillis = requestTime,
                         responseTimeMillis = responseTime,
-                        durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                        durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
                         requestHeaders = reqHeaders,
                         requestBody = reqBodyStr,
                         requestSizeBytes = reqSize,
-                        error = friendlyNetworkError(ioe),
+                        error = friendlyNetworkError(error = ioe),
                     ),
                 )
             }
@@ -188,11 +193,13 @@ class AppTraceOkHttpInterceptor(
         if (shouldCapture) {
             val responseTime = System.currentTimeMillis()
             val peeked = runCatching {
-                response.peekBody(config.maxBodyLength.toLong().coerceAtLeast(1024L))
+                response.peekBody(
+                    byteCount = config.maxBodyLength.toLong().coerceAtLeast(minimumValue = 1024L)
+                )
             }.getOrNull()
             val resBodyRaw = peeked?.string()
             val resSize = peeked?.contentLength()?.takeIf { it >= 0L }
-                ?: resBodyRaw?.toByteArray(StandardCharsets.UTF_8)?.size?.toLong()
+                ?: resBodyRaw?.toByteArray(charset = StandardCharsets.UTF_8)?.size?.toLong()
                 ?: 0L
 
             logRepository.add(
@@ -202,19 +209,19 @@ class AppTraceOkHttpInterceptor(
                     url = url,
                     requestTimeMillis = requestTime,
                     responseTimeMillis = responseTime,
-                    durationMs = (responseTime - requestTime).coerceAtLeast(0L),
+                    durationMs = (responseTime - requestTime).coerceAtLeast(minimumValue = 0L),
                     statusCode = response.code,
                     statusMessage = response.message,
                     requestHeaders = reqHeaders,
-                    responseHeaders = config.sanitizeHeaders(response.headers.toSingleMap()),
+                    responseHeaders = config.sanitizeHeaders(headers = response.headers.toSingleMap()),
                     requestBody = reqBodyStr,
-                    responseBody = config.sanitizeBody(resBodyRaw),
+                    responseBody = config.sanitizeBody(body = resBodyRaw),
                     requestSizeBytes = reqSize,
                     responseSizeBytes = resSize,
                     protocol = response.protocol.toString(),
                     tlsVersion = response.handshake?.tlsVersion?.javaName,
                     cipherSuite = response.handshake?.cipherSuite?.javaName,
-                    contentType = response.header(name = "content-type"),
+                    contentType = response.header(name = AppTraceConstants.HEADER_CONTENT_TYPE),
                     isCached = response.cacheResponse != null && response.networkResponse == null,
                     cachedFromMillis = if (response.cacheResponse != null && response.networkResponse == null) {
                         response.cacheResponse?.receivedResponseAtMillis?.takeIf { it > 0L }
@@ -233,7 +240,8 @@ class AppTraceOkHttpInterceptor(
         return runCatching {
             val buffer = Buffer()
             body.writeTo(sink = buffer)
-            val charset = body.contentType()?.charset(defaultValue = StandardCharsets.UTF_8) ?: StandardCharsets.UTF_8
+            val charset = body.contentType()?.charset(defaultValue = StandardCharsets.UTF_8)
+                ?: StandardCharsets.UTF_8
             config.sanitizeBody(buffer.readString(charset))
         }.getOrNull()
     }
@@ -245,14 +253,15 @@ class AppTraceOkHttpInterceptor(
         val msg = error.message.orEmpty()
         return when {
             error is UnknownHostException ||
-                error is NoRouteToHostException ||
-                error is ConnectException ||
-                msg.containsAnyIgnoreCase(
-                    "Unable to resolve host",
-                    "Network is unreachable",
-                    "ENETUNREACH",
-                    "EAI_NODATA",
-                ) -> "No internet connection"
+                    error is NoRouteToHostException ||
+                    error is ConnectException ||
+                    msg.containsAnyIgnoreCase(
+                        "Unable to resolve host",
+                        "Network is unreachable",
+                        "ENETUNREACH",
+                        "EAI_NODATA",
+                    ) -> "No internet connection"
+
             error is SocketTimeoutException -> "Request timed out"
             msg.isNotBlank() -> msg
             else -> error::class.java.simpleName

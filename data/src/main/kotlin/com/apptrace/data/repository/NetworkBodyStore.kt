@@ -13,12 +13,12 @@ import java.io.File
 internal object NetworkBodyStore {
     private const val TAG = "NetworkBodyStore"
     private const val DIR_NAME = "network_bodies"
-    private val safeIdRegex = Regex("[^a-zA-Z0-9._-]")
+    private val safeIdRegex = Regex(pattern = "[^a-zA-Z0-9._-]")
 
     fun dirFor(indexFile: File): File = File(indexFile.parentFile, DIR_NAME)
 
     private fun bodyFile(dir: File, id: String, isRequest: Boolean): File {
-        val safeId = id.replace(safeIdRegex, "_")
+        val safeId = id.replace(regex = safeIdRegex, replacement = "_")
         val ext = if (isRequest) "req" else "res"
         return File(dir, "$safeId.$ext")
     }

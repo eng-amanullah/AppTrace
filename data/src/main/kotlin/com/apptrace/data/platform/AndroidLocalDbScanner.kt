@@ -171,12 +171,12 @@ class AndroidLocalDbScanner(
 
     private fun isSensitiveName(name: String): Boolean {
         val lower = name.lowercase()
-        return lower.contains("secure") ||
-            lower.contains("secret") ||
-            lower.contains("token") ||
-            lower.contains("auth") ||
-            lower.contains("encrypted") ||
-            lower.contains("key")
+        return lower.contains(other = "secure") ||
+            lower.contains(other = "secret") ||
+            lower.contains(other = "token") ||
+            lower.contains(other = "auth") ||
+            lower.contains(other = "encrypted") ||
+            lower.contains(other = "key")
     }
 
     companion object {

@@ -23,17 +23,17 @@ internal object AppTraceJsonStore {
         return runCatching {
             val content = AppTraceCrypto.readTextDecrypted(file)
             if (content.isBlank()) emptyList()
-            else json.decodeFromString(ListSerializer(serializer), content)
+            else json.decodeFromString(deserializer = ListSerializer(elementSerializer = serializer), string = content)
         }.onFailure { err ->
             Log.w(TAG, "Failed to read ${file.name}: ${err.message}")
-        }.getOrDefault(emptyList())
+        }.getOrDefault(defaultValue = emptyList())
     }
 
     @Synchronized
     fun <T> writeList(file: File, serializer: KSerializer<T>, items: List<T>) {
         runCatching {
             file.parentFile?.mkdirs()
-            val encoded = json.encodeToString(ListSerializer(serializer), items)
+            val encoded = json.encodeToString(serializer = ListSerializer(elementSerializer = serializer), value = items)
             AppTraceCrypto.writeTextEncryptedAtomically(file = file, content = encoded)
         }.onFailure { err ->
             Log.w(TAG, "Failed to write ${file.name}: ${err.message}")

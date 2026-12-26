@@ -1,5 +1,7 @@
 package com.apptrace.feature.db.composable
 
+import com.apptrace.core.common.extensions.equalsIgnoreCase
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -231,7 +233,7 @@ internal fun PreferenceDetailRow(
             }
             if (valueType == "Boolean") {
                 Switch(
-                    checked = prefValue.equals(other = "true", ignoreCase = true),
+                    checked = prefValue.equalsIgnoreCase("true"),
                     onCheckedChange = null,
                 )
             } else {

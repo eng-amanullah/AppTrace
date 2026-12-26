@@ -86,15 +86,15 @@ class DatabaseViewModel : ViewModel() {
     fun isTableMasked(table: DbTable, revealedTables: Set<String>): Boolean =
         table.sensitive && table.name !in revealedTables
 
-    fun toggleReveal(tableName: String, onIntent: (InspectorIntent) -> Unit) {
+    fun toggleReveal(tableName: String, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.ToggleDbReveal(tableName = tableName))
     }
 
-    fun copyTableJson(table: DbTable, onIntent: (InspectorIntent) -> Unit) {
+    fun copyTableJson(table: DbTable, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.CopyText(label = table.name, text = table.toPrettyJson()))
     }
 
-    fun clearTable(tableName: String, onIntent: (InspectorIntent) -> Unit) {
+    fun clearTable(tableName: String, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.ClearDbTable(name = tableName))
     }
 

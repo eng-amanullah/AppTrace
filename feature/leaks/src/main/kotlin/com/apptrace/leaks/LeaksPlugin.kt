@@ -24,7 +24,7 @@ class LeaksPlugin : DeviceStudioPlugin {
     @Composable
     override fun Content(
         palette: AppTracePalette,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         LeaksScreen(palette = palette, onIntent = onIntent)
     }

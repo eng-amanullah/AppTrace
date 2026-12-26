@@ -1,5 +1,7 @@
 package com.apptrace.domain.export
 
+import com.apptrace.core.common.constants.AppTraceConstants
+
 import com.apptrace.domain.model.NetworkLog
 import com.apptrace.domain.model.TraceEvent
 import com.apptrace.domain.model.TraceEventType
@@ -22,27 +24,30 @@ object HarFormatter {
     @Suppress("NewApi")
     fun toHar(logs: List<NetworkLog>): String {
         val root = buildJsonObject {
-            putJsonObject("log") {
+            putJsonObject(key = "log") {
                 put("version", "1.2")
                 putJsonObject("creator") {
                     put("name", "AppTrace Android")
                     put("version", "1.0.4")
                 }
-                put("entries", buildJsonArray {
+                put(key = "entries", element = buildJsonArray {
                     logs.forEach { log ->
                         add(buildJsonObject {
-                            put("startedDateTime", Instant.ofEpochMilli(log.requestTimeMillis).toString())
+                            put(
+                                "startedDateTime",
+                                Instant.ofEpochMilli(log.requestTimeMillis).toString()
+                            )
                             put("time", log.durationMs ?: 0L)
                             val httpVersion = when (log.protocol?.lowercase()) {
                                 "h2", "http/2" -> "HTTP/2.0"
                                 "http/1.0" -> "HTTP/1.0"
                                 else -> "HTTP/1.1"
                             }
-                            putJsonObject("request") {
+                            putJsonObject(key = "request") {
                                 put("method", log.method)
                                 put("url", log.url)
                                 put("httpVersion", httpVersion)
-                                put("queryString", buildJsonArray {
+                                put(key = "queryString", element = buildJsonArray {
                                     parseQueryParams(log.url).forEach { (k, v) ->
                                         add(buildJsonObject {
                                             put("name", k)
@@ -50,7 +55,7 @@ object HarFormatter {
                                         })
                                     }
                                 })
-                                put("headers", buildJsonArray {
+                                put(key = "headers", element = buildJsonArray {
                                     log.requestHeaders.forEach { (k, v) ->
                                         add(buildJsonObject {
                                             put("name", k)
@@ -60,17 +65,20 @@ object HarFormatter {
                                 })
                                 put("bodySize", log.requestSizeBytes)
                                 if (log.requestBody != null) {
-                                    putJsonObject("postData") {
-                                        put("mimeType", log.requestHeaders["content-type"] ?: "application/json")
+                                    putJsonObject(key = "postData") {
+                                        put(
+                                            "mimeType",
+                                            log.requestHeaders[AppTraceConstants.HEADER_CONTENT_TYPE] ?: AppTraceConstants.MIME_JSON
+                                        )
                                         put("text", log.requestBody)
                                     }
                                 }
                             }
-                            putJsonObject("response") {
+                            putJsonObject(key = "response") {
                                 put("status", log.statusCode ?: 0)
                                 put("statusText", log.statusMessage ?: log.error.orEmpty())
                                 put("httpVersion", httpVersion)
-                                put("headers", buildJsonArray {
+                                put(key = "headers", element = buildJsonArray {
                                     log.responseHeaders.forEach { (k, v) ->
                                         add(buildJsonObject {
                                             put("name", k)
@@ -79,13 +87,17 @@ object HarFormatter {
                                     }
                                 })
                                 put("bodySize", log.responseSizeBytes)
-                                putJsonObject("content") {
+                                putJsonObject(key = "content") {
                                     put("size", log.responseSizeBytes)
-                                    put("mimeType", log.contentType ?: log.responseHeaders["content-type"] ?: "text/plain")
+                                    put(
+                                        "mimeType",
+                                        log.contentType ?: log.responseHeaders[AppTraceConstants.HEADER_CONTENT_TYPE]
+                                        ?: "text/plain"
+                                    )
                                     if (log.responseBody != null) put("text", log.responseBody)
                                 }
                             }
-                            putJsonObject("timings") {
+                            putJsonObject(key = "timings") {
                                 put("send", 0)
                                 put("wait", log.durationMs ?: 0L)
                                 put("receive", 0)
@@ -95,7 +107,7 @@ object HarFormatter {
                 })
             }
         }
-        return json.encodeToString(root)
+        return json.encodeToString(value = root)
     }
 
     fun toQaSummary(logs: List<NetworkLog>, events: List<TraceEvent>): String = buildString {
@@ -103,26 +115,26 @@ object HarFormatter {
         val crashes = events.filter { it.type == TraceEventType.CRASH }
         val anrs = events.filter { it.type == TraceEventType.ANR }
 
-        appendLine("=== AppTrace Summary ===")
-        appendLine("API Calls: ${logs.size} (Failed: ${failedLogs.size})")
-        appendLine("Crashes: ${crashes.size}")
-        appendLine("ANRs: ${anrs.size}")
-        appendLine("Events: ${events.size - crashes.size - anrs.size}")
+        appendLine(value = "=== AppTrace Summary ===")
+        appendLine(value = "API Calls: ${logs.size} (Failed: ${failedLogs.size})")
+        appendLine(value = "Crashes: ${crashes.size}")
+        appendLine(value = "ANRs: ${anrs.size}")
+        appendLine(value = "Events: ${events.size - crashes.size - anrs.size}")
 
         if (crashes.isNotEmpty()) {
-            appendLine("\n--- Crashes ---")
-            crashes.forEach { appendLine("• ${it.title} (${it.subtitle})") }
+            appendLine(value = "\n--- Crashes ---")
+            crashes.forEach { appendLine(value = "• ${it.title} (${it.subtitle})") }
         }
         if (anrs.isNotEmpty()) {
-            appendLine("\n--- ANRs ---")
-            anrs.forEach { appendLine("• ${it.title} [${it.secondaryLabel}]") }
+            appendLine(value = "\n--- ANRs ---")
+            anrs.forEach { appendLine(value = "• ${it.title} [${it.secondaryLabel}]") }
         }
         if (failedLogs.isNotEmpty()) {
-            appendLine("\n--- Failed Requests ---")
+            appendLine(value = "\n--- Failed Requests ---")
             failedLogs.forEach {
                 val reason = it.error ?: it.statusMessage.orEmpty()
                 val dur = it.durationMs?.let { ms -> " · ${ms}ms" }.orEmpty()
-                appendLine("• [${it.statusCode ?: "ERR"}] ${it.method} ${it.url}$dur ${if (reason.isNotBlank()) "($reason)" else ""}".trim())
+                appendLine(value = "• [${it.statusCode ?: "ERR"}] ${it.method} ${it.url}$dur ${if (reason.isNotBlank()) "($reason)" else ""}".trim())
             }
         }
     }.trim()
@@ -132,8 +144,11 @@ object HarFormatter {
         if (raw.isBlank()) return emptyList()
         raw.split("&").mapNotNull { pair ->
             if (pair.isBlank()) return@mapNotNull null
-            val idx = pair.indexOf('=')
-            if (idx < 0) pair to "" else pair.substring(0, idx) to pair.substring(idx + 1)
+            val idx = pair.indexOf(char = '=')
+            if (idx < 0) pair to "" else pair.substring(
+                0,
+                idx
+            ) to pair.substring(startIndex = idx + 1)
         }
-    }.getOrDefault(emptyList())
+    }.getOrDefault(defaultValue = emptyList())
 }

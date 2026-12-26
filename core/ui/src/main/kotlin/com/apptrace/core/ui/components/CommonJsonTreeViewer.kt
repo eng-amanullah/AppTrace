@@ -238,7 +238,7 @@ fun collectCommonJsonContainerPaths(
 fun CommonJsonModeToggle(
     showTree: Boolean,
     palette: AppTracePalette,
-    onSelectTree: (Boolean) -> Unit,
+    onSelectTree: (isTree: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     rawLabel: String = "Raw",
     treeLabel: String = "Tree",
@@ -440,5 +440,23 @@ private fun CommonJsonTreeNode(
                 modifier = Modifier.padding(start = indentPadding),
             )
         }
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview(name = "CommonJsonTreeView — Light", showBackground = true, widthDp = 360, heightDp = 220)
+@Composable
+private fun CommonJsonTreeViewLightPreview() {
+    com.apptrace.core.ui.theme.AppTraceTheme(themeMode = com.apptrace.domain.model.AppTraceThemeMode.LIGHT) {
+        val sample = androidx.compose.runtime.remember {
+            Json.parseToJsonElement(string = """{"status":true,"count":2,"items":["a","b"]}""")
+        }
+        val collapsedNodes = androidx.compose.runtime.remember {
+            androidx.compose.runtime.mutableStateMapOf<String, Boolean>()
+        }
+        CommonJsonTreeView(
+            element = sample,
+            collapsedNodes = collapsedNodes,
+            palette = com.apptrace.core.ui.theme.LocalAppTracePalette.current,
+        )
     }
 }

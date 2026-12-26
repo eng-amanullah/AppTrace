@@ -1,5 +1,7 @@
 package com.apptrace.feature.detail.network.ui
 
+import com.apptrace.core.common.constants.AppTraceConstants
+
 import androidx.lifecycle.ViewModel
 import com.apptrace.core.common.extensions.containsIgnoreCase
 import com.apptrace.core.common.extensions.normalizeKey
@@ -76,7 +78,7 @@ class NetworkDetailViewModel : ViewModel() {
         _state.update { it.copy(showShareSheet = false) }
     }
 
-    fun editMock(rule: MockRule, onIntent: (InspectorIntent) -> Unit) {
+    fun editMock(rule: MockRule, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.PushRoute(route = MockEditorRoute(existingRule = rule)))
     }
 
@@ -109,31 +111,31 @@ class NetworkDetailViewModel : ViewModel() {
     fun curlFor(log: NetworkLog): String =
         log.toCurl()
 
-    fun copyCurl(log: NetworkLog, onIntent: (InspectorIntent) -> Unit) {
+    fun copyCurl(log: NetworkLog, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.CopyText(label = "cURL", text = log.toCurl()))
     }
 
-    fun shareCurl(log: NetworkLog, onIntent: (InspectorIntent) -> Unit) {
+    fun shareCurl(log: NetworkLog, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.ShareText(subject = "cURL ${log.method}", text = log.toCurl()))
     }
 
-    fun toggleMock(id: String, onIntent: (InspectorIntent) -> Unit) {
+    fun toggleMock(id: String, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.ToggleMockRule(id = id))
     }
 
-    fun deleteMock(id: String, onIntent: (InspectorIntent) -> Unit) {
+    fun deleteMock(id: String, onIntent: (intent: InspectorIntent) -> Unit) {
         onIntent(InspectorIntent.RemoveMockRule(id = id))
     }
 
     fun createMockFromResponse(
         log: NetworkLog,
-        onIntent: (InspectorIntent) -> Unit,
+        onIntent: (intent: InspectorIntent) -> Unit,
     ) {
         val normalizedHeaders = log.responseHeaders
             .mapKeys { entry -> entry.key.trim().lowercase() }
             .filterKeys { key -> key.isNotEmpty() }
             .ifEmpty {
-                mapOf("content-type" to (log.contentType ?: "application/json"))
+                mapOf(AppTraceConstants.HEADER_CONTENT_TYPE to (log.contentType ?: AppTraceConstants.MIME_JSON))
             }
         val draft = MockRule(
             id = UUID.randomUUID().toString(),

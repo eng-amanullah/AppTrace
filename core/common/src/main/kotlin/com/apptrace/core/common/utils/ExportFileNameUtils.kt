@@ -1,5 +1,7 @@
 package com.apptrace.core.common.utils
 
+import com.apptrace.core.common.extensions.containsIgnoreCase
+
 import com.apptrace.core.common.extensions.safeFileSlug
 import java.util.Locale
 
@@ -20,9 +22,9 @@ fun sanitizeExportFileName(
         .lowercase(locale = Locale.US)
     val resolvedExtension = when {
         extFromName in AllowedExportExtensions -> extFromName
-        mimeType.contains(other = "har", ignoreCase = true) -> "har"
-        mimeType.contains(other = "json", ignoreCase = true) -> "json"
-        mimeType.contains(other = "text", ignoreCase = true) -> "txt"
+        mimeType.containsIgnoreCase(other = "har") -> "har"
+        mimeType.containsIgnoreCase(other = "json") -> "json"
+        mimeType.containsIgnoreCase(other = "text") -> "txt"
         else -> "bin"
     }
 

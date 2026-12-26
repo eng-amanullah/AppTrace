@@ -73,11 +73,10 @@ private const val JITPACK_VERSION = "1.0.4"
 fun DeviceStudioScreen(
     palette: AppTracePalette,
     onBack: () -> Unit,
-    onIntent: (InspectorIntent) -> Unit,
+    onIntent: (intent: InspectorIntent) -> Unit,
 ) {
     val discoveredPlugins = remember {
-        (DeviceStudioRegistry.discoverPlugins() + BuiltInRecompositionPlugin + BuiltInDeviceToolsPlugin)
-            .distinctBy { it.key }
+        DeviceStudioRegistry.discoverPlugins().distinctBy { it.key }
     }
     var selectedKey by remember(key1 = discoveredPlugins) {
         mutableStateOf<String?>(value = discoveredPlugins.firstOrNull()?.key)
@@ -182,59 +181,6 @@ fun DeviceStudioScreen(
                 )
             }
         }
-    }
-}
-
-private object BuiltInRecompositionPlugin : DeviceStudioPlugin {
-    override val key: String = "recomposition"
-    override val label: String = "Compose"
-    override val description: String = "Tracks recomposition count, rate, and stability by composable name."
-    override val icon: ImageVector = Icons.Rounded.Speed
-    override val artifactId: String = "apptrace"
-    override val supportsSearch: Boolean = true
-    override val supportsClear: Boolean = true
-
-    @Composable
-    override fun Content(
-        palette: AppTracePalette,
-        onIntent: (InspectorIntent) -> Unit,
-    ) {
-        RecompositionScreen(palette = palette, onIntent = onIntent)
-    }
-
-    @Composable
-    override fun Content(
-        palette: AppTracePalette,
-        searchVisible: Boolean,
-        clearTrigger: Int,
-        onIntent: (InspectorIntent) -> Unit,
-    ) {
-        RecompositionScreen(
-            palette = palette,
-            searchVisible = searchVisible,
-            clearTrigger = clearTrigger,
-            onIntent = onIntent,
-        )
-    }
-
-    override fun onClose() {
-        RecompositionTracker.clear()
-    }
-}
-
-private object BuiltInDeviceToolsPlugin : DeviceStudioPlugin {
-    override val key: String = "tools"
-    override val label: String = "Tools"
-    override val description: String = "Device/build info, deeplink launcher, and quick app cache/info actions."
-    override val icon: ImageVector = Icons.Rounded.Devices
-    override val artifactId: String = "apptrace"
-
-    @Composable
-    override fun Content(
-        palette: AppTracePalette,
-        onIntent: (InspectorIntent) -> Unit,
-    ) {
-        DeviceToolsScreen(palette = palette, onIntent = onIntent)
     }
 }
 

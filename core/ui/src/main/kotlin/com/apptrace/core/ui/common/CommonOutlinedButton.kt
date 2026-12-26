@@ -15,9 +15,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Reusable secondary outlined button with consistent styling.
@@ -61,5 +65,31 @@ fun CommonOutlinedButton(
                 maxLines = 1,
             )
         }
+    }
+}
+
+@Preview(name = "CommonOutlinedButton — Light", showBackground = true)
+@Composable
+private fun CommonOutlinedButtonLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonOutlinedButton(
+            text = "Export JSON",
+            palette = LocalAppTracePalette.current,
+            onClick = {},
+            modifier = Modifier.padding(all = 8.dp),
+        )
+    }
+}
+
+@Preview(name = "CommonOutlinedButton — Dark", showBackground = true)
+@Composable
+private fun CommonOutlinedButtonDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        CommonOutlinedButton(
+            text = "Export JSON",
+            palette = LocalAppTracePalette.current,
+            onClick = {},
+            modifier = Modifier.padding(all = 8.dp),
+        )
     }
 }

@@ -1,5 +1,7 @@
 package com.apptrace.feature.feed.composable
 
+import com.apptrace.core.common.constants.AppTraceConstants
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -296,7 +298,7 @@ private val previewNetworkLog = NetworkLog(
     durationMs = 321L,
     statusCode = 406,
     statusMessage = "Not Acceptable",
-    contentType = "application/json",
+    contentType = AppTraceConstants.MIME_JSON,
     requestSizeBytes = 9400L,
     responseSizeBytes = 60L,
 )

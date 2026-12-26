@@ -49,7 +49,7 @@ fun PayloadBodyCard(
     rawBody: String?,
     searchQuery: String,
     palette: AppTracePalette,
-    onCopy: (String) -> Unit,
+    onCopy: (text: String) -> Unit,
 ) {
     val jsonState = rememberAsyncJsonState(raw = rawBody)
     val parsedJson = jsonState.parsed

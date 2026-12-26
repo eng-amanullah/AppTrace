@@ -1,5 +1,6 @@
 package com.apptrace.core.common.extensions
 
+import com.apptrace.core.common.constants.AppTraceConstants
 import java.util.Locale
 
 /** Truncates this string if it exceeds [maxLength] and appends a clear notice. */
@@ -37,6 +38,26 @@ fun String.containsAnyIgnoreCase(vararg needles: String): Boolean =
 /** Case-insensitive equality check safe for nullable strings. */
 fun String?.equalsIgnoreCase(other: String?): Boolean =
     equals(other, ignoreCase = true)
+
+/** Case-insensitive prefix check safe for nullable strings. */
+fun String?.startsWithIgnoreCase(prefix: String): Boolean =
+    this?.startsWith(prefix = prefix, ignoreCase = true) == true
+
+/** Returns true when this trimmed text starts with `http://` or `https://` (case-insensitive). */
+fun String?.isHttpUrl(): Boolean {
+    if (isNullOrBlank()) return false
+    val trimmed = trim()
+    return trimmed.startsWithIgnoreCase(prefix = AppTraceConstants.HTTP_SCHEME_PREFIX) ||
+        trimmed.startsWithIgnoreCase(prefix = AppTraceConstants.HTTPS_SCHEME_PREFIX)
+}
+
+/** Returns true when this trimmed text looks like an HTML document (`<!DOCTYPE html` or `<html`). */
+fun String?.isHtmlCandidate(): Boolean {
+    if (isNullOrBlank()) return false
+    val trimmed = trimStart()
+    return trimmed.startsWithIgnoreCase(prefix = "<!DOCTYPE html") ||
+        trimmed.startsWithIgnoreCase(prefix = "<html")
+}
 
 /** Trims whitespace and lowercases using [Locale.US] for stable grouping/lookup keys. */
 fun String.normalizeKey(): String =

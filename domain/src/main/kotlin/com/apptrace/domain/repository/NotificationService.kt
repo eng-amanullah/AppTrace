@@ -15,4 +15,4 @@ interface NotificationService {
     fun stop()
 }
 
-private val DefaultBubbleState: StateFlow<Boolean> = MutableStateFlow(false)
+private val DefaultBubbleState: StateFlow<Boolean> = MutableStateFlow(value = false)

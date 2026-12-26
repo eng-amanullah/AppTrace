@@ -24,16 +24,16 @@ class InMemoryMockRuleRepository(
 ) : MockRuleRepository {
     private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
     private var persistJob: Job? = null
-    private val _rules = MutableStateFlow<List<MockRule>>(emptyList())
+    private val _rules = MutableStateFlow<List<MockRule>>(value = emptyList())
     override val rules: StateFlow<List<MockRule>> = _rules.asStateFlow()
-    private val _isLoaded = MutableStateFlow(storageFile == null)
+    private val _isLoaded = MutableStateFlow(value = storageFile == null)
     override val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
         storageFile?.let { file ->
             ioScope.launch {
                 try {
-                    val saved = AppTraceJsonStore.readList(file, MockRule.serializer())
+                    val saved = AppTraceJsonStore.readList(file = file, serializer = MockRule.serializer())
                     if (saved.isNotEmpty()) {
                         _rules.update { current ->
                             (current + saved).distinctBy { it.id }
@@ -51,7 +51,7 @@ class InMemoryMockRuleRepository(
         _isLoaded.value = false
         ioScope.launch {
             try {
-                val saved = AppTraceJsonStore.readList(file, MockRule.serializer())
+                val saved = AppTraceJsonStore.readList(file = file, serializer = MockRule.serializer())
                 if (saved.isNotEmpty()) {
                     _rules.update { current ->
                         (current + saved).distinctBy { it.id }
@@ -92,11 +92,11 @@ class InMemoryMockRuleRepository(
     }
 
     override fun findMatch(method: String, url: String): MockRule? =
-        _rules.value.firstOrNull { it.matches(method, url) }
+        _rules.value.firstOrNull { it.matches(requestMethod = method, requestUrl = url) }
 
     override fun clear() {
         _rules.value = emptyList()
-        persist(emptyList())
+        persist(snapshot = emptyList())
     }
 
     private fun persist(snapshot: List<MockRule>) {
@@ -104,7 +104,7 @@ class InMemoryMockRuleRepository(
         persistJob?.cancel()
         persistJob = ioScope.launch {
             delay(timeMillis = 200L)
-            AppTraceJsonStore.writeList(file, MockRule.serializer(), snapshot)
+            AppTraceJsonStore.writeList(file = file, serializer = MockRule.serializer(), items = snapshot)
         }
     }
 }

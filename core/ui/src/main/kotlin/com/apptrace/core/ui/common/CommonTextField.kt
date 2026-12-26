@@ -7,9 +7,13 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apptrace.core.ui.theme.AppTracePalette
+import com.apptrace.core.ui.theme.AppTraceTheme
+import com.apptrace.core.ui.theme.LocalAppTracePalette
+import com.apptrace.domain.model.AppTraceThemeMode
 
 /**
  * Reusable form text field for bottom sheets and forms.
@@ -17,7 +21,7 @@ import com.apptrace.core.ui.theme.AppTracePalette
 @Composable
 fun CommonTextField(
     value: String,
-    onValueChange: (String) -> Unit,
+    onValueChange: (value: String) -> Unit,
     label: String,
     palette: AppTracePalette,
     modifier: Modifier = Modifier,
@@ -56,4 +60,32 @@ fun CommonTextField(
         ),
         modifier = modifier.fillMaxWidth(),
     )
+}
+
+@Preview(name = "CommonTextField — Light", showBackground = true, widthDp = 360)
+@Composable
+private fun CommonTextFieldLightPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.LIGHT) {
+        CommonTextField(
+            value = "/api/v1/items",
+            onValueChange = {},
+            label = "Endpoint",
+            placeholder = "/api/...",
+            palette = LocalAppTracePalette.current,
+        )
+    }
+}
+
+@Preview(name = "CommonTextField — Dark", showBackground = true, widthDp = 360)
+@Composable
+private fun CommonTextFieldDarkPreview() {
+    AppTraceTheme(themeMode = AppTraceThemeMode.DARK) {
+        CommonTextField(
+            value = "",
+            onValueChange = {},
+            label = "Endpoint",
+            placeholder = "/api/...",
+            palette = LocalAppTracePalette.current,
+        )
+    }
 }

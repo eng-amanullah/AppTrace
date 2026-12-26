@@ -24,16 +24,16 @@ class InMemoryLocalDbRepository(
 ) : LocalDbRepository {
     private val ioScope = CoroutineScope(context = SupervisorJob() + Dispatchers.IO)
     private var persistJob: Job? = null
-    private val _tables = MutableStateFlow<List<DbTable>>(emptyList())
+    private val _tables = MutableStateFlow<List<DbTable>>(value = emptyList())
     override val tables: StateFlow<List<DbTable>> = _tables.asStateFlow()
-    private val _isLoaded = MutableStateFlow(storageFile == null)
+    private val _isLoaded = MutableStateFlow(value = storageFile == null)
     override val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     init {
         storageFile?.let { file ->
             ioScope.launch {
                 try {
-                    val saved = AppTraceJsonStore.readList(file, DbTable.serializer())
+                    val saved = AppTraceJsonStore.readList(file = file, serializer = DbTable.serializer())
                     if (saved.isNotEmpty()) {
                         _tables.update { current ->
                             (current + saved).distinctBy { it.name }
@@ -51,7 +51,7 @@ class InMemoryLocalDbRepository(
         _isLoaded.value = false
         ioScope.launch {
             try {
-                val saved = AppTraceJsonStore.readList(file, DbTable.serializer())
+                val saved = AppTraceJsonStore.readList(file = file, serializer = DbTable.serializer())
                 if (saved.isNotEmpty()) {
                     _tables.update { current ->
                         (current + saved).distinctBy { it.name }
@@ -103,7 +103,7 @@ class InMemoryLocalDbRepository(
 
     override fun clearAll() {
         _tables.value = emptyList()
-        persist(emptyList())
+        persist(snapshot = emptyList())
     }
 
     private fun persist(snapshot: List<DbTable>) {
@@ -111,7 +111,7 @@ class InMemoryLocalDbRepository(
         persistJob?.cancel()
         persistJob = ioScope.launch {
             delay(timeMillis = 200L)
-            AppTraceJsonStore.writeList(file, DbTable.serializer(), snapshot)
+            AppTraceJsonStore.writeList(file = file, serializer = DbTable.serializer(), items = snapshot)
         }
     }
 }

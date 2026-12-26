@@ -18,7 +18,8 @@ fun safeCopyToClipboard(
     text: String,
     showSuccessToast: Boolean = false,
 ): Boolean {
-    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
+    val cm =
+        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return false
     return runCatching {
         cm.setPrimaryClip(ClipData.newPlainText(label, text))
         if (showSuccessToast) {
@@ -31,7 +32,7 @@ fun safeCopyToClipboard(
             text = "Too large for clipboard ($sizeLabel). Android rejected this size.",
             isLong = true,
         )
-    }.getOrDefault(false)
+    }.getOrDefault(defaultValue = false)
 }
 
 /**
@@ -57,5 +58,5 @@ fun safeSharePlainText(
             text = "Too large to share as plain text ($sizeLabel). Use Share as File instead.",
             isLong = true,
         )
-    }.getOrDefault(false)
+    }.getOrDefault(defaultValue = false)
 }

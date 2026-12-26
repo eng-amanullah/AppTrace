@@ -35,6 +35,6 @@ abstract class MviStore<I : MviIntent, S : MviState, E : MviEffect>(initialState
     }
 
     protected fun emitEffect(effect: E) {
-        _effects.trySend(effect)
+        _effects.trySend(element = effect)
     }
 }
