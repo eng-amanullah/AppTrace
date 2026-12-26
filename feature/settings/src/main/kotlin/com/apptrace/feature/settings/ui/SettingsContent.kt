@@ -525,9 +525,9 @@ fun SettingsContent(
                 SettingsSwitchRow(
                     title = "Redact Sensitive Headers",
                     subtitle = if (settings.redactSensitiveHeaders) {
-                        "Masking ${formatRedactedHeaders()}"
+                        "Masking ${formatRedactedHeaders()} on new requests"
                     } else {
-                        "Showing raw values (${formatRedactedHeaders()})"
+                        "Showing raw values on new requests (${formatRedactedHeaders()})"
                     },
                     checked = settings.redactSensitiveHeaders,
                     palette = palette,

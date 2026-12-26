@@ -324,7 +324,7 @@ BackgroundJobsRegistry.record(
 ## Requirements
 
 - `minSdk` 24+
-- `compileSdk` 35
+- `compileSdk` 36
 - Java 17
 - Kotlin 2.x
 - Jetpack Compose & Material 3 (for UI)

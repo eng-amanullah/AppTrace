@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apptrace.AppTrace
-import com.apptrace.core.config.AppTraceConfig
 import com.apptrace.core.ui.R as CoreUiR
 import com.apptrace.domain.model.DbStoreType
 import com.apptrace.domain.model.DbTable
@@ -261,6 +260,20 @@ class MainActivity : FragmentActivity() {
                         }
                     }
 
+                    path.endsWith("/demo/auth-profile") -> Response.Builder()
+                        .request(request = req)
+                        .protocol(protocol = Protocol.HTTP_1_1)
+                        .code(code = 200)
+                        .message(message = "OK")
+                        .header(name = "Content-Type", value = "application/json;charset=UTF-8")
+                        .header(name = "Set-Cookie", value = "apptrace_session=demo-secret-cookie-42; Path=/; HttpOnly")
+                        .header(name = "X-Request-Id", value = "req-auth-demo-001")
+                        .body(
+                            body = """{"user":"demo","hasAuthHeader":${req.header("Authorization") != null},"hasApiKey":${req.header("X-Api-Key") != null}}"""
+                                .toResponseBody(contentType = jsonMediaType),
+                        )
+                        .build()
+
                     path.endsWith("/demo/large-catalog") -> Response.Builder()
                         .request(request = req)
                         .protocol(protocol = Protocol.HTTP_1_1)
@@ -295,10 +308,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        AppTrace.init(
-            context = this,
-            config = AppTraceConfig(redactedHeaders = emptySet()),
-        )
+        AppTrace.init(context = this)
         installLeakWatcherIfAvailable()
         val statusInitial = getString(CoreUiR.string.apptrace_sample_status_initial)
         val statusLoggedCrash = getString(CoreUiR.string.apptrace_sample_status_logged_crash)

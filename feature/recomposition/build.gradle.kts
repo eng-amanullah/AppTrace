@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.apptrace.feature.recomposition"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24

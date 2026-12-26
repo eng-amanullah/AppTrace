@@ -545,7 +545,7 @@ class AppTraceNotificationService(
         val bitmap = createBitmap(width = size, height = size)
         val canvas = Canvas(bitmap)
         val center = size / 2f
-        val circleRadius = 86f
+        val circleRadius = 74f
 
         // Primary circle (#004CCD) with crisp white border
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -557,14 +557,14 @@ class AppTraceNotificationService(
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
-            strokeWidth = 6f
+            strokeWidth = 5.5f
         }
-        canvas.drawCircle(center, center, circleRadius - 3f, borderPaint)
+        canvas.drawCircle(center, center, circleRadius - 2.75f, borderPaint)
 
-        // Centered AppTrace logo inside safe zone
+        // Centered AppTrace logo inside safe zone (clear of rim badges)
         val logoDrawable = ContextCompat.getDrawable(appContext, R.drawable.ic_apptrace_logo)
         if (logoDrawable != null) {
-            val logoHalf = 48
+            val logoHalf = 40
             logoDrawable.setBounds(
                 (center - logoHalf).toInt(),
                 (center - logoHalf).toInt(),
@@ -581,7 +581,7 @@ class AppTraceNotificationService(
                 count = eventCount,
                 kind = BubbleBadgeKind.EVENT,
                 bgColor = "#B45309".toColorInt(),
-                anchorX = 6f,
+                anchorX = 4f,
                 anchorY = center,
                 alignRight = false,
                 alignBottom = false,
@@ -589,15 +589,15 @@ class AppTraceNotificationService(
             )
         }
 
-        // Top-right API Call Count Badge (#004CCD pill, inset inside OS circle mask)
+        // Top-right API Call Count Badge (#004CCD pill straddling upper-right rim)
         if (apiCount > 0) {
             drawCornerCountPill(
                 canvas = canvas,
                 count = apiCount,
                 kind = BubbleBadgeKind.API,
                 bgColor = "#004CCD".toColorInt(),
-                anchorX = size - 16f,
-                anchorY = 18f,
+                anchorX = size - 10f,
+                anchorY = 14f,
                 alignRight = true,
                 alignBottom = false,
             )
@@ -611,8 +611,8 @@ class AppTraceNotificationService(
                 count = issueCount,
                 kind = BubbleBadgeKind.CRASH,
                 bgColor = "#BA1A1A".toColorInt(),
-                anchorX = if (isExpanded) 16f else size - 16f,
-                anchorY = size - 18f,
+                anchorX = if (isExpanded) 10f else size - 10f,
+                anchorY = size - 14f,
                 alignRight = !isExpanded,
                 alignBottom = true,
             )
@@ -637,13 +637,13 @@ class AppTraceNotificationService(
             color = Color.WHITE
             textAlign = Paint.Align.LEFT
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = 24f
+            textSize = 21f
         }
-        val iconW = 20f
-        val gap = 4f
+        val iconW = 18f
+        val gap = 3.5f
         val textW = textPaint.measureText(label)
-        val padH = 11f
-        val pillH = 44f
+        val padH = 9f
+        val pillH = 38f
         val pillW = maxOf(pillH, padH + iconW + gap + textW + padH)
         val rectLeft = if (alignRight) anchorX - pillW else anchorX
         val rectTop = when {
@@ -661,7 +661,7 @@ class AppTraceNotificationService(
         val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
-            strokeWidth = 5f
+            strokeWidth = 4.5f
         }
         canvas.drawRoundRect(rect, pillH / 2f, pillH / 2f, strokePaint)
 
