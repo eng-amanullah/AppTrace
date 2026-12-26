@@ -41,7 +41,46 @@ dependencyResolutionManagement {
 }
 ```
 
-Add dependencies in your app module:
+### Option 1 (Recommended): Zero Bytes in Release (No `apptrace-no-op` Needed)
+
+Add **only** `debugImplementation` + the debug-only Gradle plugin — **nothing** is added to your release APK (0 bytes, 0 dependencies, 0 lines of Kotlin in `src/main/`):
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url = uri("https://jitpack.io") }
+    }
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "com.apptrace.compose-tracker") {
+                useModule("com.github.eng-amanullah.apptrace-android:compose-gradle-plugin:${requested.version}")
+            }
+        }
+    }
+}
+```
+
+```kotlin
+// app/build.gradle.kts
+plugins {
+    id("com.apptrace.compose-tracker") version "1.0.8"
+}
+
+dependencies {
+    debugImplementation("com.github.eng-amanullah.apptrace-android:apptrace:1.0.8")
+    // No releaseImplementation needed!
+}
+```
+
+> **Note:** With Option 1, do **not** call `AppTrace.*` directly inside `src/main/`. Everything (OkHttp, Firebase Analytics events, crashes, ANRs, Logcat, Leaks, Profiler, Screens, Compose, DB/Prefs, JobScheduler/WorkManager, Notification & Bubble) works automatically in debug builds. If you need custom `AppTrace.*` calls, put them inside `src/debug/` — or use Option 2 below.
+
+### Option 2: Calling `AppTrace.*` Directly in `src/main/`
+
+If you want to call `AppTrace.logEvent(...)`, `AppTrace.addMockRule(...)`, `AppTrace.Overlay { ... }`, etc. inside `src/main/` without `src/debug/` source sets:
 
 ```kotlin
 val appTraceVersion = "1.0.8"
@@ -52,7 +91,7 @@ dependencies {
 }
 ```
 
-### Using Version Catalog (`libs.versions.toml`) — Recommended
+### Using Version Catalog (`libs.versions.toml`)
 
 `gradle/libs.versions.toml`:
 
@@ -70,6 +109,7 @@ apptrace-noop = { group = "com.github.eng-amanullah.apptrace-android", name = "a
 ```kotlin
 dependencies {
     debugImplementation(libs.apptrace.debug)
+    // Optional: only needed if you call AppTrace.* inside src/main/
     releaseImplementation(libs.apptrace.noop)
 }
 ```
@@ -198,12 +238,8 @@ plugins {
 
 ## Debug-Only Safety (Release Impact)
 
-Use the two dependencies exactly as above (`debugImplementation` + `releaseImplementation`).
-
-- `:apptrace` (debug): full inspector behavior
-- `:apptrace-no-op` (release): same API, no-op implementation
-
-That means **no runtime inspector behavior in release**, and no need for `if (BuildConfig.DEBUG)` guards in app code.
+- **Option 1 (`debugImplementation` + `com.apptrace.compose-tracker` plugin only):** Literally **0 dependencies and 0 bytes** in your release APK. No `apptrace-no-op` required.
+- **Option 2 (`debugImplementation` + `releaseImplementation(apptrace-no-op)`):** Only needed if you call `AppTrace.*` directly inside `src/main/`. Every stub method is empty (`= Unit`), so **no ProGuard/R8 `-keep` rules are needed** — when `isMinifyEnabled = true`, R8 inlines and strips them completely (~0 KB impact).
 
 ## Public API Cheatsheet
 
