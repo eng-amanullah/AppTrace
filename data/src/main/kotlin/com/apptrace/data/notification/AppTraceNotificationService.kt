@@ -299,7 +299,7 @@ class AppTraceNotificationService(
             .setSubText(totalCaptured.toString())
             .setStyle(inbox)
             .setLocalOnly(true)
-            .setAutoCancel(true)
+            .setAutoCancel(SUMMARY_NOTIFICATION_AUTO_CANCEL)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -775,5 +775,6 @@ class AppTraceNotificationService(
         const val ACTION_BUBBLE_EXPANDED = "com.apptrace.ACTION_BUBBLE_EXPANDED"
         const val ACTION_BUBBLE_COLLAPSED = "com.apptrace.ACTION_BUBBLE_COLLAPSED"
         const val EXTRA_FROM_BUBBLE = "apptrace_from_bubble"
+        internal const val SUMMARY_NOTIFICATION_AUTO_CANCEL = false
     }
 }
