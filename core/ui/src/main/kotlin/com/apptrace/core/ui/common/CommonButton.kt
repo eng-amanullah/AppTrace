@@ -44,6 +44,8 @@ fun CommonButton(
             colors = ButtonDefaults.buttonColors(
                 containerColor = containerColor,
                 contentColor = contentColor,
+                disabledContainerColor = palette.disabledContainerColor,
+                disabledContentColor = palette.disabledContentColor,
             ),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
             modifier = modifier,

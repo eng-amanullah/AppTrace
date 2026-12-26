@@ -146,7 +146,12 @@ fun CurlScreen(
                 }
             },
             enabled = canSend,
-            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.primary,
+                contentColor = palette.onPrimary,
+                disabledContainerColor = palette.disabledContainerColor,
+                disabledContentColor = palette.disabledContentColor,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
@@ -159,7 +164,6 @@ fun CurlScreen(
                 text = if (isSending) "Sending..." else "Send cURL",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = palette.onPrimary,
             )
         }
     }

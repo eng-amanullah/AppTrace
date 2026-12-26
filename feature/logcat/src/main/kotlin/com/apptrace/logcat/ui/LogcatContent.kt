@@ -34,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -60,6 +61,8 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
+import com.apptrace.logcat.composable.LogcatGroupCard
 import com.apptrace.logcat.composable.LogcatRow
 import com.apptrace.logcat.utils.LogcatBuffer
 import com.apptrace.logcat.utils.LogcatEntry
@@ -130,6 +133,8 @@ fun LogcatContent(
         if (!searchVisible) searchQuery = ""
     }
     var expandedId by remember { mutableStateOf<Long?>(value = null) }
+    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    val groupEnabled = LocalAppTraceSettings.current.groupLogcatItemsEnabled
 
     val latestId = entries.firstOrNull()?.id
     val tabs = remember {
@@ -255,32 +260,67 @@ fun LogcatContent(
                     derivedStateOf { scrolledDown || listState.canScrollForward }
                 }
 
+                val groupedEntries = remember(key1 = pagedEntries, key2 = groupEnabled) {
+                    if (groupEnabled) {
+                        pagedEntries.groupBy { it.tag.ifBlank { "Logcat" } }.entries.toList()
+                    } else {
+                        emptyList()
+                    }
+                }
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(all = 0.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        itemsIndexed(
-                            items = pagedEntries,
-                            key = { _, item -> item.id },
-                        ) { _, entry ->
-                            LogcatRow(
-                                entry = entry,
-                                expanded = entry.id == expandedId,
-                                palette = palette,
-                                onToggleExpand = {
-                                    expandedId = if (entry.id == expandedId) null else entry.id
-                                },
-                                onCopy = {
-                                    onIntent(
-                                        InspectorIntent.CopyText(
-                                            label = entry.tag,
-                                            text = entry.raw,
-                                        ),
-                                    )
-                                },
-                            )
+                        if (groupEnabled) {
+                            itemsIndexed(
+                                items = groupedEntries,
+                                key = { _, pair -> pair.key },
+                            ) { _, (tag, groupList) ->
+                                val isExpanded = expandedGroups[tag] ?: false
+                                LogcatGroupCard(
+                                    tag = tag,
+                                    entries = groupList,
+                                    isExpanded = isExpanded,
+                                    expandedEntryId = expandedId,
+                                    palette = palette,
+                                    onToggleGroupExpanded = { expandedGroups[tag] = !isExpanded },
+                                    onToggleEntryExpanded = { id ->
+                                        expandedId = if (expandedId == id) null else id
+                                    },
+                                    onCopy = { entry ->
+                                        onIntent(
+                                            InspectorIntent.CopyText(
+                                                label = entry.tag,
+                                                text = entry.raw,
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
+                        } else {
+                            itemsIndexed(
+                                items = pagedEntries,
+                                key = { _, item -> item.id },
+                            ) { _, entry ->
+                                LogcatRow(
+                                    entry = entry,
+                                    expanded = entry.id == expandedId,
+                                    palette = palette,
+                                    onToggleExpand = {
+                                        expandedId = if (entry.id == expandedId) null else entry.id
+                                    },
+                                    onCopy = {
+                                        onIntent(
+                                            InspectorIntent.CopyText(
+                                                label = entry.tag,
+                                                text = entry.raw,
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
 

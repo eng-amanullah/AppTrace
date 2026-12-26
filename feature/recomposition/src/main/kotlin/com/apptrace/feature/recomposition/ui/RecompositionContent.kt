@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Speed
@@ -25,9 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +52,7 @@ import com.apptrace.feature.recomposition.tracker.RecompositionEntry
 import com.apptrace.feature.recomposition.tracker.RecompositionStability
 import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -103,18 +102,34 @@ fun RecompositionContent(
     searchVisible: Boolean = false,
 ) {
     val filters = RecompositionTracker.FILTERS
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { filters.size })
-    val scope = rememberCoroutineScope()
+    val chipRowState = rememberLazyListState()
+    var activeFilter by remember { mutableStateOf(value = "ALL") }
     var searchQuery by remember { mutableStateOf(value = "") }
+    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    val groupEnabled = LocalAppTraceSettings.current.groupRecompositionItemsEnabled
     LaunchedEffect(key1 = searchVisible) {
         if (!searchVisible) searchQuery = ""
     }
 
-    val tabs = remember {
-        filters.map { label -> CommonTabItem(label = label) }
+    val countsByFilter = remember(key1 = entries) {
+        buildMap<String, Int> {
+            put("ALL", entries.size)
+            entries.forEach { entry ->
+                val label = entry.stability.label
+                put(label, (get(label) ?: 0) + 1)
+            }
+        }
     }
-    val unstableCount = remember(key1 = entries) {
-        entries.count { it.stability == RecompositionStability.UNSTABLE }
+    val unstableCount = countsByFilter[RecompositionStability.UNSTABLE.label] ?: 0
+    val filtered = remember(key1 = entries, key2 = activeFilter, key3 = searchQuery) {
+        val q = searchQuery.trim()
+        entries.filter { entry ->
+            val statusOk = activeFilter == "ALL" || entry.stability.label == activeFilter
+            val queryOk = q.isEmpty() ||
+                entry.name.containsIgnoreCase(other = q) ||
+                entry.tag.containsIgnoreCase(other = q)
+            statusOk && queryOk
+        }
     }
 
     Column(
@@ -122,13 +137,13 @@ fun RecompositionContent(
             .fillMaxSize()
             .background(color = palette.surface),
     ) {
-        CommonTabBar(
-            tabs = tabs,
-            selectedIndex = pagerState.currentPage,
+        RecompositionFilterRow(
+            filters = filters,
+            activeFilter = activeFilter,
+            listState = chipRowState,
             palette = palette,
-            onTabSelected = { index ->
-                scope.launch { pagerState.scrollToPage(page = index) }
-            },
+            filterCount = { filter -> countsByFilter[filter] ?: 0 },
+            onSelectFilter = { filter -> activeFilter = filter },
         )
 
         AnimatedVisibility(visible = searchVisible) {
@@ -170,25 +185,11 @@ fun RecompositionContent(
             HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
         }
 
-        HorizontalPager(
-            state = pagerState,
-            beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(weight = 1f),
-        ) { pageIndex ->
-            val pageFilter = filters[pageIndex]
-            val filtered = remember(key1 = entries, key2 = pageFilter, key3 = searchQuery) {
-                val q = searchQuery.trim()
-                entries.filter { entry ->
-                    val statusOk = pageFilter == "ALL" || entry.stability.label == pageFilter
-                    val queryOk = q.isEmpty() ||
-                        entry.name.containsIgnoreCase(other = q) ||
-                        entry.tag.containsIgnoreCase(other = q)
-                    statusOk && queryOk
-                }
-            }
-
+        ) {
             if (filtered.isEmpty()) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -207,30 +208,62 @@ fun RecompositionContent(
             } else {
                 val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
                 val listState = rememberLazyListState()
+                val groupedEntries = remember(key1 = filtered, key2 = groupEnabled) {
+                    if (groupEnabled) {
+                        filtered.groupBy { it.tag.ifBlank { "Compose" } }.entries.toList()
+                    } else {
+                        emptyList()
+                    }
+                }
                 CommonScrollJumpBox(listState = listState, palette = palette) {
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(all = 0.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(
-                            items = filtered,
-                            key = { it.name },
-                        ) { entry ->
-                            RecompositionRow(
-                                entry = entry,
-                                palette = palette,
-                                onCopy = {
-                                    val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
-                                    onIntent(
-                                        InspectorIntent.CopyText(
-                                            label = entry.name,
-                                            text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
-                                        ),
-                                    )
-                                },
-                            )
-                            HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                        if (groupEnabled) {
+                            items(
+                                items = groupedEntries,
+                                key = { it.key },
+                            ) { (tag, groupList) ->
+                                val isExpanded = expandedGroups[tag] ?: false
+                                RecompositionGroupCard(
+                                    groupTitle = tag,
+                                    entries = groupList,
+                                    isExpanded = isExpanded,
+                                    palette = palette,
+                                    onToggleExpanded = { expandedGroups[tag] = !isExpanded },
+                                    onCopy = { entry ->
+                                        val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
+                                        onIntent(
+                                            InspectorIntent.CopyText(
+                                                label = entry.name,
+                                                text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
+                        } else {
+                            items(
+                                items = filtered,
+                                key = { it.name },
+                            ) { entry ->
+                                RecompositionRow(
+                                    entry = entry,
+                                    palette = palette,
+                                    onCopy = {
+                                        val rateStr = String.format(Locale.US, "%.1f/s", entry.ratePerSecond)
+                                        onIntent(
+                                            InspectorIntent.CopyText(
+                                                label = entry.name,
+                                                text = "${entry.name}: ${entry.count}x ($rateStr, ${entry.stability.label})",
+                                            ),
+                                        )
+                                    },
+                                )
+                                HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                            }
                         }
                     }
                 }

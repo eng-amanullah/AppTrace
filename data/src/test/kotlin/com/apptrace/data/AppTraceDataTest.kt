@@ -218,16 +218,43 @@ class AppTraceDataTest {
 
         val settings = InMemorySettingsRepository()
         assertEquals(false, settings.settings.value.autoCloseBubbleOnTaskRemoved)
+        assertEquals(false, settings.settings.value.groupHttpItemsEnabled)
+        assertEquals(false, settings.settings.value.groupEventItemsEnabled)
+        assertEquals(false, settings.settings.value.groupCrashItemsEnabled)
+        assertEquals(false, settings.settings.value.groupAnrItemsEnabled)
+        assertEquals(true, settings.settings.value.groupMockItemsEnabled)
+        assertEquals(false, settings.settings.value.groupLifecycleItemsEnabled)
+        assertEquals(false, settings.settings.value.groupRecompositionItemsEnabled)
+        assertEquals(false, settings.settings.value.groupLeaksItemsEnabled)
+        assertEquals(false, settings.settings.value.groupLogcatItemsEnabled)
         settings.update {
             it.copy(
                 confirmBeforeClear = false,
                 floatingBubbleEnabled = false,
                 autoCloseBubbleOnTaskRemoved = true,
+                groupHttpItemsEnabled = true,
+                groupEventItemsEnabled = true,
+                groupCrashItemsEnabled = true,
+                groupAnrItemsEnabled = true,
+                groupMockItemsEnabled = false,
+                groupLifecycleItemsEnabled = true,
+                groupRecompositionItemsEnabled = true,
+                groupLeaksItemsEnabled = true,
+                groupLogcatItemsEnabled = true,
             )
         }
         assertEquals(false, settings.settings.value.confirmBeforeClear)
         assertEquals(false, settings.settings.value.floatingBubbleEnabled)
         assertEquals(true, settings.settings.value.autoCloseBubbleOnTaskRemoved)
+        assertEquals(true, settings.settings.value.groupHttpItemsEnabled)
+        assertEquals(true, settings.settings.value.groupEventItemsEnabled)
+        assertEquals(true, settings.settings.value.groupCrashItemsEnabled)
+        assertEquals(true, settings.settings.value.groupAnrItemsEnabled)
+        assertEquals(false, settings.settings.value.groupMockItemsEnabled)
+        assertEquals(true, settings.settings.value.groupLifecycleItemsEnabled)
+        assertEquals(true, settings.settings.value.groupRecompositionItemsEnabled)
+        assertEquals(true, settings.settings.value.groupLeaksItemsEnabled)
+        assertEquals(true, settings.settings.value.groupLogcatItemsEnabled)
     }
 
     @Test

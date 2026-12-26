@@ -43,9 +43,12 @@ fun CommonOutlinedButton(
             shape = RoundedCornerShape(size = 10.dp),
             border = BorderStroke(
                 width = 1.dp,
-                color = palette.outlineVariant,
+                color = if (enabled) palette.outlineVariant else palette.outlineVariant.copy(alpha = 0.5f),
             ),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = tint),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = tint,
+                disabledContentColor = palette.disabledContentColor,
+            ),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             modifier = modifier,
         ) {

@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,6 +67,7 @@ import com.apptrace.feature.recomposition.tracker.RecompositionTracker
 import com.apptrace.feature.inspector.mvi.InspectorIntent
 import com.apptrace.feature.inspector.mvi.InspectorStore
 import com.apptrace.feature.inspector.ui.DeviceStudioScreen
+import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import com.apptrace.feature.inspector.navigation.DbTableDetailRoute
 import com.apptrace.feature.inspector.navigation.PreferenceValueDetailRoute
 import com.apptrace.feature.inspector.navigation.DeviceStudioRoute
@@ -313,12 +315,14 @@ object AppTrace {
                     onIntent = onIntent,
                 )
             }
-            register(DeviceStudioRoute::class) { _, _, palette, onIntent ->
-                DeviceStudioScreen(
-                    palette = palette,
-                    onBack = { onIntent(InspectorIntent.PopRoute) },
-                    onIntent = onIntent,
-                )
+            register(DeviceStudioRoute::class) { _, state, palette, onIntent ->
+                CompositionLocalProvider(LocalAppTraceSettings provides state.settings) {
+                    DeviceStudioScreen(
+                        palette = palette,
+                        onBack = { onIntent(InspectorIntent.PopRoute) },
+                        onIntent = onIntent,
+                    )
+                }
             }
         }
 

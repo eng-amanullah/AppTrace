@@ -57,6 +57,15 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
             vibrateOnAlert = prefs.getBoolean(KEY_VIBRATE_ON_ALERT, true),
             confirmBeforeClear = prefs.getBoolean(KEY_CONFIRM_BEFORE_CLEAR, true),
             redactSensitiveHeaders = prefs.getBoolean(KEY_REDACT_SENSITIVE_HEADERS, true),
+            groupHttpItemsEnabled = prefs.getBoolean(KEY_GROUP_HTTP_ITEMS, false),
+            groupEventItemsEnabled = prefs.getBoolean(KEY_GROUP_EVENT_ITEMS, false),
+            groupCrashItemsEnabled = prefs.getBoolean(KEY_GROUP_CRASH_ITEMS, false),
+            groupAnrItemsEnabled = prefs.getBoolean(KEY_GROUP_ANR_ITEMS, false),
+            groupMockItemsEnabled = prefs.getBoolean(KEY_GROUP_MOCK_ITEMS, true),
+            groupLifecycleItemsEnabled = prefs.getBoolean(KEY_GROUP_LIFECYCLE_ITEMS, false),
+            groupRecompositionItemsEnabled = prefs.getBoolean(KEY_GROUP_RECOMPOSITION_ITEMS, false),
+            groupLeaksItemsEnabled = prefs.getBoolean(KEY_GROUP_LEAKS_ITEMS, false),
+            groupLogcatItemsEnabled = prefs.getBoolean(KEY_GROUP_LOGCAT_ITEMS, false),
             bubbleDockPosition = BubbleDockPosition.entries.firstOrNull { it.name == dockName }
                 ?: BubbleDockPosition.BOTTOM_RIGHT,
         )
@@ -80,6 +89,15 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
                 .putBoolean(KEY_VIBRATE_ON_ALERT, s.vibrateOnAlert)
                 .putBoolean(KEY_CONFIRM_BEFORE_CLEAR, s.confirmBeforeClear)
                 .putBoolean(KEY_REDACT_SENSITIVE_HEADERS, s.redactSensitiveHeaders)
+                .putBoolean(KEY_GROUP_HTTP_ITEMS, s.groupHttpItemsEnabled)
+                .putBoolean(KEY_GROUP_EVENT_ITEMS, s.groupEventItemsEnabled)
+                .putBoolean(KEY_GROUP_CRASH_ITEMS, s.groupCrashItemsEnabled)
+                .putBoolean(KEY_GROUP_ANR_ITEMS, s.groupAnrItemsEnabled)
+                .putBoolean(KEY_GROUP_MOCK_ITEMS, s.groupMockItemsEnabled)
+                .putBoolean(KEY_GROUP_LIFECYCLE_ITEMS, s.groupLifecycleItemsEnabled)
+                .putBoolean(KEY_GROUP_RECOMPOSITION_ITEMS, s.groupRecompositionItemsEnabled)
+                .putBoolean(KEY_GROUP_LEAKS_ITEMS, s.groupLeaksItemsEnabled)
+                .putBoolean(KEY_GROUP_LOGCAT_ITEMS, s.groupLogcatItemsEnabled)
                 .putString(KEY_DOCK, s.bubbleDockPosition.name)
         }
     }
@@ -102,6 +120,15 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_VIBRATE_ON_ALERT = "vibrate_on_alert"
         private const val KEY_CONFIRM_BEFORE_CLEAR = "confirm_before_clear"
         private const val KEY_REDACT_SENSITIVE_HEADERS = "redact_sensitive_headers"
+        private const val KEY_GROUP_HTTP_ITEMS = "group_http_items_enabled"
+        private const val KEY_GROUP_EVENT_ITEMS = "group_event_items_enabled"
+        private const val KEY_GROUP_CRASH_ITEMS = "group_crash_items_enabled"
+        private const val KEY_GROUP_ANR_ITEMS = "group_anr_items_enabled"
+        private const val KEY_GROUP_MOCK_ITEMS = "group_mock_items_enabled"
+        private const val KEY_GROUP_LIFECYCLE_ITEMS = "group_lifecycle_items_enabled"
+        private const val KEY_GROUP_RECOMPOSITION_ITEMS = "group_recomposition_items_enabled"
+        private const val KEY_GROUP_LEAKS_ITEMS = "group_leaks_items_enabled"
+        private const val KEY_GROUP_LOGCAT_ITEMS = "group_logcat_items_enabled"
         private const val KEY_DOCK = "bubble_dock_position"
     }
 }

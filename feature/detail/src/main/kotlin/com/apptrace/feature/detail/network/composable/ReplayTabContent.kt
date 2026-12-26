@@ -256,14 +256,18 @@ internal fun ReplayTabContent(
                 }
             },
             enabled = !isSending && url.isNotBlank(),
-            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.primary,
+                contentColor = palette.onPrimary,
+                disabledContainerColor = palette.disabledContainerColor,
+                disabledContentColor = palette.disabledContentColor,
+            ),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
                 text = if (isSending) "Sending..." else "Send Replay",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = palette.onPrimary,
             )
         }
     }

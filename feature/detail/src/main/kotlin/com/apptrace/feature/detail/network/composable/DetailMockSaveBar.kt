@@ -59,6 +59,8 @@ internal fun DetailMockSaveBar(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = palette.primary,
                     contentColor = palette.onPrimary,
+                    disabledContainerColor = palette.disabledContainerColor,
+                    disabledContentColor = palette.disabledContentColor,
                 ),
                 contentPadding = PaddingValues(vertical = 10.dp),
                 modifier = Modifier.fillMaxWidth(),

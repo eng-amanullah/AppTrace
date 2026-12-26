@@ -81,6 +81,7 @@ fun MocksContent(
     mockRules: List<MockRule>,
     groupedRules: List<List<MockRule>>,
     activeCount: Int,
+    groupByEndpoint: Boolean = true,
     isLoading: Boolean = false,
     palette: AppTracePalette,
     onEvent: (event: MocksEvent) -> Unit,
@@ -211,13 +212,23 @@ fun MocksContent(
         } else {
             items(
                 items = pagedGroups,
-                key = { group -> group.first().pathPattern.trim().lowercase() },
+                key = { group ->
+                    if (groupByEndpoint) {
+                        group.first().pathPattern.trim().lowercase()
+                    } else {
+                        "rule_${group.first().id}"
+                    }
+                },
             ) { group ->
                 val groupKey = group.first().pathPattern.trim().lowercase()
                 val endpointPath = group.first().pathPattern.trim()
                 val groupActiveCount = group.count { it.enabled }
                 val hasActiveRule = groupActiveCount > 0
-                val isExpanded = expandedOverrides[groupKey] ?: hasActiveRule
+                val isExpanded = if (groupByEndpoint) {
+                    expandedOverrides[groupKey] ?: hasActiveRule
+                } else {
+                    true
+                }
 
                 Surface(
                     shape = RoundedCornerShape(size = 12.dp),
@@ -235,6 +246,7 @@ fun MocksContent(
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
+                        if (groupByEndpoint) {
                         // Endpoint group header (tap to collapse/expand)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -276,13 +288,16 @@ fun MocksContent(
                                 modifier = Modifier.size(size = 18.dp),
                             )
                         }
+                        }
 
                         AnimatedVisibility(visible = isExpanded) {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                HorizontalDivider(
-                                    thickness = 1.dp,
-                                    color = palette.outlineVariant.copy(alpha = 0.6f),
-                                )
+                                if (groupByEndpoint) {
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = palette.outlineVariant.copy(alpha = 0.6f),
+                                    )
+                                }
 
                                 // Mock rules under this endpoint
                                 group.forEachIndexed { index, rule ->

@@ -31,6 +31,8 @@ data class AppTracePalette(
     val onSurface: Color,
     val onSurfaceVariant: Color,
     val outlineVariant: Color,
+    val disabledContainerColor: Color = if (isDark) Color(0xFF2C303D) else Color(0xFFE2E4EE),
+    val disabledContentColor: Color = if (isDark) Color(0xFF8C92A8) else Color(0xFF6B7082),
     val success: Color,
     val successSoft: Color,
     val warning: Color,

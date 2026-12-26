@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -565,7 +568,18 @@ fun SettingsContent(
                     },
                 )
             }
-            HorizontalDivider(thickness = 1.dp, color = dividerColor)
+        }
+
+        // Grouping Controls (collapsible card, collapsed by default, all 6 toggles default OFF)
+        item(key = "settings_grouping_card") {
+            var groupingExpanded by remember { mutableStateOf(value = false) }
+            SettingsGroupingCard(
+                settings = settings,
+                isExpanded = groupingExpanded,
+                palette = palette,
+                onToggleExpanded = { groupingExpanded = !groupingExpanded },
+                onIntent = onIntent,
+            )
         }
 
         // Network Simulation Group

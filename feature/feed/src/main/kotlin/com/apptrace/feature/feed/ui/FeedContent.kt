@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,8 +60,10 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.feed.composable.EventFeedCard
+import com.apptrace.feature.feed.composable.FeedGroupCard
 import com.apptrace.feature.feed.composable.FeedMethodFilterRow
 import com.apptrace.feature.feed.composable.NetworkFeedCard
+import com.apptrace.feature.feed.util.groupFeedItems
 import com.apptrace.feature.feed.contract.FeedState
 import com.apptrace.feature.feed.contract.FeedEvent
 import com.apptrace.feature.inspector.mvi.FeedFilter
@@ -91,6 +94,7 @@ fun FeedContent(
     )
     val methodChipRowState = rememberLazyListState()
     val listStates = remember { pages.map { LazyListState() } }
+    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
     var selectedFeedIds by remember { mutableStateOf(value = emptySet<String>()) }
     var showDeleteConfirm by remember { mutableStateOf(value = false) }
     val validFeedIds = remember(key1 = state.logs, key2 = state.events) {
@@ -264,6 +268,30 @@ fun FeedContent(
                     )
                 }
             } else {
+                val feedSettings = state.settings
+                val anyGroupingEnabled = feedSettings.groupHttpItemsEnabled ||
+                    feedSettings.groupEventItemsEnabled ||
+                    feedSettings.groupCrashItemsEnabled ||
+                    feedSettings.groupAnrItemsEnabled
+                val groupedItems = remember(
+                    pagedItems,
+                    feedSettings.groupHttpItemsEnabled,
+                    feedSettings.groupEventItemsEnabled,
+                    feedSettings.groupCrashItemsEnabled,
+                    feedSettings.groupAnrItemsEnabled,
+                ) {
+                    if (anyGroupingEnabled) {
+                        groupFeedItems(
+                            items = pagedItems,
+                            groupHttp = feedSettings.groupHttpItemsEnabled,
+                            groupEvents = feedSettings.groupEventItemsEnabled,
+                            groupCrashes = feedSettings.groupCrashItemsEnabled,
+                            groupAnrs = feedSettings.groupAnrItemsEnabled,
+                        )
+                    } else {
+                        emptyList()
+                    }
+                }
                 CommonScrollJumpBox(listState = listState, palette = palette) {
                     LazyColumn(
                         state = listState,
@@ -273,6 +301,128 @@ fun FeedContent(
                             .fillMaxSize()
                             .background(color = palette.surface),
                     ) {
+                    if (anyGroupingEnabled) {
+                        itemsIndexed(
+                            items = groupedItems,
+                            key = { _, group -> group.key },
+                        ) { _, group ->
+                            if (!group.isGrouped) {
+                                when (val single = group.items.first()) {
+                                    is UnifiedFeedItem.Network -> NetworkFeedCard(
+                                        log = single.log,
+                                        palette = palette,
+                                        isSeen = single.id in state.seenItemIds,
+                                        compact = feedSettings.compactFeedEnabled,
+                                        isSelected = single.id in selectedFeedIds,
+                                        onClick = {
+                                            if (inSelectionMode) {
+                                                selectedFeedIds = if (single.id in selectedFeedIds) {
+                                                    selectedFeedIds - single.id
+                                                } else {
+                                                    selectedFeedIds + single.id
+                                                }
+                                            } else {
+                                                onEvent(
+                                                    FeedEvent.OpenNetwork(
+                                                        log = single.log,
+                                                        onIntent = onIntent,
+                                                    ),
+                                                )
+                                            }
+                                        },
+                                        onLongClick = {
+                                            selectedFeedIds = if (single.id in selectedFeedIds) {
+                                                selectedFeedIds - single.id
+                                            } else {
+                                                selectedFeedIds + single.id
+                                            }
+                                        },
+                                    )
+
+                                    is UnifiedFeedItem.Event -> EventFeedCard(
+                                        event = single.event,
+                                        palette = palette,
+                                        isSeen = single.id in state.seenItemIds,
+                                        compact = feedSettings.compactFeedEnabled,
+                                        isSelected = single.id in selectedFeedIds,
+                                        onClick = {
+                                            if (inSelectionMode) {
+                                                selectedFeedIds = if (single.id in selectedFeedIds) {
+                                                    selectedFeedIds - single.id
+                                                } else {
+                                                    selectedFeedIds + single.id
+                                                }
+                                            } else {
+                                                onEvent(
+                                                    FeedEvent.OpenEvent(
+                                                        event = single.event,
+                                                        onIntent = onIntent,
+                                                    ),
+                                                )
+                                            }
+                                        },
+                                        onLongClick = {
+                                            selectedFeedIds = if (single.id in selectedFeedIds) {
+                                                selectedFeedIds - single.id
+                                            } else {
+                                                selectedFeedIds + single.id
+                                            }
+                                        },
+                                    )
+                                }
+                            } else {
+                                val isExpanded = expandedGroups[group.key] ?: false
+                                FeedGroupCard(
+                                    group = group,
+                                    isExpanded = isExpanded,
+                                    seenItemIds = state.seenItemIds,
+                                    selectedFeedIds = selectedFeedIds,
+                                    compact = feedSettings.compactFeedEnabled,
+                                    palette = palette,
+                                    onToggleExpanded = { expandedGroups[group.key] = !isExpanded },
+                                    onNetworkClick = { item ->
+                                        if (inSelectionMode) {
+                                            selectedFeedIds = if (item.id in selectedFeedIds) {
+                                                selectedFeedIds - item.id
+                                            } else {
+                                                selectedFeedIds + item.id
+                                            }
+                                        } else {
+                                            onEvent(
+                                                FeedEvent.OpenNetwork(
+                                                    log = item.log,
+                                                    onIntent = onIntent,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    onEventClick = { item ->
+                                        if (inSelectionMode) {
+                                            selectedFeedIds = if (item.id in selectedFeedIds) {
+                                                selectedFeedIds - item.id
+                                            } else {
+                                                selectedFeedIds + item.id
+                                            }
+                                        } else {
+                                            onEvent(
+                                                FeedEvent.OpenEvent(
+                                                    event = item.event,
+                                                    onIntent = onIntent,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    onItemLongClick = { item ->
+                                        selectedFeedIds = if (item.id in selectedFeedIds) {
+                                            selectedFeedIds - item.id
+                                        } else {
+                                            selectedFeedIds + item.id
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    } else {
                     itemsIndexed(items = pagedItems, key = { _, item -> item.id }) { _, item ->
                         when (item) {
                             is UnifiedFeedItem.Network -> NetworkFeedCard(
@@ -337,6 +487,7 @@ fun FeedContent(
                                 },
                             )
                         }
+                    }
                     }
                 }
                 }

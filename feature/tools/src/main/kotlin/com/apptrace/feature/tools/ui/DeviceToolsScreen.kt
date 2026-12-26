@@ -201,14 +201,18 @@ fun DeviceToolsScreen(
                             }
                         },
                         enabled = normalizedDeeplink != null,
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = palette.primary,
+                            contentColor = palette.onPrimary,
+                            disabledContainerColor = palette.disabledContainerColor,
+                            disabledContentColor = palette.disabledContentColor,
+                        ),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
                             text = "Launch Deeplink",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = palette.onPrimary,
                         )
                     }
                     if (recentLinks.isNotEmpty()) {

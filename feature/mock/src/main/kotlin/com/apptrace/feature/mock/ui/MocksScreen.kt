@@ -21,14 +21,20 @@ fun MocksTab(
     val activeCount = remember(key1 = state.mockRules) {
         viewModel.activeCount(rules = state.mockRules)
     }
-    val groupedRules = remember(key1 = state.mockRules) {
-        viewModel.groupRulesByEndpoint(rules = state.mockRules)
+    val groupByEndpoint = state.settings.groupMockItemsEnabled
+    val groupedRules = remember(key1 = state.mockRules, key2 = groupByEndpoint) {
+        if (groupByEndpoint) {
+            viewModel.groupRulesByEndpoint(rules = state.mockRules)
+        } else {
+            state.mockRules.map { listOf(it) }
+        }
     }
 
     MocksContent(
         mockRules = state.mockRules,
         groupedRules = groupedRules,
         activeCount = activeCount,
+        groupByEndpoint = groupByEndpoint,
         isLoading = state.isMocksLoading,
         palette = palette,
         onEvent = viewModel::onEvent,

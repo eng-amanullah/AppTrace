@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
@@ -25,9 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +51,7 @@ import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.lifecycle.tracker.ActivityLifecycleTracker
 import com.apptrace.feature.lifecycle.tracker.LifecycleEventEntry
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -104,10 +103,12 @@ fun LifecycleEventsContent(
     searchVisible: Boolean = false,
 ) {
     val events = ActivityLifecycleTracker.EVENTS
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { events.size })
-    val scope = rememberCoroutineScope()
+    val chipRowState = rememberLazyListState()
+    var activeEvent by remember { mutableStateOf(value = "ALL") }
     var searchQuery by remember { mutableStateOf(value = "") }
     var selectedEntry by remember { mutableStateOf<LifecycleEventEntry?>(value = null) }
+    val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+    val groupEnabled = LocalAppTraceSettings.current.groupLifecycleItemsEnabled
     val timeFormatter = remember {
         SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
     }
@@ -115,8 +116,25 @@ fun LifecycleEventsContent(
         if (!searchVisible) searchQuery = ""
     }
 
-    val tabs = remember {
-        events.map { label -> CommonTabItem(label = label) }
+    val countsByEvent = remember(key1 = entries) {
+        buildMap<String, Int> {
+            put("ALL", entries.size)
+            entries.forEach { entry ->
+                put(entry.event, (get(entry.event) ?: 0) + 1)
+            }
+        }
+    }
+
+    val filtered = remember(key1 = entries, key2 = activeEvent, key3 = searchQuery) {
+        val q = searchQuery.trim()
+        entries.filter { entry ->
+            val stateOk = activeEvent == "ALL" || entry.event == activeEvent
+            val queryOk = q.isEmpty() ||
+                entry.activityName.containsIgnoreCase(other = q) ||
+                entry.fullName.containsIgnoreCase(other = q) ||
+                entry.event.containsIgnoreCase(other = q)
+            stateOk && queryOk
+        }
     }
 
     Column(
@@ -124,13 +142,13 @@ fun LifecycleEventsContent(
             .fillMaxSize()
             .background(color = palette.surface),
     ) {
-        CommonTabBar(
-            tabs = tabs,
-            selectedIndex = pagerState.currentPage,
+        LifecycleFilterRow(
+            events = events,
+            activeEvent = activeEvent,
+            listState = chipRowState,
             palette = palette,
-            onTabSelected = { index ->
-                scope.launch { pagerState.scrollToPage(page = index) }
-            },
+            eventCount = { event -> countsByEvent[event] ?: 0 },
+            onSelectEvent = { event -> activeEvent = event },
         )
 
         AnimatedVisibility(visible = searchVisible) {
@@ -146,26 +164,11 @@ fun LifecycleEventsContent(
             )
         }
 
-        HorizontalPager(
-            state = pagerState,
-            beyondViewportPageCount = (pagerState.pageCount - 1).coerceAtLeast(minimumValue = 0),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(weight = 1f),
-        ) { pageIndex ->
-            val pageFilter = events[pageIndex]
-            val filtered = remember(key1 = entries, key2 = pageFilter, key3 = searchQuery) {
-                val q = searchQuery.trim()
-                entries.filter { entry ->
-                    val stateOk = pageFilter == "ALL" || entry.event == pageFilter
-                    val queryOk = q.isEmpty() ||
-                        entry.activityName.containsIgnoreCase(other = q) ||
-                        entry.fullName.containsIgnoreCase(other = q) ||
-                        entry.event.containsIgnoreCase(other = q)
-                    stateOk && queryOk
-                }
-            }
-
+        ) {
             if (filtered.isEmpty()) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -184,32 +187,65 @@ fun LifecycleEventsContent(
             } else {
                 val dividerColor = palette.outlineVariant.copy(alpha = 0.6f)
                 val listState = rememberLazyListState()
+                val groupedEntries = remember(key1 = filtered, key2 = groupEnabled) {
+                    if (groupEnabled) {
+                        filtered.groupBy { "${it.kind}:${it.fullName}" }.entries.toList()
+                    } else {
+                        emptyList()
+                    }
+                }
                 CommonScrollJumpBox(listState = listState, palette = palette) {
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(all = 0.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(
-                            items = filtered,
-                            key = { it.id },
-                        ) { entry ->
-                            LifecycleEventRow(
-                                entry = entry,
-                                formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
-                                palette = palette,
-                                onClick = { selectedEntry = entry },
-                                onCopy = {
-                                    val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
-                                    onIntent(
-                                        InspectorIntent.CopyText(
-                                            label = entry.activityName,
-                                            text = "${entry.kind} ${entry.event} ${entry.fullName}$durationPart",
-                                        ),
-                                    )
-                                },
-                            )
-                            HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                        if (groupEnabled) {
+                            items(
+                                items = groupedEntries,
+                                key = { it.key },
+                            ) { (key, groupList) ->
+                                val isExpanded = expandedGroups[key] ?: false
+                                LifecycleGroupCard(
+                                    entries = groupList,
+                                    isExpanded = isExpanded,
+                                    timeFormatter = timeFormatter,
+                                    palette = palette,
+                                    onToggleExpanded = { expandedGroups[key] = !isExpanded },
+                                    onEntryClick = { entry -> selectedEntry = entry },
+                                    onEntryCopy = { entry ->
+                                        val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
+                                        onIntent(
+                                            InspectorIntent.CopyText(
+                                                label = entry.activityName,
+                                                text = "${entry.kind} ${entry.event} ${entry.fullName}$durationPart",
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
+                        } else {
+                            items(
+                                items = filtered,
+                                key = { it.id },
+                            ) { entry ->
+                                LifecycleEventRow(
+                                    entry = entry,
+                                    formattedTime = timeFormatter.format(Date(entry.timestampMillis)),
+                                    palette = palette,
+                                    onClick = { selectedEntry = entry },
+                                    onCopy = {
+                                        val durationPart = entry.durationMs?.let { " (${it} ms)" }.orEmpty()
+                                        onIntent(
+                                            InspectorIntent.CopyText(
+                                                label = entry.activityName,
+                                                text = "${entry.kind} ${entry.event} ${entry.fullName}$durationPart",
+                                            ),
+                                        )
+                                    },
+                                )
+                                HorizontalDivider(thickness = 1.dp, color = dividerColor)
+                            }
                         }
                     }
                 }

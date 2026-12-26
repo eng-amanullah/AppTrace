@@ -111,10 +111,15 @@ internal fun FeatureFlagsSection(palette: AppTracePalette) {
                 }
             },
             enabled = newKey.isNotBlank(),
-            colors = ButtonDefaults.buttonColors(containerColor = palette.primary),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = palette.primary,
+                contentColor = palette.onPrimary,
+                disabledContainerColor = palette.disabledContainerColor,
+                disabledContentColor = palette.disabledContentColor,
+            ),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = "Apply Override", fontSize = 12.sp, color = palette.onPrimary)
+            Text(text = "Apply Override", fontSize = 12.sp)
         }
     }
 }

@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +41,8 @@ import com.apptrace.core.ui.theme.AppTraceTheme
 import com.apptrace.core.ui.theme.LocalAppTracePalette
 import com.apptrace.domain.model.AppTraceThemeMode
 import com.apptrace.feature.inspector.mvi.InspectorIntent
+import com.apptrace.feature.inspector.ui.LocalAppTraceSettings
+import com.apptrace.leaks.composable.LeakGroupCard
 import com.apptrace.leaks.composable.LeakReportRow
 import com.apptrace.leaks.utils.LeakReport
 import com.apptrace.leaks.utils.LeakWatcher
@@ -134,35 +138,70 @@ fun LeaksContent(
             }
         } else {
             val listState = rememberLazyListState()
+            val groupEnabled = LocalAppTraceSettings.current.groupLeaksItemsEnabled
+            val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
+            val groupedLeaks = remember(key1 = leaks, key2 = groupEnabled) {
+                if (groupEnabled) leaks.groupBy { it.className }.entries.toList() else emptyList()
+            }
             CommonScrollJumpBox(listState = listState, palette = palette) {
                 LazyColumn(
                     state = listState,
                     contentPadding = PaddingValues(all = 0.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(
-                        items = leaks,
-                        key = { report -> report.id },
-                    ) { report ->
-                        LeakReportRow(
-                            report = report,
-                            palette = palette,
-                            onCopy = {
-                                val summary = buildString {
-                                    appendLine("Memory Leak Detected")
-                                    appendLine("Class: ${report.className}")
-                                    appendLine("Reason: ${report.reason}")
-                                    appendLine("Retained: ${report.retainedMillis} ms")
-                                    appendLine("Heap: ${report.heapUsedMb} MB")
-                                }
-                                onIntent(
-                                    InspectorIntent.CopyText(
-                                        label = "Leak Report",
-                                        text = summary,
-                                    ),
-                                )
-                            },
-                        )
+                    if (groupEnabled) {
+                        items(
+                            items = groupedLeaks,
+                            key = { it.key },
+                        ) { (className, reports) ->
+                            val isExpanded = expandedGroups[className] ?: false
+                            LeakGroupCard(
+                                reports = reports,
+                                isExpanded = isExpanded,
+                                palette = palette,
+                                onToggleExpanded = { expandedGroups[className] = !isExpanded },
+                                onCopy = { report ->
+                                    val summary = buildString {
+                                        appendLine("Memory Leak Detected")
+                                        appendLine("Class: ${report.className}")
+                                        appendLine("Reason: ${report.reason}")
+                                        appendLine("Retained: ${report.retainedMillis} ms")
+                                        appendLine("Heap: ${report.heapUsedMb} MB")
+                                    }
+                                    onIntent(
+                                        InspectorIntent.CopyText(
+                                            label = "Leak Report",
+                                            text = summary,
+                                        ),
+                                    )
+                                },
+                            )
+                        }
+                    } else {
+                        items(
+                            items = leaks,
+                            key = { report -> report.id },
+                        ) { report ->
+                            LeakReportRow(
+                                report = report,
+                                palette = palette,
+                                onCopy = {
+                                    val summary = buildString {
+                                        appendLine("Memory Leak Detected")
+                                        appendLine("Class: ${report.className}")
+                                        appendLine("Reason: ${report.reason}")
+                                        appendLine("Retained: ${report.retainedMillis} ms")
+                                        appendLine("Heap: ${report.heapUsedMb} MB")
+                                    }
+                                    onIntent(
+                                        InspectorIntent.CopyText(
+                                            label = "Leak Report",
+                                            text = summary,
+                                        ),
+                                    )
+                                },
+                            )
+                        }
                     }
                 }
             }
